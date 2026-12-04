@@ -1,0 +1,56 @@
+# What Prometheus collects, and when it raises an alert. Targets are listed by name, so
+# Prometheus needs no permission to read the cluster's API.
+# After changing this file: kubectl -n monitoring rollout restart deployment/prometheus
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: monitoring
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 30s
+      evaluation_interval: 30s
+    rule_files:
+      - /etc/prometheus/rules.yml
+    scrape_configs:
+      - job_name: prometheus
+        static_configs:
+          - targets: ['localhost:9090']
+      - job_name: node
+        static_configs:
+          - targets: ['node-exporter:9100']
+      - job_name: grafana
+        static_configs:
+          - targets: ['grafana:3000']
+      - job_name: argocd-applications
+        static_configs:
+          - targets: ['argocd-metrics.argocd.svc:8082']
+      - job_name: argocd-server
+        static_configs:
+          - targets: ['argocd-server-metrics.argocd.svc:8083']
+      - job_name: argocd-repo-server
+        static_configs:
+          - targets: ['argocd-repo-server.argocd.svc:8084']
+  rules.yml: |
+    groups:
+      - name: platform
+        rules:
+          - alert: TargetDown
+            expr: up == 0
+            for: 5m
+            labels: { severity: warning }
+            annotations:
+              summary: '{{ $labels.job }} has not answered for 5 minutes'
+          - alert: ServerMemoryHigh
+            expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 0.85
+            for: 10m
+            labels: { severity: warning }
+            annotations:
+              summary: 'Server memory above 85% for 10 minutes'
+          - alert: ApplicationNotHealthy
+            expr: argocd_app_info{health_status!="Healthy"} == 1
+            for: 10m
+            labels: { severity: warning }
+            annotations:
+              summary: 'ArgoCD application {{ $labels.name }} is {{ $labels.health_status }}'
