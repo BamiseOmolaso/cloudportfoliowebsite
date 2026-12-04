@@ -152,7 +152,7 @@ jest bump needed an explicit mock type).
 - [x] **Test end to end on the test site** (doc 07): contact and newsletter emails arrive,
   rate limiting blocks (after a bug fix), repeat signups no longer re-send. Still worth a
   look by hand: a repeat signup with the same email sends nothing.
-- [ ] **Monitoring** (doc 08): Prometheus and Grafana. Watch node memory (about 57% used
+- [~] **Monitoring** ([doc 12](12-monitoring.md); files written and tested on a throwaway cluster, not released): Prometheus and Grafana. Watch node memory (about 57% used
   before monitoring); a larger server type may be needed.
 - [ ] **Cut over the real domain** (doc 08): in progress. Done: reCAPTCHA domains. Next: give
   mail its own name (`mailhost`), then ingress and certificate, image with the real URL,
