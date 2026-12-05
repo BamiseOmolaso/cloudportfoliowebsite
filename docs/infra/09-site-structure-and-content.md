@@ -5,8 +5,7 @@ things twice. This doc explains the new shape: a short **landing page** that per
 and full pages that hold the detail. It also records the design rules we followed, and
 where the logos, diagrams and copy come from.
 
-> **Status: built and tested locally, not yet released.** Section 9 is filled in after
-> the release.
+> **Status: live.** This describes the site as it is released.
 
 ---
 
@@ -29,7 +28,7 @@ flowchart TD
   B --> BS["/blog/slug"]
 ```
 
-The menu is **Home, Projects, Blog, Learning, About, Contact**. "How it's built" is not in the menu:
+The menu is **Home, Projects, Data, Cloud, CV, Blog, Learning, About, Contact**. "How it's built" is not in the menu:
 it is a **project** (the platform this site runs on). The home page draws that platform
 with its tabs and a "Read how I built it" link; the case study itself lives on the
 project's page under Projects. The old `/architecture` address redirects there (308,
@@ -39,11 +38,11 @@ permanent). What broke and what I learnt is a set of blog posts.
 |---|---|---|
 | `/` | Persuade: hero and moving tool logos, numbers, featured work, the platform drawn, how a change ships, the patterns I use, latest posts, one way to get in touch | The content file, plus the database for posts |
 | `/projects`, `/projects/slug` | Every project; a project page shows its architecture diagram | The **database**, plus the content file for the diagrams |
-| `/blog`, `/blog/slug` | Every post | The **database** |
 | `/projects/production-platform-on-hetzner` | The platform in full: its diagram, explained in three steps | The content file, below the project's own text |
 | `/data`, `/cloud` | The two tracks. The home page's "Choose a path" section offers one door into each; each page lists that track's projects as cards (title, status, flow, tools, public links). `/cloud` shows the curated `projects`; `/data` shows `dataProjects`. They are static content, not database rows, so they do not appear on `/projects` yet | The content file (`dataProjects`, `tracks`). Each page has a button to the CV page, `/cv` (the CVs are managed at Admin > CVs, doc 10) |
 | `/learning` | Learning: the Terraform journey from one EC2 instance to a production stack, then every infrastructure pattern (the home page shows two) | The content file |
 | `/blog` | Every post, including the six "lessons learnt" write-ups (seeded as real posts so you can edit them); the long-form write-up cards sit at the foot | The **database**, plus the content file for the cards |
+| `/cv` | The current CVs to download | The **database** and image storage; managed at Admin > CVs (doc 10) |
 | `/about` | Where I've worked, what I hold, why a doctor | The content file |
 | `/contact` | The full contact form | Code (posts to `/api/contact`) |
 
@@ -182,7 +181,8 @@ harmless and can be removed.
 
 ## 9. Verified results
 
-*To be filled in after the release.*
+The pages above are live. Release checks are recorded in the
+[troubleshooting log](runbooks/02-troubleshooting-log.md).
 
 ## 10. The admin panel
 

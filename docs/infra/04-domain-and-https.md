@@ -9,6 +9,9 @@ your real domain changes yet.
 connections when Cloudflare is in front, how certificates are issued and renewed
 automatically, and how to debug the usual HTTPS failures.
 
+> **Today:** the real domain serves the site (doc 08). This page is how HTTPS was first set up on
+> the test address, so "your bare domain still points at the old site" is no longer true.
+
 Read `00-architecture-overview.md` first if you have not.
 
 ---

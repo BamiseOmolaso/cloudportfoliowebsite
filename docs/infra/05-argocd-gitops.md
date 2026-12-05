@@ -124,8 +124,8 @@ Each Application has a `targetRevision`: the branch ArgoCD follows. **Ours says 
   AWS Terraform workflows now run only by hand), and `develop` was promoted to `main` in one
   pull request that also changed `targetRevision` in `root-app.yaml` and each application
   to `main`.
-- **Now:** a change reaches the live site only by a merge to `main`. `develop` is the place
-  where work is collected and tested.
+- **Now:** a change reaches the live site only by a merge to `main`. `staging` is the place
+  where work is collected (it replaced `develop`).
 
 **The release flow today**
 
@@ -253,8 +253,11 @@ Save the new password in your password manager. The first-login secret
 
 ## 7. Bootstrap: hand ArgoCD the keys to git
 
+> Sections 7 and 8 are the record of the first run (October 2026). They use a `hello` test page
+> and the old `develop` branch. Neither is used now: ArgoCD follows `main`.
+
 This is the **only** manual `kubectl apply` left. From the repo root, after the files
-are merged to `develop`:
+are merged to `main`:
 
 ```bash
 kubectl apply -f infra/k8s/argocd/root-app.yaml
@@ -368,7 +371,7 @@ crashing), or Healthy but OutOfSync (working, but not what git says).
 | `kubectl apply` of the install fails with `metadata.annotations: Too long` | You left out `--server-side` |
 | `argocd-*` pods `Pending` or `OOMKilled` | The server is out of memory: `kubectl top nodes`; scale the unused components down (section 5) |
 | Port-forward: `unable to listen` or connection refused | Another process uses 8080: use a different local port (`9090:443`). Make sure the `kubectl port-forward` terminal is still running |
-| `root` is **OutOfSync** with `ComparisonError` / `app path does not exist` | The files are not on the branch named in `targetRevision`: merge to `develop` first, then press Refresh |
+| `root` is **OutOfSync** with `ComparisonError` / `app path does not exist` | The files are not on the branch named in `targetRevision`: merge to `main` first, then press Refresh |
 | `hello` stays **OutOfSync** | `kubectl -n argocd describe application hello`: read the conditions at the bottom |
 | Sync failed: `project ... not permitted` or `destination ... not permitted` | The `portfolio` project does not list that repo or namespace: add it to `00-project.yaml` |
 | Sync failed: `violates PodSecurity "restricted"` | A manifest does not meet the namespace's security rule; fix the pod's security settings |

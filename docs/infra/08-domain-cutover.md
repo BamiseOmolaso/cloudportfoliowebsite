@@ -5,8 +5,8 @@ while `oluwabamiseomolaso.com.ng` still showed an old, almost empty WordPress si
 doc explains how we switch the real domain, in an order that cannot leave visitors on a
 broken page and that can be undone in seconds.
 
-> **Status: in progress.** Steps 1 to 4 are done and verified (section 8). Step 5, the
-> switch itself, is next.
+> **Status: done.** The real domain now serves the new site. This page is the record of how
+> the switch was made, written before it happened: "today" and "next" below mean 3 October 2026.
 
 ---
 

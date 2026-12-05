@@ -5,8 +5,8 @@ picture is stored in **Cloudflare R2** (an S3-compatible bucket, like the ones a
 for backups), and the page links to it. You can delete any picture at any time from the
 **Media** screen in the admin panel.
 
-> **Status: built and tested locally. The bucket and its secret are not created yet**, so
-> on the live site uploads stay switched off until you do section 3.
+> **Status: live.** Image storage is set up on the live site. Section 3 is how it was set up,
+> for when you need to rebuild it.
 
 ---
 

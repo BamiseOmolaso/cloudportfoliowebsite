@@ -8,17 +8,11 @@ Read this first. It explains the whole system in pictures, then each numbered do
 > Support"** and open the Markdown preview. Section 1 also has a plain-text
 > picture that always works.
 
-**The system today (October 2026)** is drawn below. Everything in it is built and running;
-the older sections that follow explain it layer by layer and keep the original design
-pictures. (The editable source is `docs/diagrams/architecture.mmd`.)
+**The system today** is drawn below. Everything in it is running.
 
 ![Architecture of the platform](../images/architecture.png)
 
-**Legend for the pictures below.** A solid box is **built and verified**. A dashed box is **planned or in
-progress**, not yet seen working. We only call something "working" once we have
-actually seen it work. (Today: the firewall, server, disk, k3s, Traefik, Cloudflare
-routing, cert-manager, ArgoCD, PostgreSQL with backups, and the website itself are
-verified, on a test hostname. Monitoring and the Redis connection are still to come.)
+(The editable source is `docs/diagrams/architecture.mmd`.)
 
 ---
 
@@ -38,7 +32,7 @@ Plain-text picture (always visible):
  │  ┌───────────────────── k3s (Kubernetes) ────────────────────────┐  │
  │  │  Traefik (front door) ──► Next.js app ──► PostgreSQL          │  │
  │  │  cert-manager (HTTPS certificates)                            │  │
- │  │  Prometheus + Grafana (monitoring)             [planned]      │  │
+ │  │  Prometheus + Grafana (monitoring)                             │  │
  │  └───────────────────────────────────────────────────────────────┘  │
  │  Data disk (10 GB) mounted at /srv/data  ◄── database files         │
  └──────────────────────────────────────────────────────────────────────┘
@@ -61,7 +55,7 @@ flowchart LR
         CM["cert-manager<br/>HTTPS certificates"]
         APP["Next.js app"]
         PG["PostgreSQL"]
-        MON["Prometheus and Grafana"]:::planned
+        MON["Prometheus and Grafana"]
         TR --> APP
         APP --> PG
       end
@@ -69,10 +63,8 @@ flowchart LR
     end
   end
 
-  APP -.-> RD["Redis Cloud<br/>rate limiting"]:::planned
-  PG -.- VOL
-
-  classDef planned stroke-dasharray: 5 5
+  APP --> RD["Redis Cloud<br/>rate limiting"]
+  PG --- VOL
 ```
 
 ### What each part is for
@@ -110,10 +102,8 @@ sequenceDiagram
   C-->>B: The page
 ```
 
-Steps 2 to 9 happen in a fraction of a second. We have proven the whole path with a
-test page on `test.oluwabamiseomolaso.com.ng`: Cloudflare in front, a real Let's
-Encrypt certificate on the server, and a pod answering (doc 04). The real app
-replaces the test page later.
+Steps 2 to 9 happen in a fraction of a second. The path was first proven with a test page
+(doc 04); the real website now answers it.
 
 ## 3. How the system gets built: who creates what
 
@@ -156,12 +146,10 @@ flowchart LR
   ME -->|"kubectl"| API["k3s API"]
   GH -->|"ArgoCD watches the repo and deploys"| ARGO["ArgoCD"]
   ARGO --> API
-
-  classDef planned stroke-dasharray: 5 5
 ```
 
-Today you run Terraform, Ansible and `kubectl` from your laptop, and the CI pipeline
-checks Terraform changes. ArgoCD now watches git and deploys the apps by
+You run Ansible and `kubectl` from your laptop. Terraform changes are planned by the CI
+pipeline and applied after your approval. ArgoCD watches git and deploys the apps by
 itself, so a change to the repo is the only way a change reaches the cluster. That
 idea is called **GitOps**.
 
@@ -171,8 +159,8 @@ idea is called **GitOps**.
 flowchart LR
   CFL["Cloudflare's address ranges only"] -->|"80 and 443"| S["Server"]
   I["The whole internet"] -->|"ping"| S
-  M["Your IP only"] -->|"22 SSH"| S
-  M -->|"6443 Kubernetes API"| S
+  T["The private tunnel<br/>WireGuard, UDP"] -->|"SSH and kubectl inside it"| S
+  M["Allowed IP addresses<br/>(fallback)"] -->|"22 and 6443"| S
   X["Everyone else, on any other port"] -.-x|"dropped"| S
 ```
 
@@ -180,8 +168,9 @@ flowchart LR
 |---|---|---|
 | 80 | Web (redirected to HTTPS) | Cloudflare only |
 | 443 | Web over HTTPS | Cloudflare only |
-| 22 | SSH (key only, no root, no passwords) | Your IP only |
-| 6443 | Kubernetes API (`kubectl`) | Your IP only |
+| 51820 (UDP) | The WireGuard tunnel | Anyone can send to it, but only known keys get a reply (doc 11) |
+| 22 | SSH (key only, no root, no passwords) | The allowed addresses (`admin_cidrs`), or through the tunnel |
+| 6443 | Kubernetes API (`kubectl`) | The allowed addresses (`admin_cidrs`), or through the tunnel |
 | Everything else | Nothing | Dropped |
 
 A second layer exists on the server itself: SSH accepts keys only, and fail2ban bans
@@ -194,8 +183,8 @@ addresses that keep failing. Layers matter: if one fails, another still protects
 > DNS record for this server must stay proxied (orange cloud)**: a grey-cloud
 > record would be unreachable.
 
-> **Consequence of "your IP only":** if your home IP changes, SSH and `kubectl` stop
-> working until you update `admin_cidrs` in Terraform and apply.
+> **Day to day, use the tunnel.** Then a change of home IP does not matter. If the tunnel
+> breaks, see [runbook 01](runbooks/01-my-ip-changed.md).
 
 ## 6. Where is each piece of state kept?
 
@@ -204,7 +193,7 @@ State is the thing you cannot recreate from code, so it is the thing to protect.
 | What | Where it lives | If lost |
 |---|---|---|
 | Terraform's record of what it built | Cloudflare R2 bucket | Terraform forgets the servers exist |
-| Database data (planned) | The data disk | The site's content (so: back it up) |
+| Database data | The data disk | The site's content (so: back it up) |
 | Cluster Secrets | The server (encrypted) | Re-create them |
 | Your SSH key, kubeconfig, API tokens | Your laptop and password manager | Make new ones |
 | All the code | Git | Nothing: it is the rebuild recipe |
@@ -234,7 +223,9 @@ Check current Hetzner prices in the console; we do not quote numbers from memory
 5. **04** Domain and HTTPS: DNS, certificates, Cloudflare
 6. **05** ArgoCD and GitOps: git becomes the only way a change reaches the cluster
 7. **06** PostgreSQL on the data disk, with nightly backups to R2 and a tested restore
-8. **07** the application: images, migrations, secrets, deploy (verified on the test hostname)
-9. **08** the cut-over: moving the real domain to the new site (planned)
-10. **09** how the site is organised and where each piece of content lives (built, not yet released)
-11. Next: monitoring
+8. **07** the application: images, migrations, secrets, deploy
+9. **08** the cut-over: how the real domain was moved to the new site
+10. **09** how the site is organised and where each piece of content lives
+11. **10** images and CVs: uploads and storage
+12. **11** the WireGuard tunnel
+13. **12** monitoring

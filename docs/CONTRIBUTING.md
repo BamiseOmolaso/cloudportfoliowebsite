@@ -1,297 +1,51 @@
-# Contributing Guide
+# How to make a change
 
-Thank you for your interest in contributing to this project! This document provides guidelines and instructions for contributing.
+## 1. Set up
 
----
+Follow [README-LOCAL-DEV.md](README-LOCAL-DEV.md). Before changing anything you can see on the
+site, read the [design and build guide](DESIGN-GUIDE.md).
 
-## Code of Conduct
-
-- Be respectful and inclusive
-- Welcome newcomers and help them learn
-- Focus on constructive feedback
-- Respect different viewpoints and experiences
-
----
-
-## Getting Started
-
-### 1. Fork and Clone
+## 2. Make a branch from `staging`
 
 ```bash
-# Fork the repository on GitHub
-# Then clone your fork
-git clone https://github.com/YOUR_USERNAME/awsportfoliowebsite.git
-cd awsportfoliowebsite
+git fetch origin
 ```
-
-### 2. Set Up Development Environment
 
 ```bash
-# Install dependencies
-npm install
-
-# Set up environment variables
-cp .env.example .env
-# Edit .env with your local configuration
-
-# Generate Prisma Client
-npx prisma generate
-
-# Run database migrations (if needed)
-npx prisma migrate dev
+git switch -c feat/short-name origin/staging
 ```
 
-### 3. Create a Branch
+Use `feat/` for something new, `fix/` for a repair and `docs/` for documents. Never work on
+`main`.
 
-```bash
-git checkout -b feature/your-feature-name
-# or
-git checkout -b fix/your-bug-fix
-```
+## 3. Check your work
 
----
+| Check | Command |
+|---|---|
+| Style rules | `npm run lint` |
+| Types (TypeScript) | `npm run type-check` |
+| Tests | `npm test` |
+| The site still builds | `npm run build` |
 
-## Development Workflow
+Then look at your change in a browser, and update any document it makes wrong.
 
-### Running the Development Server
+When you commit, a hook checks the changed files for secrets (if `gitleaks` is installed) and
+formats the code.
 
-```bash
-npm run dev
-```
+## 4. Write a short commit message
 
-Visit [http://localhost:3000](http://localhost:3000) to see your changes.
+Say what changed and why, starting with the kind of change: `feat:`, `fix:`, `docs:`, `test:` or
+`chore:`. Example: `fix: show an error when the contact form fails`.
 
-### Code Quality Checks
+## 5. Open a pull request into `staging`
 
-Before committing, ensure your code passes all checks:
+A **pull request** asks for your branch to be added to another one. Open it into `staging`, not
+`main`, and wait for the checks to pass. What happens after the merge is described in the
+[release runbook](infra/runbooks/03-release-and-rollback.md).
 
-```bash
-# Run linting
-npm run lint
+## Rules that always apply
 
-# Run type checking
-npm run type-check
-
-# Run tests
-npm test
-
-# Run all pre-deployment checks
-npm run predeploy
-```
-
----
-
-## Code Style Guidelines
-
-### TypeScript
-
-- Use TypeScript for all new code
-- Avoid `any` types - use proper types or `unknown`
-- Use interfaces for object shapes
-- Use type aliases for unions and complex types
-
-### Naming Conventions
-
-- **Components**: PascalCase (e.g., `ContactForm.tsx`)
-- **Functions/Variables**: camelCase (e.g., `handleSubmit`)
-- **Constants**: UPPER_SNAKE_CASE (e.g., `MAX_RETRIES`)
-- **Files**: Match the export (component files use PascalCase)
-
-### Code Formatting
-
-- Use Prettier for formatting (configured in the project)
-- Run `npm run format` before committing
-- Follow ESLint rules (no warnings/errors)
-
-### File Organization
-
-```
-src/
-├── app/              # Next.js app router pages
-├── components/       # Reusable React components
-├── lib/              # Utility functions
-├── types/            # TypeScript type definitions
-└── __tests__/        # Test files
-```
-
----
-
-## Testing Requirements
-
-### Writing Tests
-
-- Write tests for all new features
-- Maintain or improve test coverage (target: 70%+)
-- Test user behavior, not implementation details
-- Use React Testing Library for components
-- Mock external dependencies (APIs, database, etc.)
-
-### Running Tests
-
-```bash
-# Run all tests
-npm test
-
-# Run tests in watch mode
-npm run test:watch
-
-# Run tests with coverage
-npm run test:coverage
-```
-
-See [TESTING.md](./TESTING.md) for detailed testing guidelines.
-
----
-
-## Commit Message Format
-
-Use clear, descriptive commit messages:
-
-```
-type(scope): subject
-
-body (optional)
-
-footer (optional)
-```
-
-### Types
-
-- `feat`: New feature
-- `fix`: Bug fix
-- `docs`: Documentation changes
-- `style`: Code style changes (formatting, etc.)
-- `refactor`: Code refactoring
-- `test`: Adding or updating tests
-- `chore`: Maintenance tasks
-
-### Examples
-
-```
-feat(contact): add email validation to contact form
-
-fix(api): resolve rate limiting issue on newsletter endpoint
-
-docs(readme): update installation instructions
-
-test(components): add tests for ContactForm component
-```
-
----
-
-## Pull Request Process
-
-### Before Submitting
-
-1. **Update Documentation**: Update README.md or relevant docs if needed
-2. **Add Tests**: Ensure new features have tests
-3. **Run Checks**: All tests and linting must pass
-4. **Update CHANGELOG**: Document your changes (if applicable)
-
-### PR Checklist
-
-- [ ] Code follows project style guidelines
-- [ ] Self-review completed
-- [ ] Comments added for complex code
-- [ ] Documentation updated
-- [ ] Tests added/updated
-- [ ] All tests pass locally
-- [ ] No new warnings or errors
-- [ ] TypeScript types are correct
-- [ ] No console.logs in production code
-
-### PR Description Template
-
-```markdown
-## Description
-Brief description of changes
-
-## Type of Change
-- [ ] Bug fix
-- [ ] New feature
-- [ ] Breaking change
-- [ ] Documentation update
-
-## Testing
-How was this tested?
-
-## Screenshots (if applicable)
-Add screenshots for UI changes
-
-## Related Issues
-Closes #issue-number
-```
-
-### Review Process
-
-1. Submit your PR
-2. Wait for CI/CD checks to pass
-3. Address any review feedback
-4. Once approved, maintainer will merge
-
----
-
-## Project-Specific Guidelines
-
-### Database Changes
-
-- Use Prisma migrations for schema changes
-- Test migrations on a local database first
-- Document breaking changes in migration files
-
-### API Routes
-
-- Follow RESTful conventions
-- Include input validation (Zod schemas)
-- Add rate limiting where appropriate
-- Include error handling
-- Add authentication for protected routes
-
-### Components
-
-- Use TypeScript for props
-- Make components reusable
-- Follow accessibility best practices
-- Use Tailwind CSS for styling
-- Keep components focused and small
-
-### Security
-
-- Never commit secrets or API keys
-- Sanitize all user inputs
-- Use parameterized queries (Prisma handles this)
-- Follow security best practices (see [SECURITY.md](./SECURITY.md))
-
----
-
-## Getting Help
-
-- **Documentation**: Check README.md and other docs
-- **Issues**: Search existing issues before creating new ones
-- **Discussions**: Use GitHub Discussions for questions
-- **Contact**: Reach out to maintainers if needed
-
----
-
-## Recognition
-
-Contributors will be recognized in:
-- README.md contributors section
-- Release notes
-- Project documentation
-
----
-
-## Questions?
-
-If you have questions about contributing, please:
-1. Check existing documentation
-2. Search closed issues/PRs
-3. Open a discussion or issue
-
-Thank you for contributing! 🎉
-
----
-
-**Last Updated:** November 24, 2025
-
+- The repository is public: no passwords, keys, server addresses or personal data in it.
+- Change the database only through a Prisma migration, and test it locally first.
+- New features come with tests. Never lower the coverage limits to make a check pass.
+- Admin routes must go through `secureAdminRoute`; check what users send before saving it.

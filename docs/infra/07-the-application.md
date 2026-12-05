@@ -7,8 +7,8 @@ doc puts the website itself on it.
 reaches the cluster, how the database tables get created, where secrets live, and how
 to read each manifest file.
 
-> **Status: verified** on `test.oluwabamiseomolaso.com.ng` (section 9). The real domain
-> is not switched over yet, and the visitor-IP limit in section 7 is still open.
+> **Status: live** on `oluwabamiseomolaso.com.ng`. Sections 1 to 8 describe how it works now.
+> Section 9 is the record of the first deployment, on the test address, in October 2026.
 
 ---
 
@@ -16,7 +16,7 @@ to read each manifest file.
 
 ```mermaid
 flowchart LR
-  DEV["You: git push"] --> GH["GitHub: staging branch"]
+  DEV["You: merge a pull request"] --> GH["GitHub: staging branch"]
   GH --> CI["GitHub Actions<br/>build-image.yml"]
   CI -->|"push images"| GHCR[("GHCR<br/>image registry")]
   GH -->|"watches"| ARGO["ArgoCD"]
@@ -36,9 +36,10 @@ Two separate things happen, and it helps to keep them apart:
 | **Build** | GitHub Actions | Two container images in the registry, tagged with the commit |
 | **Deploy** | ArgoCD | The cluster running the version named in git |
 
-Building does **not** deploy. To release a version you change the image tag in
-`infra/k8s/apps/portfolio/` in a pull request. That makes every release a reviewed,
-reversible git change (a rollback is a revert).
+Building does **not** deploy. A release changes the image named in
+`infra/k8s/apps/portfolio/`. The release app (a bot) writes that change for you, and you
+approve it into `main` ([release runbook](runbooks/03-release-and-rollback.md)). That makes
+every release a reviewed, reversible git change (a rollback is a revert).
 
 ## 2. The two images
 
@@ -52,8 +53,9 @@ The migrator carries the tools needed to change the database, but only runs brie
 Keeping them apart means the always-on, internet-facing container has less in it.
 
 **Tags.** An image is named `ghcr.io/<owner>/<name>:sha-<first 7 characters of the
-commit>`. A tag like this never changes meaning, so the cluster always runs exactly
-what you reviewed. `latest` is avoided because nobody can tell which version it is.
+commit>`. The manifests also name the image's **digest** (a fingerprint of its contents),
+so the cluster runs exactly what was built. `latest` is avoided because nobody can tell
+which version it is.
 
 **`NEXT_PUBLIC_*` values** (site URL, reCAPTCHA *site* key, analytics ID) are baked
 into the browser code when the image is built, because browsers cannot read the
@@ -65,7 +67,7 @@ cluster's settings. They are public by design, so they are GitHub repository
 ```mermaid
 sequenceDiagram
   autonumber
-  participant G as git (staging)
+  participant G as git (main)
   participant A as ArgoCD
   participant N as Namespace and config
   participant J as Migrate Job
@@ -104,6 +106,7 @@ All in `infra/k8s/apps/portfolio/`. Numbers are just reading order.
 |---|---|
 | `replicas: 1` | One copy. A second would only use more of the 4 GB |
 | `maxUnavailable: 0`, `maxSurge: 1` | During an update, start the new copy first, and only remove the old one once the new one is ready: no downtime |
+| `preStop: sleep 10` | The old copy waits 10 seconds before stopping, so the front door stops sending it visitors first (without this, a release could show one `502` error) |
 | `runAsNonRoot`, `runAsUser: 1001` | Never root |
 | `allowPrivilegeEscalation: false`, `capabilities: drop: [ALL]` | The process cannot gain extra powers |
 | `readOnlyRootFilesystem: true` | The app cannot modify its own files, so an attacker cannot plant code |
@@ -129,7 +132,9 @@ flowchart LR
   CM["ConfigMap<br/>non-secret settings"] -->|"envFrom"| POD
 ```
 
-The repository is public, so no secret value may ever be in git. The Secret is created
+The repository is public, so no secret value may ever be in git. Two smaller Secrets are made
+the same way: `portfolio-media` (image storage, doc 10) and `portfolio-webhooks` (the key that
+checks Resend's delivery reports). The Secret is created
 by hand, once, with `infra/scripts/create-portfolio-secrets.sh`.
 
 | Key in the Secret | What it is | Where it comes from |
@@ -178,7 +183,7 @@ Secrets or SOPS, so secrets can live encrypted in git (see the TODO list).
    kubectl -n portfolio get certificate  # READY True once HTTPS is issued (about a minute)
    ```
 
-4. Open `https://test.oluwabamiseomolaso.com.ng`.
+4. Open `https://oluwabamiseomolaso.com.ng`.
 
 > The old `hello` test page used the same hostname, so it is removed in the same change.
 > Two Ingresses cannot share one hostname.

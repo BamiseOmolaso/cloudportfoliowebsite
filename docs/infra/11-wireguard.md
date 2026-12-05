@@ -9,8 +9,8 @@ nothing depends on your IP.
 
 > **Status: rolled out and working (3 October 2026).** See section 8 for what was seen
 > working and what went wrong on the way. Follow section 5 in order when adding another
-> device or rebuilding: it is built so that a mistake cannot lock you out. The public
-> `admin_cidrs` doors are still open as a fallback (section 6).
+> device or rebuilding: it is built so that a mistake cannot lock you out. An
+> allow-list stays as a fallback (section 6).
 
 ---
 
