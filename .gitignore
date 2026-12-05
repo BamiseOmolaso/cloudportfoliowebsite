@@ -85,3 +85,5 @@ infra/ansible/inventory/hosts.yml
 
 # images uploaded while developing without a bucket
 /public/uploads/
+# CVs saved by local development (they hold personal details; never commit them)
+/public/cv/

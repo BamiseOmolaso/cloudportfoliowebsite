@@ -349,6 +349,28 @@ model MediaAsset {
 }
 
 // ============================================
+// CVs shown on /cv, managed at Admin > CVs
+// ============================================
+// The PDF is in object storage under cv/. "visible" decides whether the site lists it.
+
+model Cv {
+  id            String   @id @default(uuid())
+  name          String
+  summary       String   @default("")
+  tags          String[] @default([])
+  key           String   @unique
+  url           String
+  size          Int?
+  visible       Boolean  @default(false)
+  position      Int      @default(0)
+  fileUpdatedAt DateTime @default(now()) @map("file_updated_at") @db.Timestamptz
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([position])
+  @@map("cvs")
+}
+
+// ============================================
 // Site analytics (first-party, no cookies)
 // ============================================
 // One row per page view. No IP address and no cookie is stored: "visitor" is a hash of

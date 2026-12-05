@@ -12,7 +12,7 @@ import {
 } from "@/content/portfolio";
 import { withOverrides } from "@/content/editable";
 import { isShown } from "@/content/sections";
-import { getOverrides, layoutFor } from "@/lib/site-content";
+import { getOverrides, layoutFor, footerLocation } from "@/lib/site-content";
 import { Fragment } from "react";
 import { fontVars } from "../fonts";
 
@@ -54,7 +54,10 @@ export default async function AboutPage() {
           .map((s) => (
             <Fragment key={s.id}>{parts[s.id]}</Fragment>
           ))}
-        <SiteFooter newsletter={withOverrides("newsletter", newsletter, o)} />
+        <SiteFooter
+          newsletter={withOverrides("newsletter", newsletter, o)}
+          location={footerLocation(o)}
+        />
       </div>
     </PortfolioShell>
   );

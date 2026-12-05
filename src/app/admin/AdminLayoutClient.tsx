@@ -7,6 +7,7 @@ import {
   BarChart3,
   Briefcase,
   FileText,
+  FileUser,
   Image as ImageIcon,
   LayoutDashboard,
   Mail,
@@ -26,6 +27,7 @@ const GROUPS: {
     items: [
       { name: "Overview", href: "/admin", exact: true, icon: LayoutDashboard },
       { name: "Pages", href: "/admin/pages", icon: FileText },
+      { name: "CVs", href: "/admin/cvs", icon: FileUser },
       { name: "Blog", href: "/admin/blog", icon: PenLine },
       { name: "Projects", href: "/admin/projects", icon: Briefcase },
       { name: "Media", href: "/admin/media", icon: ImageIcon },
@@ -41,9 +43,7 @@ const GROUPS: {
   },
   {
     label: "Site",
-    items: [
-      { name: "Analytics", href: "/admin/analytics", icon: BarChart3 },
-    ],
+    items: [{ name: "Analytics", href: "/admin/analytics", icon: BarChart3 }],
   },
 ];
 

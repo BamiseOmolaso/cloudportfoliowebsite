@@ -9,6 +9,10 @@ honest: it is the shared memory of the project.
 
 ## Pick up here (state on 31 October 2026)
 
+**Added 5 December 2026 (branch `feat/admin-cv-page`, not released):** `/cv` page, Admin > CVs
+and an editable footer location. After release: upload the current DevOps CV at Admin > CVs
+(doc 10). The release runs the `cvs` migration, which adds the two CVs already in storage.
+
 Written so that a person or another AI agent can continue without the earlier conversation.
 Read [CLAUDE.md](../../CLAUDE.md) and [DESIGN-GUIDE.md](../DESIGN-GUIDE.md) first. If something
 is broken or a check is red, follow [docs/troubleshooting/](../troubleshooting/README.md).

@@ -9,6 +9,7 @@ import SiteChrome from "@/components/layout/SiteChrome";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import CookieConsent from "@/components/CookieConsent";
 import PageViewTracker from "@/components/PageViewTracker";
+import { footerLocation, getOverrides } from "@/lib/site-content";
 
 const TITLE = "Dr. Bamise Omolaso — Cloud & DevSecOps Engineer";
 const DESCRIPTION =
@@ -54,11 +55,12 @@ export const metadata: Metadata = {
   manifest: "/site.webmanifest",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const location = footerLocation(await getOverrides());
   return (
     <html lang="en" className="scroll-smooth">
       <head>
@@ -71,7 +73,9 @@ export default function RootLayout({
         className={`${inter.variable} ${fontVars} font-sans bg-gray-950 text-white`}
       >
         <ErrorBoundary>
-          <SiteChrome fontClass={fontVars}>{children}</SiteChrome>
+          <SiteChrome fontClass={fontVars} location={location}>
+            {children}
+          </SiteChrome>
           <CookieConsent />
           <PageViewTracker />
         </ErrorBoundary>
