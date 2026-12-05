@@ -154,17 +154,15 @@ export interface WritingCard {
   href: string;
 }
 
-/** Where the CV PDFs are kept: the public media bucket on Cloudflare R2, not this repository. */
-export const cvBase = "https://media.oluwabamiseomolaso.com.ng/cv";
-
 export const profile = {
   name: "Bamise Omolaso",
   fullName: "Dr. Oluwabamise David Omolaso",
   mark: "OO",
   role: "Cloud, DevSecOps and data · former medical doctor",
   email: "davidbams3@gmail.com",
-  location: "Alberta, Canada · Ile-Ife, Nigeria",
-  cv: `${cvBase}/Oluwabamise_Omolaso_DevOps_CV.pdf`,
+  location: "London, United Kingdom",
+  /** The CV page. The PDFs themselves are managed at Admin > CVs. */
+  cv: "/cv",
   links: {
     linkedin: "https://www.linkedin.com/in/dr-bamise-omolaso/",
     github: "https://github.com/BamiseOmolaso",
@@ -459,6 +457,7 @@ export const experience: Experience[] = [
 ];
 
 export const certifications: Certification[] = [
+  { name: "HashiCorp Certified: Terraform Associate", year: "2026" },
   { name: "AWS Certified Solutions Architect, Associate", year: "2025" },
   { name: "ALX Cloud Computing Professional", year: "2025" },
   { name: "AWS Certified Cloud Practitioner", year: "2024" },
@@ -648,7 +647,7 @@ export interface Track {
   cardTitle: string;
   cardBody: string;
   tools: string[];
-  /** The CV written for this track (a PDF in public/cv). */
+  /** The button to the CV page. */
   cv: { label: string; href: string };
   /** The track's own page. */
   label: string;
@@ -666,7 +665,7 @@ export const tracks: Record<TrackId, Track> = {
     tools: ["Python", "SQL", "Power BI", "Streamlit"],
     cv: {
       label: "View data CV",
-      href: `${cvBase}/Oluwabamise_Omolaso_Data_and_Analytics_CV.pdf`,
+      href: "/cv",
     },
     label: "Data and analytics",
     title: "Data projects, from raw numbers to a decision.",
@@ -682,13 +681,25 @@ export const tracks: Record<TrackId, Track> = {
     tools: ["Terraform", "Kubernetes", "AWS", "Argo CD"],
     cv: {
       label: "View DevOps CV",
-      href: `${cvBase}/Oluwabamise_Omolaso_DevOps_CV.pdf`,
+      href: "/cv",
     },
     label: "Cloud and DevOps",
     title: "Cloud projects, built and run in production.",
     intro:
       "Real systems, with the architecture and the trade-offs written down. Where a repository is private, I say so.",
   },
+};
+
+/** The wording of /cv. The CVs listed there come from the database. */
+export const cvPage = {
+  label: "CV",
+  title: "Pick the CV that fits your role.",
+  intro: "Cloud, DevOps and data, from a former medical doctor.",
+  view: "View PDF",
+  contact: "Get in touch",
+  emptyTitle: "CVs are available on request.",
+  emptyBody: "Send a message and I will reply with the right one.",
+  emptyCta: "Contact me",
 };
 
 export const trackChoice = {

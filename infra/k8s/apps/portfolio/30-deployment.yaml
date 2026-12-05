@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: web
-          image: ghcr.io/bamiseomolaso/cloudportfoliowebsite:sha-13c5e90@sha256:478fd462d10efd3b5ecd86548a12d05dc55874cdf027533097e62618fd5c8ea5
+          image: ghcr.io/bamiseomolaso/cloudportfoliowebsite:sha-04f3fcf@sha256:e76569996c86c388fc7ba7735cc4f9e3fe0c2ce4bd5bb4942162b036fd82565c
           ports:
             - name: http
               containerPort: 3000
@@ -59,6 +59,13 @@ spec:
               mountPath: /tmp
             - name: next-cache
               mountPath: /app/.next/cache
+          # On an update the old copy waits before it is told to stop. The website stops taking
+          # connections the moment it is told, while the proxy needs a moment to stop sending
+          # them, which showed visitors a 502. The wait counts inside the 30 second grace period.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 10
           # "Is it alive?" restart it if this keeps failing.
           livenessProbe:
             httpGet: { path: /api/health, port: http }

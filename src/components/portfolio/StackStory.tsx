@@ -144,12 +144,7 @@ export default function StackStory() {
               <a className="btn primary" href="#contact">
                 {hero.primaryCta}
               </a>
-              <a
-                className="btn"
-                href={profile.cv}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
+              <a className="btn" href={profile.cv}>
                 {hero.secondaryCta}
               </a>
             </div>

@@ -14,14 +14,9 @@ export default function TrackPage({ track }: { track: TrackId }) {
         <h2 id="track-title">{t.title}</h2>
         <p>{t.intro}</p>
         <p>
-          <a
-            className="btn primary"
-            href={t.cv.href}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+          <Link className="btn primary" href={t.cv.href}>
             {t.cv.label} →
-          </a>
+          </Link>
         </p>
       </div>
       <div className="projects">

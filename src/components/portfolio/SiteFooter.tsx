@@ -9,8 +9,10 @@ import Newsletter from "./Newsletter";
 /** The newsletter, the site links (the header hides these on phones) and the sign-off. */
 export default function SiteFooter({
   newsletter = defaultNewsletter,
+  location = profile.location,
 }: {
   newsletter?: typeof defaultNewsletter;
+  location?: string;
 }) {
   return (
     <footer className="site-foot">
@@ -26,7 +28,7 @@ export default function SiteFooter({
       </div>
       <div className="foot-base">
         <span>{profile.fullName}</span>
-        <span>{profile.location}</span>
+        <span>{location}</span>
       </div>
     </footer>
   );

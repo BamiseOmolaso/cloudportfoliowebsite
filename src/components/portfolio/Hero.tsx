@@ -26,12 +26,7 @@ export default function Hero({
         <a className="btn primary" href={workHref}>
           {hh.primaryCta}
         </a>
-        <a
-          className="btn"
-          href={profile.cv}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
+        <a className="btn" href={profile.cv}>
           {hh.secondaryCta}
         </a>
       </div>

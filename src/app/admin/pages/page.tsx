@@ -41,7 +41,7 @@ export default function AdminPagesIndex() {
     <>
       <PageHeader
         title="Pages"
-        subtitle="Edit the wording of the Home, About, Learning and Contact pages. Blog posts and projects are edited under their own menus."
+        subtitle="Edit the wording of the Home, About, Learning and Contact pages, and your footer location. Blog posts and projects are edited under their own menus."
       />
       {error && <ErrorBanner message={error} onRetry={load} />}
       <div className="grid gap-4 sm:grid-cols-2">
