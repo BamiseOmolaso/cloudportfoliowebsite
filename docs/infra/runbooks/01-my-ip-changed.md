@@ -1,5 +1,7 @@
 # Runbook: my IP address changed and I am locked out
 
+> **Kind: Do.** Where this fits: [map of all the docs](../../README.md).
+
 **Use this when** `ssh`, `kubectl` or Ansible suddenly time out, but the website still
 works, **and the private tunnel cannot help**.
 

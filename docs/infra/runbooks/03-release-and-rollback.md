@@ -1,5 +1,7 @@
 # Runbook: release a new version, and roll it back
 
+> **Kind: Do.** Where this fits: [map of all the docs](../../README.md).
+
 **Use this when** a change is merged to `staging` and you want it live, or when a release
 went wrong and you want the previous version back.
 

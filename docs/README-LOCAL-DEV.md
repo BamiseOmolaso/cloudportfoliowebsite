@@ -1,5 +1,7 @@
 # Run the website on your laptop
 
+> **Kind: Do.** Where this fits: [map of all the docs](README.md).
+
 This gives you a private copy of the site at `http://localhost:3000`. Nothing here touches the
 live site.
 

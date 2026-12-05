@@ -1,5 +1,7 @@
 # Start here: how my website works
 
+> **Kind: Learn.** Where this fits: [map of all the docs](README.md).
+
 Read this one page first. It uses everyday words. Each new term is explained the first time.
 
 ## In one minute
@@ -97,6 +99,8 @@ If a change only touches documents or settings, there is nothing to build, so st
 | Change words on the site | The admin panel |
 | Change how a page looks | `src/components`, with the [design guide](DESIGN-GUIDE.md) |
 | Run the site on my laptop | [Run it locally](README-LOCAL-DEV.md) |
+| Find the right document | [Map of all the docs](README.md) |
+| Rebuild the platform | [Rebuild runbook](infra/runbooks/04-rebuild-from-nothing.md) |
 | Release or undo a change | [Release runbook](infra/runbooks/03-release-and-rollback.md) |
 | Fix something broken | [Troubleshooting](troubleshooting/README.md) |
 | See what is left to do | [To-do list](infra/TODO.md) |

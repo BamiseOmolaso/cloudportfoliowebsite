@@ -109,6 +109,8 @@ cookies and no stored IP addresses.
 
 | Doc | Topic |
 |---|---|
+| [Map of the documents](docs/README.md) | Which page to open for what |
+| [Rebuild runbook](docs/infra/runbooks/04-rebuild-from-nothing.md) | Bringing the platform back, step by step |
 | [DESIGN-GUIDE](docs/DESIGN-GUIDE.md) | Design rules, where content lives, how to add things, the checks to run |
 | [00](docs/infra/00-architecture-overview.md) | The whole system in pictures |
 | [01](docs/infra/01-terraform-hetzner.md) to [06](docs/infra/06-postgres.md) | Terraform, Ansible, k3s, domain and HTTPS, ArgoCD, PostgreSQL with backups and a tested restore |

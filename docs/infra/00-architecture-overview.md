@@ -1,5 +1,7 @@
 # 00 · The big picture: how everything fits together
 
+> **Kind: Learn.** Where this fits: [map of all the docs](../README.md).
+
 Read this after [Start here](../START-HERE.md). It shows the whole system in pictures. Pages 01
 onwards each explain one part. Everything drawn here is running today.
 
@@ -93,6 +95,10 @@ sequenceDiagram
   T-->>C: The page
   C-->>B: The page
 ```
+
+The first path was proven with a test page at `test.oluwabamiseomolaso.com.ng`
+([page 04](04-domain-and-https.md)). The website reads the visitor's real address from a
+label Cloudflare adds, `CF-Connecting-IP` ([page 07](07-the-application.md)).
 
 In words: the visitor asks where the site is, and gets **Cloudflare's** address, not mine. Cloudflare
 passes the request through the firewall to Traefik, which hands it to the website. The page goes
@@ -221,6 +227,8 @@ Check current prices in the Hetzner console.
 | [10](10-images-and-media.md) | Pictures and CVs |
 | [11](11-wireguard.md) | The private tunnel |
 | [12](12-monitoring.md) | Watching the system |
+
+To bring the whole thing back after a loss, follow the [rebuild runbook](runbooks/04-rebuild-from-nothing.md).
 
 ## Check yourself
 

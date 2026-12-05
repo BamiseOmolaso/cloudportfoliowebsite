@@ -1,5 +1,7 @@
 # Design and build guide
 
+> **Kind: Look up.** Where this fits: [map of all the docs](README.md).
+
 **Read this before you change anything on this site.** It is the single source of truth for
 how the site looks, how it is written, how it is built and how changes are made. It exists
 so that any person, or any AI model, can pick the project up and keep it consistent. If a

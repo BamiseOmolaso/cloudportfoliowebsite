@@ -1,5 +1,7 @@
 # 10 · Images in posts: uploads, storage and removal
 
+> **Kind: Learn.** Where this fits: [map of all the docs](../README.md).
+
 You can write a post or project, drop a picture into the text, and it appears. The
 picture is stored in **Cloudflare R2** (an S3-compatible bucket, like the ones already used
 for backups), and the page links to it. You can delete any picture at any time from the

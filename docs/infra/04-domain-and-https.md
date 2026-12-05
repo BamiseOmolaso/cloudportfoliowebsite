@@ -1,5 +1,7 @@
 # 04 · Domain and HTTPS
 
+> **Kind: Learn.** Where this fits: [map of all the docs](../README.md).
+
 In doc 03 a test page answered on the server's raw IP address over plain HTTP.
 Real visitors use a name and expect the padlock. This doc connects your domain to
 the cluster and gets HTTPS working, **on a test hostname first**, so nothing about

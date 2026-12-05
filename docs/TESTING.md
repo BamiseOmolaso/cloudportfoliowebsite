@@ -1,5 +1,7 @@
 # Testing
 
+> **Kind: Look up.** Where this fits: [map of all the docs](README.md).
+
 Tests are small programs that check the website still behaves as expected. They run on your
 laptop and on every pull request that changes the website.
 

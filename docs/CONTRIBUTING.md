@@ -1,5 +1,7 @@
 # How to make a change
 
+> **Kind: Look up.** Where this fits: [map of all the docs](README.md).
+
 ## 1. Set up
 
 Follow [README-LOCAL-DEV.md](README-LOCAL-DEV.md). Before changing anything you can see on the

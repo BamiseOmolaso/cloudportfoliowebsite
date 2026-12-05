@@ -1,5 +1,7 @@
 # Security
 
+> **Kind: Look up.** Where this fits: [map of all the docs](README.md).
+
 ## Report a problem
 
 Please do not describe a security problem in a public GitHub issue. Email

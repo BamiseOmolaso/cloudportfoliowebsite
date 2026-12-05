@@ -1,5 +1,7 @@
 # 12 · Monitoring: Prometheus and Grafana
 
+> **Kind: Learn.** Where this fits: [map of all the docs](../README.md).
+
 **After this page you can explain:** what is being watched, where the numbers come from, and how to
 look at them.
 
@@ -44,6 +46,9 @@ The dashboards are not on the public internet. Make a temporary link from the la
 ```bash
 kubectl -n monitoring port-forward svc/grafana 3001:3000
 ```
+
+The laptop must be pointed at the cluster first:
+`export KUBECONFIG=~/.kube/hetzner-portfolio.yaml`.
 
 Open http://localhost:3001, sign in as `admin`, then **Dashboards**, **Platform overview**.
 

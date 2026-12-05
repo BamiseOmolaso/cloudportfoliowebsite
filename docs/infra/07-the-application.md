@@ -1,5 +1,7 @@
 # 07 · The application: from a commit to a running website
 
+> **Kind: Learn.** Where this fits: [map of all the docs](../README.md).
+
 Docs 01 to 06 built the platform: server, Kubernetes, HTTPS, GitOps, database. This
 doc puts the website itself on it.
 
@@ -116,7 +118,7 @@ All in `infra/k8s/apps/portfolio/`. Numbers are just reading order.
 | `readinessProbe` | "Ready for visitors?" No traffic arrives until it passes |
 | `requests` / `limits` | The memory it is promised / the most it may use (512 MiB). A leak is stopped here instead of starving the whole server |
 
-> **A limit of the health check:** `/api/health` only proves the web process answers.
+> **What the health check proves:** `/api/health` only proves the web process answers.
 > It does not check the database. That is fine for "restart if dead"; it would be wrong
 > for "stop sending traffic if the database is down", which is why it is not used that
 > way.
@@ -160,9 +162,8 @@ by hand, once, with `infra/scripts/create-portfolio-secrets.sh`.
 | `mktemp`, `chmod 600`, `trap 'rm -f' EXIT` | A private temporary file that is always deleted, even on error |
 | `--dry-run=client -o yaml \| kubectl apply -f -` | Create **or** update: safe to run again |
 
-**Honest limits.** A Kubernetes Secret is only as private as access to the cluster. We
-turned on encryption of Secrets at rest (doc 03). A later improvement is Sealed
-Secrets or SOPS, so secrets can live encrypted in git (see the TODO list).
+A Kubernetes Secret is only as private as access to the cluster. Encryption of Secrets at
+rest is switched on (doc 03).
 
 ## 6. Run it (you do these)
 
@@ -262,9 +263,8 @@ Seen working on 2 October 2026:
    waiting on it. ArgoCD puts a finalizer on hook Jobs and kept waiting for a Job that
    could not finish deleting. Clearing the finalizer and the stale operation fixed it
    (commands in section 8).
-3. **`kubectl` timed out** before any of this: our home IP had changed again. This is the
-   known limit of the allow-list; see `runbooks/01-my-ip-changed.md` and the WireGuard
-   plan in the TODO list.
+3. **`kubectl` timed out** before any of this: our home IP had changed again. That is how
+   an allow-list behaves; see `runbooks/01-my-ip-changed.md` and the private tunnel (doc 11).
 
 ### The visitor IP fix (3 October 2026)
 

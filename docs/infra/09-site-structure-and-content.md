@@ -1,5 +1,7 @@
 # 09 · How the site is organised, where each piece of content lives, and why
 
+> **Kind: Learn.** Where this fits: [map of all the docs](../README.md).
+
 After the cut-over the home page had grown to about seventeen sections and said some
 things twice. This doc explains the new shape: a short **landing page** that persuades,
 and full pages that hold the detail. It also records the design rules we followed, and

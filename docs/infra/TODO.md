@@ -1,5 +1,7 @@
 # To-do list
 
+> **Kind: Plan.** Where this fits: [map of all the docs](../README.md).
+
 What is left to do, in rough priority order. Tick items as they finish and keep this file
 honest: it is the shared memory of the project.
 

@@ -1,5 +1,7 @@
 # GitHub Actions workflows
 
+> **Kind: Look up.** Where this fits: [map of all the docs](../../docs/README.md).
+
 What runs, when, and why. (The site runs on Hetzner and is deployed by ArgoCD from git: see
 `docs/infra/05-argocd-gitops.md`. The older AWS workflows are in `archive/aws/workflows` and do not run.)
 
