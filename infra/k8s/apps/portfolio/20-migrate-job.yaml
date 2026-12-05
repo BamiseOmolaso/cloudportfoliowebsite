@@ -30,7 +30,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: migrate
-          image: ghcr.io/bamiseomolaso/cloudportfoliowebsite-migrator:sha-b7e8b77@sha256:465c5bf3d4c6f11d7f213f0d0812e00c55dc48c4e82aff1f02986bf6157613e6
+          image: ghcr.io/bamiseomolaso/cloudportfoliowebsite-migrator:sha-d894141@sha256:30dee563dd575273c2ec342be773a22f798e4ba93cd785d2be17ad878c7efb3b
           securityContext:
             runAsUser: 1000 # the image's built-in "node" user
             allowPrivilegeEscalation: false

@@ -47,7 +47,7 @@ is broken or a check is red, follow [docs/troubleshooting/](../troubleshooting/R
   rule or a decision to skip it. The designed files: an AppProject `platform`, a Kyverno Helm
   Application (chart 3.9.1, only the admission controller), and a ClusterPolicy in Audit mode.
 - **Workflows** (`.github/workflows/README.md`): `ci.yml`, `build-image.yml` (on pull requests
-  it builds and **fails on a fixable CRITICAL vulnerability**; on a push to `staging` it
+  into `staging` it builds and **fails on a fixable CRITICAL vulnerability**; on a push to `staging` it
   publishes, signs and scans with Trivy, reporting only), `codeql.yml` (own code, report-only),
   `infra.yml` (Terraform plan on PRs, skipped for Dependabot because it has no secrets; apply
   only on a push to `main` after approval), `secret-scan.yml`.
@@ -71,6 +71,14 @@ jest bump needed an explicit mock type).
 
 ### Security state
 
+- **5 December 2026, branch `fix/dependabot-security-alerts`:** 29 alerts were open; this change
+  should close 24 once it reaches `main`. Left: `zod` (needs the Zod 4 upgrade; the blog tag and
+  project technology lists are capped at 100 meanwhile) and four `glob` / `minimatch` alerts in
+  test tools. `package.json` now has `overrides` for the `postcss` bundled inside Next and for
+  `postcss-selector-parser`; remove each once its parent ships the fixed version. **Do not merge
+  Dependabot #136 (cosign-installer 4) as it stands:** `build-image.yml` uses the action twice
+  and the PR changes only one, so signing and checking would use different cosign versions.
+  The notes below are from 6 October.
 - **GitHub dependency alerts:** about 55 open on 6 October, from about 22 packages (counted per
   advisory). #129 clears the unused `nodemailer` (about 16) and most transitive ones. Left:
   `postcss` 8.4.31 bundled inside Next, `js-cookie` 2.2.1 via `react-cookie-consent`, `braces`

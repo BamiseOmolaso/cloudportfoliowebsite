@@ -129,13 +129,13 @@ Each Application has a `targetRevision`: the branch ArgoCD follows. **Ours says 
 
 **The release flow today**
 
-1. Feature branch -> pull request -> `develop` (CI runs).
-2. When a website change is merged to `develop`, GitHub builds two images tagged with that
+1. Feature branch -> pull request -> `staging` (CI runs).
+2. When a website change is merged to `staging`, GitHub builds two images tagged with that
    commit (`sha-<7 letters>`). Docs-only and infrastructure-only merges build nothing.
-3. A small **release pull request to `main`** changes the image tag in
-   `infra/k8s/apps/portfolio/30-deployment.yaml` and `20-migrate-job.yaml` to the newest
-   commit that has an image. Merging it is the deployment.
-4. A later pull request brings `main` back into `develop` so the two do not drift.
+3. The build then opens a small **release pull request into `staging`** that changes the image
+   in `infra/k8s/apps/portfolio/30-deployment.yaml` and `20-migrate-job.yaml`.
+4. A **promote pull request** takes `staging` to `main`. Merging it is the deployment.
+   Details: [release and rollback](runbooks/03-release-and-rollback.md).
 
 **Moving `root` itself.** `root-app.yaml` is the one thing applied by hand, so changing its
 `targetRevision` in git changes nothing until it is applied again:
