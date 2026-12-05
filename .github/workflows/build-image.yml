@@ -209,22 +209,28 @@ jobs:
           category: 'trivy-${{ matrix.name }}'
 
   # After both images are published from staging, open the release pull request: the same job a
-  # person does with `scripts/release.sh prepare`. It only OPENS a pull request into staging.
-  # People still merge it, and still merge the promotion to main (the deployment).
+  # person does with `scripts/release.sh prepare`. It then merges that pull request into staging,
+  # but only if it changes nothing except the two image lines and every check passes.
+  # A person still approves and merges the promotion to main (the deployment).
   # The pull request is opened by a GitHub App, because one opened with the built-in token would
   # not start the required checks. Until the app is set up (docs/infra/runbooks/
   # 03-release-and-rollback.md, section 5) this job is skipped.
   release-pr:
-    name: Open the release pull request
+    name: Open and merge the release pull request
     needs: image
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/staging' && vars.RELEASE_APP_CLIENT_ID != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     concurrency:
       group: release-pr
       cancel-in-progress: false
+    # What the built-in token may read while waiting for checks. Opening and merging use the app.
     permissions:
+      actions: read
+      checks: read
       contents: read
+      pull-requests: read
+      statuses: read
     steps:
       # A short-lived token, limited to this repository and these two permissions.
       - name: Get a token for the release app
@@ -253,6 +259,7 @@ jobs:
           path: ${{ runner.temp }}/image-refs
 
       - name: Open the release pull request
+        id: release
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           APP_SLUG: ${{ steps.app.outputs.app-slug }}
@@ -262,3 +269,14 @@ jobs:
           git config user.name "${APP_SLUG}[bot]"
           git config user.email "${APP_SLUG}[bot]@users.noreply.github.com"
           bash scripts/release.sh prepare "$RUN_ID"
+
+      # Skipped when the step above opened nothing (this release was already prepared).
+      - name: Merge it once every check passes
+        if: steps.release.outputs.pr != ''
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          CHECKS_TOKEN: ${{ github.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          PR_URL: ${{ steps.release.outputs.pr }}
+          PR_HEAD: ${{ steps.release.outputs.head }}
+        run: bash scripts/release.sh merge "$PR_URL" "$PR_HEAD"
