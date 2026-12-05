@@ -1,5 +1,23 @@
 # 03 · Kubernetes with k3s
 
+> **Kind: Learn.** Where this fits: [map of all the docs](../README.md).
+
+**After this page you can explain:** what Kubernetes does, why I use the small version called k3s,
+the main words, and how to check the system is healthy.
+
+### Words used on this page
+
+| Word | In everyday words |
+|---|---|
+| Container | A sealed box holding a program and what it needs |
+| Kubernetes / k3s | A supervisor for containers / the small version of it |
+| Node, pod | A machine / one running copy of a program |
+| Deployment | "Keep this many copies running" |
+| Service, Ingress | A fixed internal address / the rule for incoming web requests |
+| Namespace | A folder that groups things |
+| `kubectl`, kubeconfig | The command you type / the file that says which cluster and who you are |
+
+
 In doc 02 the server was locked down. Now we install Kubernetes on it and prove
 it works by serving a test page.
 
@@ -32,10 +50,6 @@ already bundled:
 | **ServiceLB** | Lets Traefik use the server's own ports 80 and 443 (a cloud load balancer would cost money) |
 | **CoreDNS** | Lets apps find each other by name |
 | **Local path storage** | Lets apps keep data on the server's disk |
-
-**An honest limit:** one server means no high availability. If it goes down, the
-site is down until it is back. For a personal portfolio that is a fair trade; the
-rebuild-from-code design is what makes recovery quick.
 
 ## 3. The building blocks (a short glossary)
 
@@ -149,6 +163,9 @@ Run `apply` from the **repo root** (the folder that contains `infra/`). The path
 relative, so from any other folder you get `the path "infra/k8s/hello/hello.yaml"
 does not exist`.
 
+Today the web ports accept Cloudflare only (doc 01), so run that `curl` on the server
+itself, or test through a proxied web address (doc 04).
+
 You should get a short text reply that includes `Hostname:` and your request
 details. That one answer proves: internet → firewall → Traefik → Ingress → Service
 → pod.
@@ -213,3 +230,11 @@ Nothing extra: k3s is free and runs on the server we already pay for. Watch memo
 
 `04` Cloudflare and TLS: point your domain at the server and get HTTPS working.
 Then Postgres (using the data disk) and the app itself.
+
+---
+
+## Check yourself
+
+1. What does Kubernetes do when a program crashes?
+2. What is the difference between a pod and a Service?
+3. Why check `current-context` before deleting anything?

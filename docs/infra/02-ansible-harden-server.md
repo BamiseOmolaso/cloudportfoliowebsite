@@ -1,5 +1,24 @@
 # 02 · Ansible: set up and lock down the server
 
+> **Kind: Learn.** Where this fits: [map of all the docs](../README.md).
+
+**After this page you can explain:** what Ansible is, how it differs from Terraform, what it did to
+my server, and how it avoids locking me out.
+
+### Words used on this page
+
+| Word | In everyday words |
+|---|---|
+| Ansible | A tool that sets up the inside of a server from text files |
+| SSH | A secure remote login |
+| root | The all-powerful account on Linux |
+| sudo | Run one command with that power |
+| Inventory | The list of servers |
+| Role / playbook | A bundle of tasks / the file that runs bundles |
+| Idempotent | Safe to run again: nothing changes the second time |
+| fail2ban | Blocks addresses that keep failing to log in |
+
+
 In doc 01 Terraform created an empty server. Now we make it safe and ready.
 By the end you will have a named admin user instead of root, password logins
 turned off, automatic security updates, brute-force protection, and the data
@@ -43,11 +62,15 @@ infra/ansible/
 │  └─ group_vars/all.yml       settings: admin user name, mount path, ...
 ├─ playbooks/
 │  ├─ 01-bootstrap.yml         run as root: user, updates, fail2ban, disk
-│  └─ 02-lock-ssh.yml          run as the admin user: turn off passwords/root
+│  ├─ 02-lock-ssh.yml          run as the admin user: turn off passwords/root
+│  ├─ 03-k3s.yml               install Kubernetes (doc 03)
+│  └─ 04-wireguard.yml         the private tunnel (doc 11)
 └─ roles/
    ├─ base/                    user, sudo, updates, fail2ban
    ├─ data_volume/             mounts the Postgres disk
-   └─ ssh_hardening/           the SSH lockdown
+   ├─ ssh_hardening/           the SSH lockdown
+   ├─ k3s/                     Kubernetes
+   └─ wireguard/               the tunnel
 ```
 
 ## 4. Why two playbooks? (the lockout trap)
@@ -84,6 +107,7 @@ and nothing is reloaded. Existing connections also stay open during a reload.
 
 **`data_volume` role**
 - Mounts the 10 GB disk at `/srv/data`. Terraform already formatted it as ext4.
+- Creates the database's folder on it, owned by user 999 and private.
 - Uses the options `nofail` (a missing disk at boot must not stop the server from
   starting) and `discard` (lets the disk reclaim deleted space).
 
@@ -134,7 +158,7 @@ on the new server), so ours must sort first to win.
    ```bash
    ansible all -m ping -u root
    ```
-   You should see `pong`.
+   You should see `pong`. On a server that is already locked down, use `-u bamise`.
 
 ## 7. Run it
 
@@ -244,3 +268,11 @@ Nothing. Ansible is free and runs from your laptop.
 ## 10. What comes next
 
 `03` k3s: install Kubernetes on the server, and put Cloudflare and TLS in front.
+
+---
+
+## Check yourself
+
+1. Why are there two playbooks and not one?
+2. What does "idempotent" mean?
+3. What stops someone guessing the password?

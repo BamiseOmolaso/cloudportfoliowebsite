@@ -1,5 +1,7 @@
 # 04 · Domain and HTTPS
 
+> **Kind: Learn.** Where this fits: [map of all the docs](../README.md).
+
 In doc 03 a test page answered on the server's raw IP address over plain HTTP.
 Real visitors use a name and expect the padlock. This doc connects your domain to
 the cluster and gets HTTPS working, **on a test hostname first**, so nothing about
@@ -8,6 +10,9 @@ your real domain changes yet.
 **What you will learn:** how DNS works, why there are two separate encrypted
 connections when Cloudflare is in front, how certificates are issued and renewed
 automatically, and how to debug the usual HTTPS failures.
+
+> **Today:** the real domain serves the site (doc 08). This page is how HTTPS was first set up on
+> the test address, so "your bare domain still points at the old site" is no longer true.
 
 Read `00-architecture-overview.md` first if you have not.
 

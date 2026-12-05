@@ -28,6 +28,7 @@ this repository. Every layer is documented, including what broke.
 | **Delivery** | GitOps: ArgoCD applies what is in git; nothing is changed by hand on the cluster | [05](docs/infra/05-argocd-gitops.md) |
 | **Data** | Self-hosted PostgreSQL on its own disk, a daily backup to object storage kept 30 days, and a restore that has been tested | [06](docs/infra/06-postgres.md) |
 | **App** | Next.js 14 (site, admin panel and API) in a container | [07](docs/infra/07-the-application.md) |
+| **Monitoring** | Prometheus, Grafana and node-exporter: server load, whether each target answers, and ArgoCD health | [12](docs/infra/12-monitoring.md) |
 | **Access** | A WireGuard tunnel for `ssh` and `kubectl`, so no home or VPN address has to be allow-listed | [11](docs/infra/11-wireguard.md) |
 
 ### How a change reaches the live site
@@ -77,11 +78,13 @@ them, live only in the cluster, and are **never in git**.
 | `/projects`, `/projects/<name>` | Every project; the **Production platform on Hetzner** page explains this platform in three steps with a live diagram |
 | `/blog` | Posts, including the "lessons learnt" write-ups of real incidents |
 | `/learning` | The Terraform journey from one server to a production stack, and the infrastructure patterns |
+| `/data`, `/cloud` | The two career tracks: data projects and cloud projects |
+| `/cv` | Downloadable CVs, managed in the admin |
 | `/about`, `/contact` | Where I have worked and why a doctor; the contact form (with reCAPTCHA) |
 | `/admin` | The admin panel (behind Cloudflare Access and its own login) |
 
 **Admin panel:** edit the text of Home, About, Learning and Contact; show, hide and reorder
-sections; write posts and projects with a rich editor and image upload (images go to Cloudflare R2); read
+sections; manage the CVs on `/cv`; write posts and projects with a rich editor and image upload (images go to Cloudflare R2); read
 contact messages; manage subscribers (first names, join and unsubscribe dates); write and
 send newsletters to chosen people, with a test copy and a delivery report (delivered, opened,
 not opened, bounced, failed); and a cookie-free analytics page.
@@ -97,7 +100,7 @@ cookies and no stored IP addresses.
 |---|---|
 | App | Next.js 14 (App Router), TypeScript, Tailwind CSS, Prisma, PostgreSQL, Tiptap, Zod, DOMPurify |
 | Email and forms | Resend (with webhooks), Google reCAPTCHA v2, Redis Cloud for rate limits |
-| Platform | Hetzner Cloud, Terraform, Ansible, k3s, Traefik, cert-manager, ArgoCD, WireGuard |
+| Platform | Hetzner Cloud, Terraform, Ansible, k3s, Traefik, cert-manager, ArgoCD, WireGuard, Prometheus, Grafana |
 | Edge and storage | Cloudflare (DNS, proxy, Access, Web Analytics, R2 object storage) |
 | Delivery | GitHub Actions (path-aware CI), GitHub Container Registry, GitOps through ArgoCD |
 | Quality | Jest (over 400 tests), ESLint, TypeScript, gitleaks, and a design-rule test suite for the content |
@@ -106,6 +109,8 @@ cookies and no stored IP addresses.
 
 | Doc | Topic |
 |---|---|
+| [Map of the documents](docs/README.md) | Which page to open for what |
+| [Rebuild runbook](docs/infra/runbooks/04-rebuild-from-nothing.md) | Bringing the platform back, step by step |
 | [DESIGN-GUIDE](docs/DESIGN-GUIDE.md) | Design rules, where content lives, how to add things, the checks to run |
 | [00](docs/infra/00-architecture-overview.md) | The whole system in pictures |
 | [01](docs/infra/01-terraform-hetzner.md) to [06](docs/infra/06-postgres.md) | Terraform, Ansible, k3s, domain and HTTPS, ArgoCD, PostgreSQL with backups and a tested restore |
@@ -114,6 +119,8 @@ cookies and no stored IP addresses.
 | [09](docs/infra/09-site-structure-and-content.md) | Site structure, the admin panel, the newsletter system, analytics, abuse protection |
 | [10](docs/infra/10-images-and-media.md) | Image uploads to Cloudflare R2 |
 | [11](docs/infra/11-wireguard.md) | The private tunnel |
+| [12](docs/infra/12-monitoring.md) | Monitoring with Prometheus and Grafana |
+| [Start here](docs/START-HERE.md) | The whole project on one page, in plain English |
 | [Runbooks](docs/infra/runbooks/) | [Troubleshooting guide](docs/troubleshooting/README.md), [My IP changed](docs/infra/runbooks/01-my-ip-changed.md), [release and rollback](docs/infra/runbooks/03-release-and-rollback.md) and the [troubleshooting log](docs/infra/runbooks/02-troubleshooting-log.md) |
 | [TODO](docs/infra/TODO.md) | What is done and what is next |
 
@@ -176,7 +183,7 @@ The repository is public: no secrets, keys or addresses are committed (a secret 
 every pull request). Web traffic reaches the server only through Cloudflare; the admin panel
 sits behind Cloudflare Access and its own rate-limited login; user HTML is sanitised;
 uploads are checked by their real contents; and the Content-Security-Policy lists only the
-places the site loads from. Found a problem? Open a private security advisory on GitHub.
+places the site loads from. Found a problem? See [docs/SECURITY.md](docs/SECURITY.md).
 
 ## License
 
