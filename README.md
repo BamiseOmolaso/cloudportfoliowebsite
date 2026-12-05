@@ -39,10 +39,10 @@ flowchart LR
   CI -->|"yes"| TEST["lint, types, tests, build"]
   CI -->|"docs or infra only"| SKIP["quick checks only"]
   TEST --> IMG["Two images built and<br/>published, tagged with the commit"]
-  IMG --> REL["Release pull request to main<br/>changes the image tag"]
-  SKIP --> PROMOTE["Promote to main"]
-  REL --> MAIN["main"]
-  PROMOTE --> MAIN
+  IMG --> REL["Release pull request into staging<br/>changes the image tag"]
+  REL --> PROMOTE["Promote pull request<br/>staging to main"]
+  SKIP --> PROMOTE
+  PROMOTE --> MAIN["main"]
   MAIN -->|"ArgoCD watches"| ARGO["ArgoCD"]
   ARGO --> MIG["Database migration Job"]
   MIG --> ROLL["Rolling update, no downtime"]
