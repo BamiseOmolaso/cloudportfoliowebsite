@@ -1,8 +1,18 @@
 # Runbook: my IP address changed and I am locked out
 
+> **Kind: Do.** Where this fits: [map of all the docs](../../README.md).
+
 **Use this when** `ssh`, `kubectl` or Ansible suddenly time out, but the website still
-works. It happened to us on the first day (a switch to a different network), so it will
-happen again.
+works, **and the private tunnel cannot help**.
+
+**Try the tunnel first.** It does not care about your IP address. Bring it up
+([doc 11](../11-wireguard.md)):
+
+```bash
+sudo env PATH="/opt/homebrew/bin:$PATH" wg-quick up ~/.config/wireguard-hetzner/hetzner.conf
+```
+
+If `ssh` and `kubectl` now work, you are done. The rest of this page is the fallback.
 
 A **runbook** is a short, tested checklist for a known problem. Follow it top to bottom.
 More problems and their fixes are collected in `02-troubleshooting-log.md`.
@@ -16,13 +26,13 @@ only the addresses listed in `admin_cidrs`. Everyone else is dropped. Your home 
 network gives you a different public IP when you change networks (and mobile networks
 change it often), so the firewall stops recognising you.
 
-The website is **not** affected: ports 80 and 443 are open to everyone, so visitors are fine.
+The website is **not** affected: visitors reach it through Cloudflare, which stays allowed.
 
 ```mermaid
 flowchart LR
   ME["You on a NEW network<br/>public IP changed"] -->|"22 SSH, 6443 kubectl"| FW{"Hetzner firewall<br/>allow-list: admin_cidrs"}
   FW -->|"IP not on the list"| X["dropped: timeout"]
-  V["Visitors"] -->|"80, 443"| FW2["Hetzner firewall"] --> OK["allowed"]
+  V["Visitors, through Cloudflare"] -->|"80, 443"| FW2["Hetzner firewall"] --> OK["allowed"]
 ```
 
 ## 2. Recognise it
@@ -39,12 +49,12 @@ Two quick tests, from your laptop:
 ```bash
 curl -4 -s ifconfig.me; echo                 # your CURRENT public IP
 grep admin_cidrs infra/terraform/envs/prod/terraform.tfvars    # the IPs the firewall allows
-nc -z -G 5 <server-ip> 443 && echo "web: open"                 # should say open (web is public)
+curl -sI https://oluwabamiseomolaso.com.ng | head -1          # the website should still answer
 nc -z -G 5 <server-ip> 22  && echo "ssh: open" || echo "ssh: blocked"
 ```
 
-If the first IP is **not** in the second list, and port 443 is open while 22 is blocked,
-this is your problem.
+If the first IP is **not** in the second list, the website answers and port 22 is blocked,
+this is your problem. (Port 443 on the server's own address is closed to you by design.)
 
 **Try three times before you conclude anything.** A single timeout can be a brief network
 blip (we saw one that cleared on its own). Run `kubectl get nodes` three times a few seconds
@@ -118,13 +128,11 @@ revert your console edit on the next apply.
   sees. Behind a VPN it may be the VPN's address, which is not what you want to allow
   unless you always use that VPN.
 
-## 6. Why this keeps happening, and the planned permanent fix
+## 6. Why this happens, and the permanent fix
 
 An allow-list of IP addresses suits a fixed address, and a laptop on changing networks is
-the opposite. The fix is a **private tunnel with WireGuard**, after which nothing depends
-on your IP. It is written and documented in `docs/infra/11-wireguard.md`; once it is rolled
-out, use the tunnel (`ssh bamise@10.8.0.1`, `kubectl` at `https://10.8.0.1:6443`) and keep
-this runbook as the fallback for when the tunnel itself is down.
+the opposite. The fix, now in place, is a **private tunnel with WireGuard** (doc 11). With it,
+nothing depends on your IP. This runbook is the fallback for when the tunnel itself is down.
 
 | Option | Verdict |
 |---|---|

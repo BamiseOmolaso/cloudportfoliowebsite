@@ -1,5 +1,7 @@
 # Troubleshooting
 
+> **Kind: Fix.** Where this fits: [map of all the docs](../README.md).
+
 Start here when something is broken or a check is red.
 
 | File | Use it when |
