@@ -124,7 +124,8 @@ ready. If something on `staging` is not ready, finish or revert it before promot
 After images are published from `staging`, the **Open the release pull request** job does step 1.
 It opens the release pull request and **merges it into `staging`** when it changes only the two image
 lines, the app opened it, and every check passes; otherwise it stays open and the run shows why.
-Nothing merges into `main` by itself. The same app opens the promote pull request (step 2).
+Leave that pull request to the workflow; merge it by hand only if it is
+still open after the run has ended. Nothing merges into `main` by itself. The same app opens the promote pull request (step 2).
 Both are skipped until both values below exist.
 
 1. GitHub, your **Settings**, **Developer settings**, **GitHub Apps**, **New GitHub App**.

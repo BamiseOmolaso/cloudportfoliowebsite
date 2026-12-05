@@ -111,9 +111,15 @@ merge)
   keep_open() { echo "Not merging, the pull request stays open: $1" >&2; exit 1; }
   # Reading checks can use a different token from the one that merges.
   view() { GH_TOKEN="${CHECKS_TOKEN:-${GH_TOKEN:-}}" gh pr view "$PR" --repo "$REPO" --json "$1"; }
+  # A person may merge it while this run is waiting. That is fine, but the log must say so.
+  merged_by_someone_else() {
+    echo "${PR} was already merged by someone else. Nothing to do."
+    exit 0
+  }
 
   INFO="$(view state,baseRefName,headRefName,headRefOid,author,files)"
   field() { jq -r "$1" <<<"$INFO"; }
+  [ "$(field .state)" != MERGED ] || merged_by_someone_else
   [ "$(field .state)" = OPEN ] || keep_open "it is not open."
   [ "$(field .baseRefName)" = staging ] || keep_open "it does not target staging."
   [[ "$(field .headRefName)" =~ ^release/sha-([0-9a-f]+)$ ]] || keep_open "it is not from a release branch."
@@ -144,14 +150,16 @@ merge)
   # Checks register a few seconds apart, so "all passed" must hold twice in a row.
   PREVIOUS=""
   for ((poll = 1; poll <= ${MAX_POLLS:-45}; poll++)); do
-    SUMMARY="$(view statusCheckRollup | jq -c --argjson required "$REQUIRED_CHECKS" '
+    ROLLUP="$(view state,statusCheckRollup)"
+    [ "$(jq -r .state <<<"$ROLLUP")" != MERGED ] || merged_by_someone_else
+    SUMMARY="$(jq -c --argjson required "$REQUIRED_CHECKS" '
       [.statusCheckRollup[] | {name: (.name // .context),
         result: (if .__typename == "StatusContext" then .state
                  elif .status != "COMPLETED" then "PENDING" else .conclusion end)}] as $c
       | {total: ($c | length),
          failed: [$c[] | select(.result | IN("SUCCESS","SKIPPED","NEUTRAL","PENDING","EXPECTED") | not) | .name],
          pending: [$c[] | select(.result | IN("PENDING","EXPECTED")) | .name],
-         missing: ($required - [$c[] | select(.result == "SUCCESS") | .name])}')"
+         missing: ($required - [$c[] | select(.result == "SUCCESS") | .name])}' <<<"$ROLLUP")"
     [ "$(jq '.failed | length' <<<"$SUMMARY")" = 0 ] || keep_open "failed checks: $(jq -r '.failed | join(", ")' <<<"$SUMMARY")"
     if [ "$(jq '(.pending + .missing) | length' <<<"$SUMMARY")" = 0 ]; then
       [ "$SUMMARY" = "$PREVIOUS" ] && break
@@ -165,7 +173,13 @@ merge)
 
   stop_if_superseded
   gh pr merge "$PR" --repo "$REPO" --merge --match-head-commit "$HEAD_SHA"
-  echo "Merged ${PR} after $(jq .total <<<"$SUMMARY") checks."
+  # gh reports success for a pull request that is already merged, so ask GitHub who merged it.
+  MERGER="$(GH_TOKEN="${CHECKS_TOKEN:-${GH_TOKEN:-}}" gh api "repos/${REPO}/pulls/${PR##*/}" --jq '.merged_by.login // ""' || true)"
+  case "$MERGER" in
+  "${APP_SLUG}[bot]") echo "Merged ${PR} after $(jq .total <<<"$SUMMARY") checks." ;;
+  "") echo "Asked GitHub to merge ${PR}, but could not confirm who merged it. Check the pull request." ;;
+  *) merged_by_someone_else ;;
+  esac
   ;;
 
 promote)
