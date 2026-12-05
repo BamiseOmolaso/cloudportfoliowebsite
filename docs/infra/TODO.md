@@ -71,6 +71,14 @@ jest bump needed an explicit mock type).
 
 ### Security state
 
+- **5 December 2026, branch `fix/dependabot-security-alerts`:** 29 alerts were open; this change
+  should close 24 once it reaches `main`. Left: `zod` (needs the Zod 4 upgrade; the blog tag and
+  project technology lists are capped at 100 meanwhile) and four `glob` / `minimatch` alerts in
+  test tools. `package.json` now has `overrides` for the `postcss` bundled inside Next and for
+  `postcss-selector-parser`; remove each once its parent ships the fixed version. **Do not merge
+  Dependabot #136 (cosign-installer 4) as it stands:** `build-image.yml` uses the action twice
+  and the PR changes only one, so signing and checking would use different cosign versions.
+  The notes below are from 6 October.
 - **GitHub dependency alerts:** about 55 open on 6 October, from about 22 packages (counted per
   advisory). #129 clears the unused `nodemailer` (about 16) and most transitive ones. Left:
   `postcss` 8.4.31 bundled inside Next, `js-cookie` 2.2.1 via `react-cookie-consent`, `braces`
