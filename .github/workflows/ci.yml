@@ -10,8 +10,7 @@ on:
       - '**.md'
       - 'docs/**'
       - '.github/workflows/README.md'
-      - 'CLEANUP_REPORT.md'
-      - 'DOCUMENTATION_*.md'
+      - 'archive/**'
   # Pull requests always start this workflow, but the heavy jobs only run when files they
   # care about changed (see the `changes` job). Skipping the whole workflow with a path
   # filter would leave the required checks "pending" forever; a skipped job counts as passed.

@@ -3,7 +3,7 @@
  * scroll story only picks a step. Another stack (e.g. the VPS) is another
  * object of the same shape.
  *
- * Every box here is checked against the real Terraform (terraform/ in the
+ * Every box here is checked against the real Terraform (archive/aws/terraform/ in the
  * repo): two availability zones with a public subnet each, an internet
  * gateway, an Application Load Balancer, ECS Fargate tasks (auto scaling 1-4),
  * RDS PostgreSQL, ECR, Secrets Manager injected into the container, ACM, the
