@@ -8,7 +8,7 @@ What runs, when, and why. (The site runs on Hetzner and is deployed by ArgoCD fr
 | Workflow | Runs when | What it does |
 |---|---|---|
 | **`ci.yml`** (CI Pipeline) | Every pull request to `main` or `staging`; pushes to `main`, `staging` and `feature/**` (not docs-only pushes) | Decides what changed, then lints, type-checks, tests and security-scans the website **only if website files changed**. **CI Summary** is the one check to require: it fails if any job failed, and accepts skipped ones |
-| **`build-image.yml`** (Build and publish images) | Pull requests that touch website files; pushes to `staging` that touch website files; by hand ("Run workflow") | Builds the two container images (app and migrator). On a pull request it builds and **fails the check on any CRITICAL vulnerability that has a fix** (the gate; HIGH is reported after merge, not blocking, until the base image is clean). On a push to `staging` it **publishes both to GitHub's registry tagged with the commit** (`sha-<7 letters>`), **signs** each image (cosign, keyless; nothing enforces it yet), attaches an SBOM (list of contents) and build record, prints its **digest** in the run summary (the fingerprint a release should pin: `image: name:sha-abc1234@sha256:…`), and **scans the published image with Trivy** (findings under Security, reported but not blocking). On `staging` it then **opens the release pull request** (skipped until the release app is set up, runbook 03, section 5) |
+| **`build-image.yml`** (Build and publish images) | Pull requests into `staging` that touch website files; pushes to `staging` that touch website files; by hand ("Run workflow") | Builds the two container images (app and migrator). On a pull request it builds and **fails the check on any CRITICAL vulnerability that has a fix** (the gate; HIGH is reported after merge, not blocking, until the base image is clean). On a push to `staging` it **publishes both to GitHub's registry tagged with the commit** (`sha-<7 letters>`), **signs** each image (cosign, keyless; nothing enforces it yet), attaches an SBOM (list of contents) and build record, prints its **digest** in the run summary (the fingerprint a release should pin: `image: name:sha-abc1234@sha256:…`), and **scans the published image with Trivy** (findings under Security, reported but not blocking). On `staging` it then **opens the release pull request** (skipped until the release app is set up, runbook 03, section 5) |
 | **`k8s-validate.yml`** (Validate Kubernetes manifests) | Pull requests and pushes (`main`, `staging`) touching `infra/k8s/**`; by hand | **kubeconform** checks every manifest against the Kubernetes API schema and **fails the check** on a bad one. **Checkov** lists security best-practice findings in the run summary and **does not block** (some are deliberate). Not a required check, because it only runs when `infra/k8s/**` changes |
 | **`infra.yml`** (Hetzner Infrastructure) | Pull requests touching `infra/terraform/**`; pushes to `main` touching it; by hand | Formats and validates the Hetzner Terraform, shows a **plan** on pull requests, and on `main` offers an **apply that waits for approval** in the `hetzner-production` environment |
 | **`secret-scan.yml`** | Every pull request; pushes to `main`, `staging` | Scans the whole history for committed secrets (gitleaks) |
@@ -19,12 +19,13 @@ What runs, when, and why. (The site runs on Hetzner and is deployed by ArgoCD fr
 flowchart LR
   PR["Pull request"] --> CH{"What changed?"}
   CH -->|"website files"| CI["ci.yml: lint, types, tests, scan"]
-  CH -->|"website files"| IM["build-image.yml: build only"]
+  CH -->|"website files, into staging"| IM["build-image.yml: build only"]
   CH -->|"Terraform files"| INF["infra.yml: validate + plan"]
   CH -->|"anything"| SS["secret-scan.yml"]
   MERGE["Merge to staging"] -->|"website files"| PUB["build-image.yml: build, publish to GHCR, scan"]
-  REL["Release PR to main<br/>changes the image tag"] --> ARGO["ArgoCD deploys"]
-  PUB -.->|"the tag comes from here"| REL
+  PUB --> REL["Release pull request into staging<br/>changes the image tag"]
+  REL --> PRO["Promote pull request<br/>staging to main"]
+  PRO --> ARGO["ArgoCD deploys"]
 ```
 
 ## Rules these files follow
@@ -34,6 +35,9 @@ flowchart LR
   required checks "pending" forever.
 - **One image build.** The website image is built (and scanned) only in `build-image.yml`; `ci.yml`
   has no build or Docker job.
+- **Pull requests into `main` build no image.** The code was built and checked on its way into
+  `staging`, and `main` deploys the image published from there. So a change that skips `staging`
+  gets no image build check: send everything through `staging`.
 - **Docs-only and infrastructure-only changes run almost nothing:** change detection, the secret
   scan and the summary. They build no image.
 - **A merge to `main` is the deployment** (by promoting `staging`, after the release pull request has put the new image digest there).

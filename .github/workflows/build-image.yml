@@ -3,12 +3,14 @@ name: Build and publish images
 # Builds the two container images the Kubernetes cluster runs:
 #   app      -> the Next.js website        (Dockerfile target "runner")
 #   migrator -> applies database migrations (Dockerfile target "migrator")
-# On a pull request we only BUILD (proves the Dockerfile works).
+# On a pull request into staging we only BUILD (proves the Dockerfile works).
 # On a push to staging we also PUSH to GitHub's registry (GHCR), tagged with
 # the commit, so the cluster can pull exactly that version.
 on:
+  # Not on pull requests into main: a promotion carries code that was already built and checked
+  # on its way into staging, and main deploys the image published from staging.
   pull_request:
-    branches: [main, staging]
+    branches: [staging]
     paths:
       - 'Dockerfile'
       - '.dockerignore'
