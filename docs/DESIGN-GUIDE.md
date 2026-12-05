@@ -362,6 +362,9 @@ placeholders (`<record-id>`, `example.com`).
   applied.** Existing rows must be backfilled in the same migration.
 - Add the model to `schema.prisma` first, `npx prisma generate`, then the migration SQL. Run
   `npx prisma migrate deploy` locally to prove it applies.
+- For AI helpers: the `database-change` skill (`.claude/skills/`) holds the full steps. A
+  Claude Code guard (`.claude/hooks/guard-edits.js`) stops edits to migrations already on
+  `staging` or `main`, to `migration_lock.toml` and to `package-lock.json`.
 - Seeds only **insert missing rows** (`ON CONFLICT ... DO NOTHING`); they never overwrite
   something edited in the admin. Seed SQL is generated from the content file and a test
   fails if it drifts.
