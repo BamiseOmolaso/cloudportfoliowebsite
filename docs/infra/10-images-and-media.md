@@ -41,25 +41,23 @@ flowchart LR
 | `src/components/admin/EntryForm.tsx`, `NewsletterForm.tsx` | One form for posts and projects; one for newsletters |
 | `prisma/migrations/…_media_assets` | The `media_assets` table |
 
-### The CV PDFs (kept in the same bucket, but not uploaded through the admin)
+### The CV PDFs (managed at Admin > CVs)
 
-The two CVs the site links to (`/data` and `/cloud`, and the home hero) are PDFs in this
-bucket under `cv/`, served from the bucket's public address. They are **not** in this
-repository, because a CV holds a phone number and this repository is public. The address is
-set in one place: `cvBase` in `src/content/portfolio.ts`.
+The CV page (`/cv`) lists the CVs switched on in the admin. The PDFs are in this bucket
+under `cv/`, served from the bucket's public address. They are **not** in this repository,
+because a CV holds personal details and this repository is public. One row per CV is in the
+`cvs` table.
 
 | Task | How |
 |---|---|
-| Replace a CV | Upload a file with the **same name**; no redeploy is needed (browsers may cache the old one for a while) |
-| Upload from the terminal | `npx wrangler login` once, then `npx wrangler r2 object put portfolio-media/cv/<name>.pdf --file <name>.pdf --content-type application/pdf --remote` |
-| Check it is public | `curl -sI <cvBase>/<name>.pdf` answers `200` and `content-type: application/pdf` |
+| Add a CV | Admin > CVs > **New CV**: name, summary, skill tags, PDF (up to 5 MB). It starts hidden |
+| Show or hide it | The switch on its row. Hidden CVs are not listed, but **the file stays reachable** to anyone who has its address |
+| Replace the PDF | **Replace PDF**. The file keeps its address; the links on the site change a `?v=` number so the new file shows at once |
+| Remove it for good | **Delete**: removes the file and the row |
+| Change the order | The up and down arrows |
 
-`--remote` matters: recent wrangler versions write to a local test copy unless it is given.
-`--content-type` makes the browser show the PDF instead of downloading it. Names in use:
-`Oluwabamise_Omolaso_Data_and_Analytics_CV.pdf` and `Oluwabamise_Omolaso_DevOps_CV.pdf`.
-
-Verified on 31 October 2026: both files answered `200` as `application/pdf` with the sizes
-of the uploaded files, and both buttons work on the live site.
+Only the file's first bytes decide that it is a PDF. Uploads need the same bucket access as
+images (section 3). The footer location is separate: Admin > Pages > Footer.
 
 ## 3. Turning it on for the live site (once)
 

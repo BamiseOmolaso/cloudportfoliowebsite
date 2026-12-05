@@ -4,7 +4,7 @@ import TrackPage from "@/components/portfolio/TrackPage";
 import { newsletter } from "@/content/portfolio";
 import { withOverrides } from "@/content/editable";
 import { isShown } from "@/content/sections";
-import { getOverrides, layoutFor } from "@/lib/site-content";
+import { getOverrides, layoutFor, footerLocation } from "@/lib/site-content";
 import { fontVars } from "../fonts";
 
 export const metadata = {
@@ -28,7 +28,10 @@ export default async function DataPage() {
     >
       <div className="wrap page-top" id="main">
         <TrackPage track="data" />
-        <SiteFooter newsletter={withOverrides("newsletter", newsletter, o)} />
+        <SiteFooter
+          newsletter={withOverrides("newsletter", newsletter, o)}
+          location={footerLocation(o)}
+        />
       </div>
     </PortfolioShell>
   );

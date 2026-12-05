@@ -265,6 +265,8 @@ rule things out.
 | Which sections a page has, their order and visibility | `site_content` row `layout.<page>`, defaults in `src/content/sections.ts` | Admin → Pages |
 | Blog posts, projects (all of them) | PostgreSQL | Admin → Blog / Projects |
 | Uploaded images | R2 bucket + `media_assets` table | Admin → Media, or the editor |
+| CV PDFs, and which are shown on `/cv` | R2 bucket (`cv/`) + `cvs` table | Admin → CVs |
+| Location in the footer | `profile.location` in `portfolio.ts`, or its saved edit | Admin → Pages → Footer |
 | Subscribers, newsletters, messages, page views | PostgreSQL | Admin / visitors |
 
 How the layers combine: the page asks `getOverrides()` for the saved edits and passes
@@ -287,7 +289,7 @@ How the layers combine: the page asks `getOverrides()` for the saved edits and p
 
 ## 9. Pages and navigation
 
-Menu: **Home, Projects, Data, Cloud, Blog, Learning, About, Contact.** (`/data` and `/cloud` are
+Menu: **Home, Projects, Data, Cloud, CV, Blog, Learning, About, Contact.** (Every "View CV" button leads to `/cv`.) (`/data` and `/cloud` are
 the two tracks: curated project lists in `dataProjects` and `projects` in `portfolio.ts`, reached
 from the home page's "Choose a path" section.) (Contact scrolls to the contact
 section on Home, or goes to `/contact` when that section is hidden.) The platform this site

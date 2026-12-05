@@ -1,5 +1,7 @@
 import { cache } from "react";
 import { db } from "@/lib/db";
+import { withOverrides } from "@/content/editable";
+import { profile } from "@/content/portfolio";
 
 /**
  * The text edited in the admin panel, as { path: text }. If the database cannot be
@@ -28,3 +30,7 @@ export const layoutFor = (
   page: PageKey,
   overrides: Record<string, string>,
 ): SectionState[] => resolveSections(page, overrides[layoutKey(page)]);
+
+/** The location shown in every footer: the one saved in the admin, or the default. */
+export const footerLocation = (overrides: Record<string, string>): string =>
+  withOverrides("profile", { location: profile.location }, overrides).location;
