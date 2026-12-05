@@ -1,27 +1,19 @@
-# 00 · Architecture overview: how everything fits together
+# 00 · The big picture: how everything fits together
 
-Read this first. It explains the whole system in pictures, then each numbered doc
-(01, 02, 03, ...) zooms into one part.
-
-> **How to see the diagrams.** They are written in Mermaid, which GitHub draws
-> automatically. In VS Code, install the extension **"Markdown Preview Mermaid
-> Support"** and open the Markdown preview. Section 1 also has a plain-text
-> picture that always works.
-
-**The system today** is drawn below. Everything in it is running.
+Read this after [Start here](../START-HERE.md). It shows the whole system in pictures. Pages 01
+onwards each explain one part. Everything drawn here is running today.
 
 ![Architecture of the platform](../images/architecture.png)
 
-(The editable source is `docs/diagrams/architecture.mmd`.)
+(To edit the picture, change `docs/diagrams/architecture.mmd`. The other diagrams are written in
+**Mermaid**, a way of drawing with text. GitHub shows them automatically.)
 
 ---
 
 ## 1. The big picture
 
-The goal: a portfolio site that runs on infrastructure that is described entirely
-in code, so it can be rebuilt from scratch, and whose cost stays small.
-
-Plain-text picture (always visible):
+My goal: a website on a server that is **described completely in files**, so I can rebuild it from
+nothing, at a small cost.
 
 ```
  Visitor ──HTTPS──► Cloudflare ──HTTPS──► [Hetzner cloud firewall]
@@ -69,17 +61,17 @@ flowchart LR
 
 ### What each part is for
 
-| Part | Job | Why we chose it |
+| Part | In everyday words | Why I chose it |
 |---|---|---|
-| **Cloudflare** | Holds the domain's DNS, shields and speeds up the site, does the visitor's HTTPS | Free, and hides the server's real address |
-| **Hetzner firewall** | Drops unwanted traffic before it reaches the server | Runs outside the server, so a mistake on the server cannot switch it off |
-| **Server** | The one machine everything runs on | Cheap; one node is enough for a portfolio |
-| **k3s** | Runs and supervises containers | A real Kubernetes, small enough for 4 GB |
-| **Traefik** | Receives web traffic and sends it to the right app | Bundled with k3s |
-| **cert-manager** | Gets and renews HTTPS certificates automatically | No manual certificate renewals |
-| **Data disk** | Holds the database files, separate from the server | The server can be rebuilt without losing data |
+| **Cloudflare** | Stands in front of the site: answers for the web address and passes visitors on | Free, and hides the server's real address |
+| **Hetzner firewall** | A filter that drops unwanted connections | It sits outside the server, so a mistake on the server cannot switch it off |
+| **Server** | The one rented computer that runs everything | Cheap, and one is enough for a portfolio |
+| **k3s** | A small version of Kubernetes, a supervisor for programs | Real Kubernetes that fits on a 4 GB machine |
+| **Traefik** | The receptionist: sends each request to the right program | Comes with k3s |
+| **cert-manager** | Gets and renews the certificates behind the padlock (HTTPS) | I never renew them by hand |
+| **Data disk** | A separate disk holding the database files | The server can be replaced without losing them |
 
-## 2. What path does a visitor's request take?
+## 2. What happens when someone visits
 
 ```mermaid
 sequenceDiagram
@@ -102,12 +94,13 @@ sequenceDiagram
   C-->>B: The page
 ```
 
-Steps 2 to 9 happen in a fraction of a second. The path was first proven with a test page
-(doc 04); the real website now answers it.
+In words: the visitor asks where the site is, and gets **Cloudflare's** address, not mine. Cloudflare
+passes the request through the firewall to Traefik, which hands it to the website. The page goes
+back the same way. This takes a fraction of a second.
 
-## 3. How the system gets built: who creates what
+## 3. Who builds what
 
-Everything is created by code, in layers. Each layer uses the one below it.
+Three tools, in layers. Each one needs the layer above it to exist first.
 
 ```mermaid
 flowchart TB
@@ -126,13 +119,15 @@ flowchart TB
   L1 --> L2 --> L3
 ```
 
-| Tool | Talks to | Remembers | Think of it as |
+| Tool | What it does | Talks to | Think of it as |
 |---|---|---|---|
-| Terraform | Hetzner and Cloudflare APIs | A state file in Cloudflare R2 | The builder who puts up the house |
-| Ansible | The server over SSH | Nothing (checks each time) | The person who furnishes the rooms |
-| kubectl and Kubernetes | The k3s API on port 6443 | The cluster's own database | The manager who keeps the apps running |
+| **Terraform** | Creates the server, disk, firewall and web address records | Hetzner and Cloudflare | The builder who puts up the house |
+| **Ansible** | Sets up the inside of the server | The server, over SSH (a secure remote login) | The person who furnishes the rooms |
+| **Kubernetes** | Keeps the programs running | Its own control point on the server | The manager who runs the house |
 
-## 4. Where changes come from
+Terraform keeps a record of what it built (its **state**) in Cloudflare R2, a file store.
+
+## 4. How changes arrive
 
 ```mermaid
 flowchart LR
@@ -148,12 +143,16 @@ flowchart LR
   ARGO --> API
 ```
 
-You run Ansible and `kubectl` from your laptop. Terraform changes are planned by the CI
-pipeline and applied after your approval. ArgoCD watches git and deploys the apps by
-itself, so a change to the repo is the only way a change reaches the cluster. That
-idea is called **GitOps**.
+| Change to | How it gets applied |
+|---|---|
+| The server, firewall or DNS | GitHub shows a **plan** (a preview). I approve, then Terraform applies it |
+| Settings inside the server | I run Ansible from my laptop |
+| The website and other programs | **Argo CD** watches the `main` branch and updates the cluster by itself |
 
-## 5. Who may connect to what (the firewall)
+The last idea is called **GitOps**: the files in `main` say what should be running, and a tool makes
+it so. I do not change the running programs by hand.
+
+## 5. Who may connect
 
 ```mermaid
 flowchart LR
@@ -164,68 +163,67 @@ flowchart LR
   X["Everyone else, on any other port"] -.-x|"dropped"| S
 ```
 
-| Port | Used for | Who may reach it |
+| Port (a numbered door) | Used for | Who may use it |
 |---|---|---|
-| 80 | Web (redirected to HTTPS) | Cloudflare only |
-| 443 | Web over HTTPS | Cloudflare only |
-| 51820 (UDP) | The WireGuard tunnel | Anyone can send to it, but only known keys get a reply (doc 11) |
-| 22 | SSH (key only, no root, no passwords) | The allowed addresses (`admin_cidrs`), or through the tunnel |
-| 6443 | Kubernetes API (`kubectl`) | The allowed addresses (`admin_cidrs`), or through the tunnel |
-| Everything else | Nothing | Dropped |
+| 80 | Web, redirected to the secure version | Cloudflare only |
+| 443 | Secure web (HTTPS) | Cloudflare only |
+| 51820 (UDP) | The private tunnel, WireGuard | Anyone can send to it, but only known keys get a reply ([page 11](11-wireguard.md)) |
+| 22 | Remote login (SSH): keys only, no root, no passwords | Through the tunnel, or from allowed addresses (`admin_cidrs`) |
+| 6443 | Controlling Kubernetes (`kubectl`) | Through the tunnel, or from allowed addresses (`admin_cidrs`) |
+| Everything else | Nothing | Dropped (ping is allowed) |
 
-A second layer exists on the server itself: SSH accepts keys only, and fail2ban bans
-addresses that keep failing. Layers matter: if one fails, another still protects.
+On the server itself there is a second guard: SSH accepts keys only, and **fail2ban** blocks
+addresses that keep failing.
 
-> **Why web ports are Cloudflare-only:** visitors must come through Cloudflare, so
-> nobody can talk to the server directly and the visitor-address header
-> (`CF-Connecting-IP`) can only come from Cloudflare (doc 07, section 7). Terraform
-> reads Cloudflare's published ranges, so they stay current when you run it. **Every
-> DNS record for this server must stay proxied (orange cloud)**: a grey-cloud
-> record would be unreachable.
+- Visitors **must** come through Cloudflare. So every DNS record for this server stays "proxied"
+  (the orange cloud). A grey-cloud record would not work.
+- Day to day I use the tunnel, so a new home internet address does not matter. If the tunnel breaks,
+  follow [runbook 01](runbooks/01-my-ip-changed.md).
 
-> **Day to day, use the tunnel.** Then a change of home IP does not matter. If the tunnel
-> breaks, see [runbook 01](runbooks/01-my-ip-changed.md).
+## 6. What must not be lost
 
-## 6. Where is each piece of state kept?
+Most of the system can be rebuilt from the files. These cannot, so they are what to protect.
 
-State is the thing you cannot recreate from code, so it is the thing to protect.
-
-| What | Where it lives | If lost |
+| What | Where it lives | If it is lost |
 |---|---|---|
-| Terraform's record of what it built | Cloudflare R2 bucket | Terraform forgets the servers exist |
-| Database data | The data disk | The site's content (so: back it up) |
-| Cluster Secrets | The server (encrypted) | Re-create them |
-| Your SSH key, kubeconfig, API tokens | Your laptop and password manager | Make new ones |
-| All the code | Git | Nothing: it is the rebuild recipe |
+| Terraform's record of what it built | Cloudflare R2 | Terraform forgets the server exists |
+| Database data | The data disk, with a nightly backup | The site's content is gone, back to the last backup |
+| Passwords and keys used by the programs | On the server | Create them again |
+| My SSH key, cluster login file and access tokens | My laptop and password manager | Make new ones |
+| The code | Git and GitHub | It is the recipe for rebuilding, so keep it safe |
 
-Everything else (the server, the cluster, the apps) is **disposable**: it can be
-destroyed and rebuilt from code. That is the point of the whole design.
+## 7. What costs money
 
-## 7. Cost shape
-
-| Item | Cost shape |
+| Item | Cost |
 |---|---|
-| Server and data disk | Billed hourly while they exist (also when powered off) |
-| Public IPv4 address | Possibly billed on top; check the console |
-| Cloudflare (DNS, CDN, TLS) | Free plan |
-| Cloudflare R2 (Terraform state) | Free tier |
-| Let's Encrypt certificates | Free |
-| Redis Cloud | Existing free tier |
+| Server and data disk | Charged by the hour while they exist, even when switched off |
+| Public internet address | May be charged on top |
+| Cloudflare (web address, protection, R2 file store) | Free plan |
+| Certificates (Let's Encrypt) | Free |
+| Redis Cloud (counts requests to stop abuse) | Free plan |
 
-Check current Hetzner prices in the console; we do not quote numbers from memory.
+Check current prices in the Hetzner console.
 
 ## 8. Reading order
 
-1. **00** this page
-2. **01** Terraform on Hetzner: the server, firewall, disk, state
-3. **02** Ansible: lock down and prepare the server
-4. **03** k3s: Kubernetes, and a test page
-5. **04** Domain and HTTPS: DNS, certificates, Cloudflare
-6. **05** ArgoCD and GitOps: git becomes the only way a change reaches the cluster
-7. **06** PostgreSQL on the data disk, with nightly backups to R2 and a tested restore
-8. **07** the application: images, migrations, secrets, deploy
-9. **08** the cut-over: how the real domain was moved to the new site
-10. **09** how the site is organised and where each piece of content lives
-11. **10** images and CVs: uploads and storage
-12. **11** the WireGuard tunnel
-13. **12** monitoring
+| Page | Subject |
+|---|---|
+| **00** | This page |
+| [01](01-terraform-hetzner.md) | Terraform: creating the server |
+| [02](02-ansible-harden-server.md) | Ansible: locking the server down |
+| [03](03-k3s-kubernetes.md) | Kubernetes, and a first test page |
+| [04](04-domain-and-https.md) | The web address and HTTPS |
+| [05](05-argocd-gitops.md) | Argo CD and GitOps |
+| [06](06-postgres.md) | The database and its backups |
+| [07](07-the-application.md) | The website itself |
+| [08](08-domain-cutover.md) | Moving the real address to the new server |
+| [09](09-site-structure-and-content.md) | Where each piece of content lives |
+| [10](10-images-and-media.md) | Pictures and CVs |
+| [11](11-wireguard.md) | The private tunnel |
+| [12](12-monitoring.md) | Watching the system |
+
+## Check yourself
+
+1. Why does a visitor never learn the server's real address?
+2. Which tool creates the server, and which one sets up its inside?
+3. Name two things that cannot be rebuilt from the files.
