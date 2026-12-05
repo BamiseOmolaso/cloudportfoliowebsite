@@ -47,7 +47,7 @@ is broken or a check is red, follow [docs/troubleshooting/](../troubleshooting/R
   rule or a decision to skip it. The designed files: an AppProject `platform`, a Kyverno Helm
   Application (chart 3.9.1, only the admission controller), and a ClusterPolicy in Audit mode.
 - **Workflows** (`.github/workflows/README.md`): `ci.yml`, `build-image.yml` (on pull requests
-  it builds and **fails on a fixable CRITICAL vulnerability**; on a push to `staging` it
+  into `staging` it builds and **fails on a fixable CRITICAL vulnerability**; on a push to `staging` it
   publishes, signs and scans with Trivy, reporting only), `codeql.yml` (own code, report-only),
   `infra.yml` (Terraform plan on PRs, skipped for Dependabot because it has no secrets; apply
   only on a push to `main` after approval), `secret-scan.yml`.
