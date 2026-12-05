@@ -1,5 +1,23 @@
 # 05 · ArgoCD and GitOps
 
+> **Kind: Learn.** Where this fits: [map of all the docs](../README.md).
+
+**After this page you can explain:** what GitOps is, how my changes reach the server without me
+touching it, what the status words mean, and how to open the dashboard.
+
+### Words used on this page
+
+| Word | In everyday words |
+|---|---|
+| GitOps | The files in git decide what runs |
+| Argo CD | The program that makes the server match git |
+| Application | "Keep the files in this folder applied" |
+| Sync | Make the server match git |
+| Self-heal | Undo changes made by hand |
+| Prune | Delete things removed from git |
+| Manifest | A text file describing something Kubernetes should run |
+
+
 So far we put things into the cluster by hand with `kubectl apply`. That works, but it
 has a weakness: nothing stops the cluster drifting away from what is in git, and
 nobody can tell from git alone what is actually running. **ArgoCD** removes that
@@ -67,28 +85,32 @@ each by hand, we use one **root** application that creates the others.
 
 ```mermaid
 flowchart TB
-  YOU["You apply ONE file by hand:<br/>root-app.yaml"] --> ROOT["Application: root<br/>watches infra/k8s/argocd/applications/"]
-  ROOT --> P["AppProject: portfolio<br/>(the fence)"]
-  ROOT --> H["Application: hello<br/>watches infra/k8s/apps/hello/"]
-  ROOT -.->|"later: one file per app"| M["postgres, app, monitoring ..."]
-  H --> R["Namespace, Deployment, Service, Ingress"]
+  ME["Applied by hand:<br/>root-app.yaml"] --> ROOT["root"]
+  ROOT --> P["portfolio project<br/>the fence"]
+  ROOT --> A["portfolio<br/>the website"]
+  ROOT --> D["postgres<br/>the database"]
+  ROOT --> M["monitoring"]
 ```
-
-To add an application later you just add a file to `infra/k8s/argocd/applications/`
-and merge it. ArgoCD notices and creates it.
 
 ```
 infra/k8s/
 ├─ argocd/
-│  ├─ root-app.yaml              the one file applied by hand
+│  ├─ root-app.yaml              applied by hand
 │  └─ applications/
-│     ├─ 00-project.yaml         the fence (an AppProject)
-│     └─ hello.yaml              the test page application
-├─ apps/
-│  └─ hello/hello.yaml           the actual Kubernetes YAML ArgoCD deploys
-├─ hello/                        the manual version from docs 03 and 04 (kept for the lessons)
-└─ cert-manager/                 still applied by hand for now (see section 9)
+│     ├─ 00-project.yaml         the fence
+│     ├─ portfolio.yaml
+│     ├─ postgres.yaml
+│     └─ monitoring.yaml
+├─ apps/                         the files each application applies
+│  ├─ portfolio/
+│  ├─ postgres/
+│  └─ monitoring/
+├─ cert-manager/                 applied by hand (section 9)
+├─ hello/                        the early test page, kept for the lesson
+└─ ops/                          one-off jobs, such as the restore test
 ```
+
+To add an application, add a file to `applications/` and merge it.
 
 ### The AppProject: a fence
 
@@ -124,8 +146,8 @@ Each Application has a `targetRevision`: the branch ArgoCD follows. **Ours says 
   AWS Terraform workflows now run only by hand), and `develop` was promoted to `main` in one
   pull request that also changed `targetRevision` in `root-app.yaml` and each application
   to `main`.
-- **Now:** a change reaches the live site only by a merge to `main`. `develop` is the place
-  where work is collected and tested.
+- **Now:** a change reaches the live site only by a merge to `main`. `staging` is the place
+  where work is collected (it replaced `develop`).
 
 **The release flow today**
 
@@ -253,15 +275,19 @@ Save the new password in your password manager. The first-login secret
 
 ## 7. Bootstrap: hand ArgoCD the keys to git
 
+> Sections 7 and 8 are the record of the first run (October 2026). They use a `hello` test page
+> and the old `develop` branch. Neither is used now: ArgoCD follows `main`.
+
 This is the **only** manual `kubectl apply` left. From the repo root, after the files
-are merged to `develop`:
+are merged to `main`:
 
 ```bash
 kubectl apply -f infra/k8s/argocd/root-app.yaml
 kubectl -n argocd get applications
 ```
 
-Within a minute or so you should see `root` and `hello`, both `Synced` and `Healthy`.
+On that first run you should see `root` and `hello`, both `Synced` and `Healthy` (today:
+`root`, `portfolio`, `postgres` and `monitoring`).
 In the dashboard you see a tile for each.
 
 Because the test page is now managed by ArgoCD, make sure no manual copy is left
@@ -340,9 +366,8 @@ way if you want the page back.
   into a public git repo needs a decision about that email. We will do it deliberately
   rather than risk the certificates.
 - **ArgoCD itself** was installed by hand. It can later manage its own upgrades.
-- **Secrets** (database passwords, API keys) must **never** go in git. They are still
-  created by hand, as we did for the Cloudflare token. A tool for keeping encrypted
-  secrets in git (Sealed Secrets or SOPS) is a later step.
+- **Secrets** (database passwords, API keys) **never** go in git. They are created by
+  hand with scripts.
 
 ## 10. Reading the statuses
 
@@ -368,7 +393,7 @@ crashing), or Healthy but OutOfSync (working, but not what git says).
 | `kubectl apply` of the install fails with `metadata.annotations: Too long` | You left out `--server-side` |
 | `argocd-*` pods `Pending` or `OOMKilled` | The server is out of memory: `kubectl top nodes`; scale the unused components down (section 5) |
 | Port-forward: `unable to listen` or connection refused | Another process uses 8080: use a different local port (`9090:443`). Make sure the `kubectl port-forward` terminal is still running |
-| `root` is **OutOfSync** with `ComparisonError` / `app path does not exist` | The files are not on the branch named in `targetRevision`: merge to `develop` first, then press Refresh |
+| `root` is **OutOfSync** with `ComparisonError` / `app path does not exist` | The files are not on the branch named in `targetRevision`: merge to `main` first, then press Refresh |
 | `hello` stays **OutOfSync** | `kubectl -n argocd describe application hello`: read the conditions at the bottom |
 | Sync failed: `project ... not permitted` or `destination ... not permitted` | The `portfolio` project does not list that repo or namespace: add it to `00-project.yaml` |
 | Sync failed: `violates PodSecurity "restricted"` | A manifest does not meet the namespace's security rule; fix the pod's security settings |
@@ -396,3 +421,11 @@ Nothing, apart from the memory ArgoCD uses on the existing server.
 
 `06` PostgreSQL on the data disk, deployed **through ArgoCD** from the start, with
 backups to Cloudflare R2 and a tested restore.
+
+---
+
+## Check yourself
+
+1. What happens if you change the running website by hand?
+2. Which branch decides what is live?
+3. What is the difference between "Synced" and "Healthy"?
