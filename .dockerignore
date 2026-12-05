@@ -28,7 +28,7 @@ README.md
 PRE_DEPLOYMENT_CHECKLIST.md
 *.md
 jest.config.js
-jest.setup.js
+src/test-utils/jest.setup.js
 .eslintrc.json
 .prettierrc
 .github

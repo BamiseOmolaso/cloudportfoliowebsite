@@ -8,7 +8,7 @@ const createJestConfig = nextJest({
 
 // Add any custom config to be passed to Jest
 const customJestConfig = {
-  setupFilesAfterEnv: ["<rootDir>/jest.setup.js"],
+  setupFilesAfterEnv: ["<rootDir>/src/test-utils/jest.setup.js"],
   testEnvironment: "jest-environment-jsdom",
   moduleNameMapper: {
     "^@/(.*)$": "<rootDir>/src/$1",
@@ -33,7 +33,7 @@ const customJestConfig = {
   // Coverage thresholds set to current levels (as of Nov 2024)
   // Target: Gradually increase to 70% over time
   // Current: 12.48% statements, 9.35% branches, 8.52% functions, 12.95% lines
-  // See TESTING.md for coverage improvement roadmap
+  // See docs/TESTING.md for coverage improvement roadmap
   coverageThreshold: {
     global: {
       statements: 12, // Current: 12.48% - set to 12% to pass
