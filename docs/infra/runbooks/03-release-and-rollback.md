@@ -58,6 +58,8 @@ Because everything flows forward, `staging` and `main` never disagree about the 
    `bash scripts/release.sh prepare` inside it, then `git worktree remove <dir>`. In a
    detached checkout the script ends with `fatal: a branch is expected`; that is harmless,
    because the pull request was already opened.
+   When the build workflow opened it, there is nothing to merge: it merges itself. Merge by
+   hand only if it stays open (read the run first) or if you ran `prepare` yourself.
 3. **Step 2, promote.** The **Open the promote pull request** workflow opens the pull request
    **staging to main** by itself after a push to `staging`. It waits while website changes have
    no image in the manifests yet (merge the release pull request first). Review the changed
@@ -120,7 +122,9 @@ ready. If something on `staging` is not ready, finish or revert it before promot
 ## 5. Letting the pipeline open the release pull request (set up once)
 
 After images are published from `staging`, the **Open the release pull request** job does step 1.
-It opens a pull request and never merges one. The same app opens the promote pull request (step 2).
+It opens the release pull request and **merges it into `staging`** when it changes only the two image
+lines, the app opened it, and every check passes; otherwise it stays open and the run shows why.
+Nothing merges into `main` by itself. The same app opens the promote pull request (step 2).
 Both are skipped until both values below exist.
 
 1. GitHub, your **Settings**, **Developer settings**, **GitHub Apps**, **New GitHub App**.
