@@ -58,14 +58,22 @@ Because everything flows forward, `staging` and `main` never disagree about the 
    `bash scripts/release.sh prepare` inside it, then `git worktree remove <dir>`. In a
    detached checkout the script ends with `fatal: a branch is expected`; that is harmless,
    because the pull request was already opened.
-3. **Step 2, promote.**
+3. **Step 2, promote.** The **Open the promote pull request** workflow opens the pull request
+   **staging to main** by itself after a push to `staging`. It waits while website changes have
+   no image in the manifests yet (merge the release pull request first). Review the changed
+   files, wait for checks, **approve**, and **merge with a merge commit, never squash**. To open
+   it by hand:
 
    ```bash
    scripts/release.sh promote
    ```
 
-   Opens the pull request **staging to main** and lists the files it changes. Review that
-   list, wait for checks, and **merge with a merge commit, never squash**.
+   `main` having only merge commits that `staging` lacks is normal. If `main` has a real change
+   `staging` lacks, the step stops and says so: bring `main` into `staging` with a pull request.
+
+   Approving: GitHub does not let anyone approve their own pull request. The app opens this one,
+   so the owner can approve it. A pull request into `main` that the owner opened by hand needs
+   the owner's bypass to merge.
 4. Watch it roll out (needs the WireGuard tunnel, doc 11, and the Hetzner kubectl context):
 
    ```bash
@@ -112,7 +120,8 @@ ready. If something on `staging` is not ready, finish or revert it before promot
 ## 5. Letting the pipeline open the release pull request (set up once)
 
 After images are published from `staging`, the **Open the release pull request** job does step 1.
-It opens a pull request and never merges one. It is skipped until both values below exist.
+It opens a pull request and never merges one. The same app opens the promote pull request (step 2).
+Both are skipped until both values below exist.
 
 1. GitHub, your **Settings**, **Developer settings**, **GitHub Apps**, **New GitHub App**.
    Give it any free name, use the repository address as the homepage and untick **Webhook Active**.
@@ -128,5 +137,5 @@ It opens a pull request and never merges one. It is skipped until both values be
 6. Test: **Actions**, **Build and publish images**, **Run workflow** on `staging`.
 
 If a newer release pull request appears while an older one is still open, merge the newest and
-close the older one. To switch the job off, delete the variable.
+close the older one. To switch both off, delete the variable.
 

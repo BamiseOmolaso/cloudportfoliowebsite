@@ -5,6 +5,8 @@
 #   scripts/release.sh prepare [run-id]   # step 1: PR INTO staging that points the manifests at
 #                                         #   the newest published images (tag + digest)
 #   scripts/release.sh promote            # step 2 (after step 1 is merged): PR staging -> main
+#                                         #   (the "Open the promote pull request" workflow
+#                                         #   runs this itself after every push to staging)
 #
 # Merging the promote PR is what deploys, because ArgoCD follows `main`. This script only
 # OPENS pull requests. Needs: gh (logged in), git, perl. If cosign is installed, `prepare`
@@ -14,6 +16,9 @@ set -euo pipefail
 REPO="BamiseOmolaso/cloudportfoliowebsite"
 APP_FILE="infra/k8s/apps/portfolio/30-deployment.yaml"
 MIGRATE_FILE="infra/k8s/apps/portfolio/20-migrate-job.yaml"
+# The files a website image is built from. Keep in step with the paths in build-image.yml.
+WEBSITE_PATHS=(Dockerfile .dockerignore package.json package-lock.json prisma src public
+  ':(glob)next.config.*' .github/workflows/build-image.yml)
 
 cd "$(git rev-parse --show-toplevel)"
 cmd="${1:-prepare}"
@@ -96,10 +101,27 @@ promote)
     echo "main and staging are identical. Nothing to promote."
     exit 0
   fi
-  git merge-base --is-ancestor origin/main origin/staging || {
-    echo "main has commits staging lacks. Run: scripts/release.sh prepare (it syncs them) first." >&2
+  # A promotion leaves a merge commit on main that staging does not have. That is harmless.
+  # What matters is whether main holds a CHANGE staging lacks (a direct fix on main): merging
+  # main into staging would then alter staging's files, or conflict.
+  MERGED="$(git merge-tree --write-tree origin/staging origin/main)" || MERGED="conflict"
+  if [ "$MERGED" != "$(git rev-parse 'origin/staging^{tree}')" ]; then
+    echo "main has changes staging lacks. Bring main into staging with a pull request first." >&2
     exit 1
-  }
+  fi
+  # Do not offer to deploy website changes whose image is not in the manifests yet.
+  IMAGE_COMMIT="$(git show "origin/staging:${APP_FILE}" |
+    sed -nE 's#.*image: ghcr\.io/[^ ]+/cloudportfoliowebsite:sha-([0-9a-f]+)@.*#\1#p' | head -n1)"
+  [ -n "$IMAGE_COMMIT" ] || { echo "No image reference found in ${APP_FILE} on staging." >&2; exit 1; }
+  if ! git diff --quiet "$IMAGE_COMMIT" origin/staging -- "${WEBSITE_PATHS[@]}"; then
+    echo "staging has website changes newer than image sha-${IMAGE_COMMIT}. Waiting: merge the release pull request first."
+    exit 0
+  fi
+  OPEN_PR="$(gh pr list --repo "$REPO" --base main --head staging --state open --json url -q '.[0].url')"
+  if [ -n "$OPEN_PR" ]; then
+    echo "A promote pull request is already open and now includes the latest staging: ${OPEN_PR}"
+    exit 0
+  fi
   echo "Files this will change on main:"
   git diff --stat origin/main origin/staging | tail -15
   gh pr create --repo "$REPO" --base main --head staging \
