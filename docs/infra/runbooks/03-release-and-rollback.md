@@ -37,7 +37,9 @@ Because everything flows forward, `staging` and `main` never disagree about the 
 1. Make sure the change is merged to `staging` and its **Build and publish images** run is
    green (Actions tab). A change that touches no website file builds nothing, so there is
    nothing to release.
-2. **Step 1, point the manifests at the new image.** On a clean working tree:
+2. **Step 1, point the manifests at the new image.** Once the release app is set up (section 5),
+   the build workflow opens this pull request by itself: check it and merge it. To do it by hand,
+   on a clean working tree:
 
    ```bash
    scripts/release.sh prepare
@@ -106,3 +108,25 @@ revert, and time it. Write the result below.
 A promotion carries **all** of `staging`, not only the image: documentation, workflows and
 infrastructure files too. That is the point of `staging`: only merge things there that are
 ready. If something on `staging` is not ready, finish or revert it before promoting.
+
+## 5. Letting the pipeline open the release pull request (set up once)
+
+After images are published from `staging`, the **Open the release pull request** job does step 1.
+It opens a pull request and never merges one. It is skipped until both values below exist.
+
+1. GitHub, your **Settings**, **Developer settings**, **GitHub Apps**, **New GitHub App**.
+   Give it any free name, use the repository address as the homepage and untick **Webhook Active**.
+2. Under **Repository permissions** set **Contents** and **Pull requests** to **Read and write**.
+   Leave the rest alone. Choose **Only on this account**, then create it.
+3. On the app's page copy the **Client ID**. Under **Private keys**, generate a key (a `.pem`
+   file downloads).
+4. **Install App**, on your account, **Only select repositories**: this repository.
+5. In the repository, **Settings**, **Secrets and variables**, **Actions**:
+   add the **variable** `RELEASE_APP_CLIENT_ID` (the Client ID) and the **secret**
+   `RELEASE_APP_PRIVATE_KEY` (the whole contents of the `.pem` file). Then delete the downloaded
+   file. Never commit it or paste it into a chat.
+6. Test: **Actions**, **Build and publish images**, **Run workflow** on `staging`.
+
+If a newer release pull request appears while an older one is still open, merge the newest and
+close the older one. To switch the job off, delete the variable.
+

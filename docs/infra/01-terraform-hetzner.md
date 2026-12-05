@@ -55,7 +55,7 @@ infra/terraform/
 A **module** is a folder of Terraform with *inputs* (`variables.tf`), *outputs*
 (`outputs.tf`) and resources (`main.tf`). An **environment** wires modules
 together with real values. This is the same pattern as the old AWS setup
-(`terraform/modules` and `terraform/envs`).
+(`archive/aws/terraform/modules` and `envs`).
 
 Why bother? Each module does one job and can be read in a minute. If you later
 want a staging copy, you add `envs/staging` that calls the same modules with

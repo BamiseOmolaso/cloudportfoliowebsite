@@ -10,8 +10,7 @@ on:
       - '**.md'
       - 'docs/**'
       - '.github/workflows/README.md'
-      - 'CLEANUP_REPORT.md'
-      - 'DOCUMENTATION_*.md'
+      - 'archive/**'
   # Pull requests always start this workflow, but the heavy jobs only run when files they
   # care about changed (see the `changes` job). Skipping the whole workflow with a path
   # filter would leave the required checks "pending" forever; a skipped job counts as passed.
@@ -220,7 +219,7 @@ jobs:
         # Set to current coverage levels to ensure tests pass
         # Will be gradually increased as coverage improves
         # Target: 70% coverage by Q4 2025
-        # See TESTING.md for detailed coverage strategy and improvement plan
+        # See docs/TESTING.md for detailed coverage strategy and improvement plan
         run: npm test -- --passWithNoTests --runInBand --coverage
       
       # Coverage upload is a nice-to-have. The action can crash on a network error before

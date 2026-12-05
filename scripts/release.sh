@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Two-step release, one direction only: feature -> staging -> main.
 #
+#   (The build workflow runs step 1 itself after publishing images from staging.)
 #   scripts/release.sh prepare [run-id]   # step 1: PR INTO staging that points the manifests at
 #                                         #   the newest published images (tag + digest)
 #   scripts/release.sh promote            # step 2 (after step 1 is merged): PR staging -> main
@@ -30,9 +31,15 @@ prepare)
     --status success --limit 1 --json databaseId -q '.[0].databaseId')}"
   [ -n "$RUN_ID" ] || { echo "No successful staging build found." >&2; exit 1; }
 
-  TMP="$(mktemp -d)"
-  trap 'rm -rf "$TMP"' EXIT
-  gh run download "$RUN_ID" --repo "$REPO" --pattern 'image-*' --dir "$TMP"
+  # The build workflow passes the references it has just saved (RELEASE_ARTIFACT_DIR). A person
+  # running this by hand downloads them from the chosen run.
+  if [ -n "${RELEASE_ARTIFACT_DIR:-}" ]; then
+    TMP="$RELEASE_ARTIFACT_DIR"
+  else
+    TMP="$(mktemp -d)"
+    trap 'rm -rf "$TMP"' EXIT
+    gh run download "$RUN_ID" --repo "$REPO" --pattern 'image-*' --dir "$TMP"
+  fi
   APP_REF="$(cat "$TMP/image-app/image.txt")"
   MIG_REF="$(cat "$TMP/image-migrator/image.txt")"
   TAG="${APP_REF#*:}"; TAG="${TAG%%@*}"      # sha-1234567
@@ -53,6 +60,10 @@ prepare)
   fi
 
   BRANCH="release/${TAG}"
+  if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
+    echo "Branch ${BRANCH} already exists on GitHub, so this release was prepared before. Nothing to do."
+    exit 0
+  fi
   git switch -q -c "$BRANCH" origin/staging
   # If main has commits staging lacks (an older release), bring them in first so the two
   # branches agree. The image lines are rewritten below, so "ours" is safe for them.

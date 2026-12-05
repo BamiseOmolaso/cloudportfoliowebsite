@@ -49,7 +49,7 @@ next-env.d.ts
 .terraform/
 .terraform.lock.hcl
 terraform.tfvars
-terraform/envs/*/terraform.tfvars
+archive/aws/terraform/envs/*/terraform.tfvars
 *.tfplan
 crash.log
 terraform.tfstate.backup
