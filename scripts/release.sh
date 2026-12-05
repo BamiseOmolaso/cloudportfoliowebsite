@@ -7,6 +7,9 @@
 #   scripts/release.sh promote            # step 2 (after step 1 is merged): PR staging -> main
 #                                         #   (the "Open the promote pull request" workflow
 #                                         #   runs this itself after every push to staging)
+#   scripts/release.sh merge <pr> <commit> # used by the build workflow only: merges the release
+#                                         #   PR it just opened, if it changes nothing but the
+#                                         #   two image lines and every check passes
 #
 # Merging the promote PR is what deploys, because ArgoCD follows `main`. This script only
 # OPENS pull requests. Needs: gh (logged in), git, perl. If cosign is installed, `prepare`
@@ -87,12 +90,82 @@ prepare)
 
   git commit -qam "release: point the manifests at ${TAG}, pinned by digest" || true
   git push -q -u origin "$BRANCH"
-  gh pr create --repo "$REPO" --base staging --head "$BRANCH" \
+  PR_URL="$(gh pr create --repo "$REPO" --base staging --head "$BRANCH" \
     --title "Release ${TAG}: point the manifests at the new image" \
     --body "Points the app and the migration job at ${TAG}, pinned by digest (the tag is only a label). Built by staging run ${RUN_ID}.
 
-Merge this, then run \`scripts/release.sh promote\` to open the staging to main pull request (docs/infra/runbooks/03-release-and-rollback.md)."
+When the build workflow opens this, it also merges it once every check passes. If it stays open, read the workflow run, then merge it by hand (docs/infra/runbooks/03-release-and-rollback.md).")"
+  echo "$PR_URL"
+  # Tell the workflow exactly which pull request and commit it may merge.
+  if [ -n "${GITHUB_OUTPUT:-}" ]; then
+    { echo "pr=${PR_URL}"; echo "head=$(git rev-parse HEAD)"; } >> "$GITHUB_OUTPUT"
+  fi
   git switch -q "$START_REF"
+  ;;
+
+merge)
+  PR="${2:?pull request address}"; HEAD_SHA="${3:?commit that was pushed}"
+  : "${APP_SLUG:?APP_SLUG (the release app) must be set}"
+  # The checks must exist and succeed; every other check must finish without failing.
+  REQUIRED_CHECKS='["CI Summary","gitleaks","Schema check (kubeconform)"]'
+  keep_open() { echo "Not merging, the pull request stays open: $1" >&2; exit 1; }
+  # Reading checks can use a different token from the one that merges.
+  view() { GH_TOKEN="${CHECKS_TOKEN:-${GH_TOKEN:-}}" gh pr view "$PR" --repo "$REPO" --json "$1"; }
+
+  INFO="$(view state,baseRefName,headRefName,headRefOid,author,files)"
+  field() { jq -r "$1" <<<"$INFO"; }
+  [ "$(field .state)" = OPEN ] || keep_open "it is not open."
+  [ "$(field .baseRefName)" = staging ] || keep_open "it does not target staging."
+  [[ "$(field .headRefName)" =~ ^release/sha-([0-9a-f]+)$ ]] || keep_open "it is not from a release branch."
+  IMAGE_COMMIT="${BASH_REMATCH[1]}"
+  [ "$(field .author.login)" = "app/${APP_SLUG}" ] || keep_open "the release app did not open it."
+  [ "$(field .headRefOid)" = "$HEAD_SHA" ] || keep_open "it has commits this run did not push."
+  [ "$(field '[.files[].path] | sort | join(" ")')" = "${MIGRATE_FILE} ${APP_FILE}" ] ||
+    keep_open "it changes files other than the two image manifests."
+  CHANGED="$(GH_TOKEN="${CHECKS_TOKEN:-${GH_TOKEN:-}}" gh pr diff "$PR" --repo "$REPO" | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' || true)"
+  [ -n "$CHANGED" ] || keep_open "no changed lines were found."
+  IMAGE_LINE="^[-+] +image: ghcr\.io/[a-z0-9-]+/cloudportfoliowebsite(-migrator)?:sha-[0-9a-f]+@sha256:[0-9a-f]{64}$"
+  if grep -qvE "$IMAGE_LINE" <<<"$CHANGED"; then keep_open "it changes more than the image lines."; fi
+
+  git fetch -q origin staging
+  git cat-file -e "${IMAGE_COMMIT}^{commit}" 2>/dev/null || keep_open "commit ${IMAGE_COMMIT} is unknown."
+  superseded() {
+    git fetch -q origin staging
+    ! git diff --quiet "$IMAGE_COMMIT" origin/staging -- "${WEBSITE_PATHS[@]}"
+  }
+  stop_if_superseded() {
+    if superseded; then
+      echo "staging has newer website changes than sha-${IMAGE_COMMIT}. Leaving this one; merge the newer release instead."
+      exit 0
+    fi
+  }
+  stop_if_superseded
+
+  # Checks register a few seconds apart, so "all passed" must hold twice in a row.
+  PREVIOUS=""
+  for ((poll = 1; poll <= ${MAX_POLLS:-45}; poll++)); do
+    SUMMARY="$(view statusCheckRollup | jq -c --argjson required "$REQUIRED_CHECKS" '
+      [.statusCheckRollup[] | {name: (.name // .context),
+        result: (if .__typename == "StatusContext" then .state
+                 elif .status != "COMPLETED" then "PENDING" else .conclusion end)}] as $c
+      | {total: ($c | length),
+         failed: [$c[] | select(.result | IN("SUCCESS","SKIPPED","NEUTRAL","PENDING","EXPECTED") | not) | .name],
+         pending: [$c[] | select(.result | IN("PENDING","EXPECTED")) | .name],
+         missing: ($required - [$c[] | select(.result == "SUCCESS") | .name])}')"
+    [ "$(jq '.failed | length' <<<"$SUMMARY")" = 0 ] || keep_open "failed checks: $(jq -r '.failed | join(", ")' <<<"$SUMMARY")"
+    if [ "$(jq '(.pending + .missing) | length' <<<"$SUMMARY")" = 0 ]; then
+      [ "$SUMMARY" = "$PREVIOUS" ] && break
+      PREVIOUS="$SUMMARY"
+    else
+      PREVIOUS=""
+    fi
+    [ "$poll" -lt "${MAX_POLLS:-45}" ] || keep_open "checks did not finish in time: $(jq -r '(.pending + .missing) | unique | join(", ")' <<<"$SUMMARY")"
+    sleep "${POLL_SECONDS:-20}"
+  done
+
+  stop_if_superseded
+  gh pr merge "$PR" --repo "$REPO" --merge --match-head-commit "$HEAD_SHA"
+  echo "Merged ${PR} after $(jq .total <<<"$SUMMARY") checks."
   ;;
 
 promote)
@@ -130,7 +203,7 @@ promote)
   ;;
 
 *)
-  echo "Usage: scripts/release.sh prepare [run-id] | promote" >&2
+  echo "Usage: scripts/release.sh prepare [run-id] | merge <pr> <commit> | promote" >&2
   exit 2
   ;;
 esac
