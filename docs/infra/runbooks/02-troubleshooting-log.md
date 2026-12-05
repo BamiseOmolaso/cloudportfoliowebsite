@@ -325,6 +325,7 @@ use, one break-glass address is enough), then check that the next Plan shows no 
 | Lint hook rejected empty mock functions; coverage gate failed | Rules in the repo | Use `jest.fn()`; add real tests instead of lowering the threshold |
 | `prettier --write <folder>` rewrote unrelated files | Prettier reformats everything it touches | Format only the files you changed |
 | `sed -i` behaved differently on macOS | BSD `sed` differs from GNU | Use `python3` for multi-line edits, or `sed -i.bak ...` |
+| A visitor got one `502` just as a release switched over | The old copy stops taking connections the moment it is told to stop, while Traefik needs a moment to stop sending them (the cluster logged `connection refused` from the old pod in that second). Likely cause, from timing and that event | The Deployment waits 10 seconds (`preStop` sleep) before stopping the old copy. Check at a release after the one that adds it, by requesting the home page repeatedly during the rollout |
 
 ---
 
