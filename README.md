@@ -164,10 +164,10 @@ Sample data for the admin screens (local only): `scripts/dev-seed-subscribers.sq
 | `infra/k8s/` | What runs on the cluster, applied by ArgoCD |
 | `infra/scripts/` | Helper scripts (secrets, the laptop's WireGuard setup) |
 | `docs/` | The documentation above, diagrams (`docs/diagrams`) and images |
-| `terraform/` | The earlier AWS version of this site (paused; kept for reference) |
+| `archive/` | The earlier AWS version of this site (does not run; kept as a record) |
 
 > **About AWS.** This site was first built for AWS (ECS Fargate, RDS, a load balancer) and is
-> kept, paused, in `terraform/` and the older workflows, which now run only by hand. The live
+> kept in `archive/aws/` as a record; nothing there runs. The live
 > site runs on Hetzner.
 
 ## Security

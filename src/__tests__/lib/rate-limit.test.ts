@@ -1,4 +1,4 @@
-// Import after mocks are set up in jest.setup.js
+// Import after mocks are set up in src/test-utils/jest.setup.js
 import {
   describe,
   it,

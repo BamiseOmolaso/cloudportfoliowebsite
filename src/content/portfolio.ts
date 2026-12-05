@@ -504,7 +504,7 @@ export const writing = {
       title: "The full design of this stack",
       body: "Every tier, every trade-off, and the Terraform behind it, written down in the repository.",
       cta: "Read the guide →",
-      href: "https://github.com/BamiseOmolaso/cloudportfoliowebsite/blob/main/ARCHITECTURE_GUIDE.md",
+      href: "https://github.com/BamiseOmolaso/cloudportfoliowebsite/blob/main/docs/infra/00-architecture-overview.md",
     },
   ] as WritingCard[],
 };

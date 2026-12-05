@@ -154,7 +154,7 @@ it('renders with providers', () => {
 
 ### Mock Next.js Router
 
-The router is already mocked in `jest.setup.js`. If you need custom mocks:
+The router is already mocked in `src/test-utils/jest.setup.js`. If you need custom mocks:
 
 ```typescript
 import { useRouter } from 'next/navigation';
