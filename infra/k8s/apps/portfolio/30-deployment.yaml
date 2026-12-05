@@ -59,6 +59,13 @@ spec:
               mountPath: /tmp
             - name: next-cache
               mountPath: /app/.next/cache
+          # On an update the old copy waits before it is told to stop. The website stops taking
+          # connections the moment it is told, while the proxy needs a moment to stop sending
+          # them, which showed visitors a 502. The wait counts inside the 30 second grace period.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 10
           # "Is it alive?" restart it if this keeps failing.
           livenessProbe:
             httpGet: { path: /api/health, port: http }
