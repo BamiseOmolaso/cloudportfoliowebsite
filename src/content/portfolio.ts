@@ -457,6 +457,7 @@ export const experience: Experience[] = [
 ];
 
 export const certifications: Certification[] = [
+  { name: "HashiCorp Certified: Terraform Associate", year: "2026" },
   { name: "AWS Certified Solutions Architect, Associate", year: "2025" },
   { name: "ALX Cloud Computing Professional", year: "2025" },
   { name: "AWS Certified Cloud Practitioner", year: "2024" },
