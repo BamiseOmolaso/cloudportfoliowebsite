@@ -1,5 +1,4 @@
 import {
-  cvBase,
   dataProjects,
   projects,
   profile,
@@ -18,12 +17,9 @@ describe("the data and cloud tracks", () => {
     });
   });
 
-  it("points each track at a PDF in the CV bucket, not in the repository", () => {
-    Object.values(tracks).forEach((t) => {
-      expect(t.cv.href.startsWith(`${cvBase}/`)).toBe(true);
-      expect(t.cv.href).toMatch(/\.pdf$/);
-    });
-    expect(profile.cv.startsWith(`${cvBase}/`)).toBe(true);
+  it("sends every CV button to the CV page", () => {
+    Object.values(tracks).forEach((t) => expect(t.cv.href).toBe("/cv"));
+    expect(profile.cv).toBe("/cv");
   });
 
   it("shows the curated cloud projects on /cloud and the data projects on /data", () => {

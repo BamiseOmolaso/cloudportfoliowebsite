@@ -13,6 +13,7 @@ const NAV = [
   { label: "Projects", href: "/projects" },
   { label: "Data", href: "/data" },
   { label: "Cloud", href: "/cloud" },
+  { label: "CV", href: "/cv" },
   { label: "Blog", href: "/blog" },
   { label: "Learning", href: "/learning" },
   { label: "About", href: "/about" },

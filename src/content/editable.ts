@@ -24,7 +24,7 @@ import {
   work,
 } from "./portfolio";
 
-export type PageId = "home" | "about" | "learning" | "contact";
+export type PageId = "home" | "about" | "learning" | "contact" | "footer";
 
 export interface EditableField {
   path: string;
@@ -174,6 +174,13 @@ export const EDITABLE_PAGES: EditablePage[] = [
     description:
       "The closing section shown on the home page and the About page.",
     groups: [group("Contact section", "contact", contact)],
+  },
+  {
+    id: "footer",
+    title: "Footer",
+    href: "/cv",
+    description: "Your location, shown at the bottom of every page.",
+    groups: [one("Location", "profile.location", profile.location)],
   },
 ];
 

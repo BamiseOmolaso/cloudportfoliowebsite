@@ -9,7 +9,15 @@ import SiteFooter from "@/components/portfolio/SiteFooter";
 // These pages bring their own header, footer and full-bleed layout, so nothing
 // may wrap them. "/" matches the home page only: the startsWith check below
 // adds a trailing slash, so "//" matches nothing.
-const BARE_ROUTES = ["/", "/about", "/learning", "/data", "/cloud", "/admin"];
+const BARE_ROUTES = [
+  "/",
+  "/about",
+  "/learning",
+  "/data",
+  "/cloud",
+  "/cv",
+  "/admin",
+];
 
 // The sign-in screen keeps the plain header and footer. The admin panel (above) has
 // its own sidebar layout.
@@ -21,10 +29,13 @@ const matches = (routes: string[], pathname: string) =>
 export default function SiteChrome({
   children,
   fontClass,
+  location,
 }: {
   children: React.ReactNode;
   /** Font CSS-variable classes for the new header and footer (app/fonts.ts). */
   fontClass: string;
+  /** The footer location saved in the admin. */
+  location?: string;
 }) {
   const pathname = usePathname() ?? "";
 
@@ -50,7 +61,7 @@ export default function SiteChrome({
       </main>
       <div className={`pf pf-end ${fontClass}`}>
         <div className="wrap">
-          <SiteFooter />
+          <SiteFooter location={location} />
         </div>
       </div>
     </>

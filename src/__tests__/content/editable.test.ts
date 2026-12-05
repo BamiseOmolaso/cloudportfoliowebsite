@@ -16,12 +16,13 @@ const allFields = EDITABLE_PAGES.flatMap((p) =>
 );
 
 describe("editable pages", () => {
-  it("covers Home, About, Learning and Contact", () => {
+  it("covers Home, About, Learning, Contact and the footer", () => {
     expect(EDITABLE_PAGES.map((p) => p.id)).toEqual([
       "home",
       "about",
       "learning",
       "contact",
+      "footer",
     ]);
     expect(pageById("home")?.title).toBe("Home");
     expect(pageById("nope")).toBeUndefined();
