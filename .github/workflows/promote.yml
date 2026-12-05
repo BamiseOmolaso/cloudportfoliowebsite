@@ -1,0 +1,48 @@
+name: Open the promote pull request
+
+# After a change lands on staging, open the pull request staging -> main, by running
+# `scripts/release.sh promote`. The script does nothing if the two branches have the same files,
+# if website changes are still waiting for their new image, or if the pull request is already open.
+# It only OPENS a pull request. A person approves and merges it, and that merge is the deployment.
+# A GitHub App opens it (docs/infra/runbooks/03-release-and-rollback.md, section 5): its pull
+# requests start the required checks, and the owner can approve them.
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: promote-pr
+  cancel-in-progress: false
+
+jobs:
+  promote-pr:
+    name: Open the promote pull request
+    if: vars.RELEASE_APP_CLIENT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # A short-lived token that can read this repository and open pull requests, nothing more.
+      - name: Get a token for the release app
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc  # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: read
+          permission-pull-requests: write
+
+      - name: Checkout staging
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          ref: staging
+          fetch-depth: 0
+          token: ${{ steps.app.outputs.token }}
+
+      - name: Open the promote pull request
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: bash scripts/release.sh promote
