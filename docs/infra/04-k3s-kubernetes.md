@@ -1,6 +1,12 @@
-# 03 · Kubernetes with k3s
+# 04 · Kubernetes with k3s
 
 > **Kind: Learn.** Where this fits: [map of all the docs](../README.md).
+
+**Code to review** (click to open the real files):
+
+- Playbook: [03-k3s.yml](../../infra/ansible/playbooks/03-k3s.yml)
+- Role: [k3s role tasks](../../infra/ansible/roles/k3s/tasks/main.yml) · [k3s role tasks](../../infra/ansible/roles/k3s/defaults/main.yml) · [config.yaml.j2](../../infra/ansible/roles/k3s/templates/config.yaml.j2) · [k3s role tasks](../../infra/ansible/roles/k3s/handlers/main.yml)
+- Test page: [hello.yaml](../../infra/k8s/hello/hello.yaml)
 
 **After this page you can explain:** what Kubernetes does, why I use the small version called k3s,
 the main words, and how to check the system is healthy.
@@ -18,7 +24,7 @@ the main words, and how to check the system is healthy.
 | `kubectl`, kubeconfig | The command you type / the file that says which cluster and who you are |
 
 
-In doc 02 the server was locked down. Now we install Kubernetes on it and prove
+In doc 03 the server was locked down. Now we install Kubernetes on it and prove
 it works by serving a test page.
 
 **What you will learn:** what Kubernetes is in plain words, why we use k3s, what
@@ -100,7 +106,7 @@ it when there is something worth protecting.
 
 ## 5. Run it (you do these)
 
-From the `infra/ansible` folder, with your SSH key loaded (`ssh-add`, as in doc 02):
+From the `infra/ansible` folder, with your SSH key loaded (`ssh-add`, as in doc 03):
 
 ```bash
 ansible-playbook playbooks/03-k3s.yml -u bamise
@@ -164,7 +170,7 @@ relative, so from any other folder you get `the path "infra/k8s/hello/hello.yaml
 does not exist`.
 
 Today the web ports accept Cloudflare only (doc 01), so run that `curl` on the server
-itself, or test through a proxied web address (doc 04).
+itself, or test through a proxied web address (doc 05).
 
 You should get a short text reply that includes `Hostname:` and your request
 details. That one answer proves: internet → firewall → Traefik → Ingress → Service
@@ -179,7 +185,7 @@ cluster's internal network.
 load balancer (ServiceLB), which hides the visitor's real address. This matters
 for the app: its rate limiting counts requests per client IP. Behind Cloudflare
 the real address arrives in a header (`CF-Connecting-IP`), which the app now reads
-(doc 07, section 7).
+(doc 08, section 7).
 
 **The `helm-install-*` pods show `Completed` with a few restarts.** That is
 normal: they are one-time jobs that install Traefik, and they retry while the

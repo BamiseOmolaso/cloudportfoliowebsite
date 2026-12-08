@@ -2,6 +2,14 @@
 
 > **Kind: Learn.** Where this fits: [map of all the docs](../README.md).
 
+**Code to review** (click to open the real files):
+
+- Terraform: [envs/prod/main.tf](../../infra/terraform/envs/prod/main.tf)
+- Ansible: [01-bootstrap.yml](../../infra/ansible/playbooks/01-bootstrap.yml) · [03-k3s.yml](../../infra/ansible/playbooks/03-k3s.yml)
+- Delivery: [root-app.yaml](../../infra/k8s/argocd/root-app.yaml) · [portfolio.yaml](../../infra/k8s/argocd/applications/portfolio.yaml) · [build-image.yml](../../.github/workflows/build-image.yml) · [release.sh](../../scripts/release.sh)
+- Apps: [30-deployment.yaml](../../infra/k8s/apps/portfolio/30-deployment.yaml) · [40-statefulset.yaml](../../infra/k8s/apps/postgres/40-statefulset.yaml) · [Dockerfile](../../Dockerfile)
+- Diagram source: [architecture.mmd](../diagrams/architecture.mmd)
+
 Read this after [Start here](../START-HERE.md). It shows the whole system in pictures. Pages 01
 onwards each explain one part. Everything drawn here is running today.
 
@@ -97,8 +105,8 @@ sequenceDiagram
 ```
 
 The first path was proven with a test page at `test.oluwabamiseomolaso.com.ng`
-([page 04](04-domain-and-https.md)). The website reads the visitor's real address from a
-label Cloudflare adds, `CF-Connecting-IP` ([page 07](07-the-application.md)).
+([page 04](05-domain-and-https.md)). The website reads the visitor's real address from a
+label Cloudflare adds, `CF-Connecting-IP` ([page 07](08-the-application.md)).
 
 In words: the visitor asks where the site is, and gets **Cloudflare's** address, not mine. Cloudflare
 passes the request through the firewall to Traefik, which hands it to the website. The page goes
@@ -114,11 +122,11 @@ flowchart TB
     T1["Server, disk, firewall, private network"]
     T2["DNS records in Cloudflare"]
   end
-  subgraph L2["Layer 2: Ansible, doc 02. Sets up the INSIDE of the server"]
+  subgraph L2["Layer 2: Ansible, doc 03. Sets up the INSIDE of the server"]
     A1["Admin user, SSH lock-down"]
     A2["Updates, fail2ban, disk mount"]
   end
-  subgraph L3["Layer 3: Kubernetes, doc 03. Runs the apps"]
+  subgraph L3["Layer 3: Kubernetes, doc 04. Runs the apps"]
     K1["k3s, Traefik"]
     K2["cert-manager, then the app and database"]
   end
@@ -173,7 +181,7 @@ flowchart LR
 |---|---|---|
 | 80 | Web, redirected to the secure version | Cloudflare only |
 | 443 | Secure web (HTTPS) | Cloudflare only |
-| 51820 (UDP) | The private tunnel, WireGuard | Anyone can send to it, but only known keys get a reply ([page 11](11-wireguard.md)) |
+| 51820 (UDP) | The private tunnel, WireGuard | Anyone can send to it, but only known keys get a reply ([page 11](12-wireguard.md)) |
 | 22 | Remote login (SSH): keys only, no root, no passwords | Through the tunnel, or from allowed addresses (`admin_cidrs`) |
 | 6443 | Controlling Kubernetes (`kubectl`) | Through the tunnel, or from allowed addresses (`admin_cidrs`) |
 | Everything else | Nothing | Dropped (ping is allowed) |
@@ -216,17 +224,18 @@ Check current prices in the Hetzner console.
 |---|---|
 | **00** | This page |
 | [01](01-terraform-hetzner.md) | Terraform: creating the server |
-| [02](02-ansible-harden-server.md) | Ansible: locking the server down |
-| [03](03-k3s-kubernetes.md) | Kubernetes, and a first test page |
-| [04](04-domain-and-https.md) | The web address and HTTPS |
-| [05](05-argocd-gitops.md) | Argo CD and GitOps |
-| [06](06-postgres.md) | The database and its backups |
-| [07](07-the-application.md) | The website itself |
-| [08](08-domain-cutover.md) | Moving the real address to the new server |
-| [09](09-site-structure-and-content.md) | Where each piece of content lives |
-| [10](10-images-and-media.md) | Pictures and CVs |
-| [11](11-wireguard.md) | The private tunnel |
-| [12](12-monitoring.md) | Watching the system |
+| [02](02-docker.md) | Docker: the container images |
+| [03](03-ansible-harden-server.md) | Ansible: locking the server down |
+| [04](04-k3s-kubernetes.md) | Kubernetes, and a first test page |
+| [05](05-domain-and-https.md) | The web address and HTTPS |
+| [06](06-argocd-gitops.md) | Argo CD and GitOps |
+| [07](07-postgres.md) | The database and its backups |
+| [08](08-the-application.md) | The website itself |
+| [09](09-domain-cutover.md) | Moving the real address to the new server |
+| [10](10-site-structure-and-content.md) | Where each piece of content lives |
+| [11](11-images-and-media.md) | Pictures and CVs |
+| [12](12-wireguard.md) | The private tunnel |
+| [13](13-monitoring.md) | Watching the system |
 
 To bring the whole thing back after a loss, follow the [rebuild runbook](runbooks/04-rebuild-from-nothing.md).
 

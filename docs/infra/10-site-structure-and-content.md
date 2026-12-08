@@ -1,4 +1,13 @@
-# 09 · How the site is organised, where each piece of content lives, and why
+# 10 · How the site is organised, where each piece of content lives, and why
+
+**Code to review** (click to open the real files):
+
+- Content: [portfolio.ts](../../src/content/portfolio.ts) · [sections.ts](../../src/content/sections.ts) · [editable.ts](../../src/content/editable.ts) · [project-views.ts](../../src/content/project-views.ts) · [brand-icons.ts](../../src/content/brand-icons.ts) · [architecture.ts](../../src/content/architecture.ts) · [site-content.ts](../../src/lib/site-content.ts)
+- Layout and components: [Navbar.tsx](../../src/components/layout/Navbar.tsx) · [Footer.tsx](../../src/components/layout/Footer.tsx) · [FlowStrip.tsx](../../src/components/portfolio/FlowStrip.tsx) · [ProjectView.tsx](../../src/components/portfolio/ProjectView.tsx) · [globals.css](../../src/app/globals.css)
+- Admin panel: [admin/layout.tsx](../../src/app/admin/layout.tsx) · [projects/](../../src/app/admin/projects) · [blog/](../../src/app/admin/blog) · [newsletters/](../../src/app/admin/newsletters) · [subscribers/](../../src/app/admin/subscribers) · [analytics/](../../src/app/admin/analytics) · [cvs/](../../src/app/admin/cvs) · [admin/](../../src/app/api/admin)
+- Analytics: [analytics.ts](../../src/lib/analytics.ts) · [PageViewTracker.tsx](../../src/components/PageViewTracker.tsx) · [collect/route.ts](../../src/app/api/analytics/collect/route.ts)
+- Newsletter and abuse protection: [newsletter-send.ts](../../src/lib/newsletter-send.ts) · [rate-limit.ts](../../src/lib/rate-limit.ts) · [api-security.ts](../../src/lib/api-security.ts) · [resend/route.ts](../../src/app/api/webhooks/resend/route.ts) · [newsletter/](../../src/app/api/newsletter)
+- Database and seed: [schema.prisma](../../prisma/schema.prisma) · [seed.ts](../../prisma/seed.ts) · [seed-projects.sql](../../prisma/seed-projects.sql) · [seed-content.yaml](../../infra/k8s/ops/seed-content.yaml) · [middleware.ts](../../src/middleware.ts)
 
 > **Kind: Learn.** Where this fits: [map of all the docs](../README.md).
 
@@ -41,10 +50,10 @@ permanent). What broke and what I learnt is a set of blog posts.
 | `/` | Persuade: hero and moving tool logos, numbers, featured work, the platform drawn, how a change ships, the patterns I use, latest posts, one way to get in touch | The content file, plus the database for posts |
 | `/projects`, `/projects/slug` | Every project; a project page shows its architecture diagram | The **database**, plus the content file for the diagrams |
 | `/projects/production-platform-on-hetzner` | The platform in full: its diagram, explained in three steps | The content file, below the project's own text |
-| `/data`, `/cloud` | The two tracks. The home page's "Choose a path" section offers one door into each; each page lists that track's projects as cards (title, status, flow, tools, public links). `/cloud` shows the curated `projects`; `/data` shows `dataProjects`. They are static content, not database rows, so they do not appear on `/projects` yet | The content file (`dataProjects`, `tracks`). Each page has a button to the CV page, `/cv` (the CVs are managed at Admin > CVs, doc 10) |
+| `/data`, `/cloud` | The two tracks. The home page's "Choose a path" section offers one door into each; each page lists that track's projects as cards (title, status, flow, tools, public links). `/cloud` shows the curated `projects`; `/data` shows `dataProjects`. They are static content, not database rows, so they do not appear on `/projects` yet | The content file (`dataProjects`, `tracks`). Each page has a button to the CV page, `/cv` (the CVs are managed at Admin > CVs, doc 11) |
 | `/learning` | Learning: the Terraform journey from one EC2 instance to a production stack, then every infrastructure pattern (the home page shows two) | The content file |
 | `/blog` | Every post, including the six "lessons learnt" write-ups (seeded as real posts so you can edit them); the long-form write-up cards sit at the foot | The **database**, plus the content file for the cards |
-| `/cv` | The current CVs to download | The **database** and image storage; managed at Admin > CVs (doc 10) |
+| `/cv` | The current CVs to download | The **database** and image storage; managed at Admin > CVs (doc 11) |
 | `/about` | Where I've worked, what I hold, why a doctor | The content file |
 | `/contact` | The full contact form | Code (posts to `/api/contact`) |
 

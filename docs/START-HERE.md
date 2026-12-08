@@ -113,17 +113,18 @@ Read them in number order.
 |---|---|---|
 | 00 | [Overview](infra/00-architecture-overview.md) | How the whole system fits together |
 | 01 | [Terraform](infra/01-terraform-hetzner.md) | How the server is created |
-| 02 | [Ansible](infra/02-ansible-harden-server.md) | How it is locked down |
-| 03 | [Kubernetes](infra/03-k3s-kubernetes.md) | How programs run on it |
-| 04 | [Web address and HTTPS](infra/04-domain-and-https.md) | How visitors reach it safely |
-| 05 | [Argo CD](infra/05-argocd-gitops.md) | Why I never change the server by hand |
-| 06 | [Database](infra/06-postgres.md) | Where data lives and how it is backed up |
-| 07 | [The website](infra/07-the-application.md) | How the website is built and run |
-| 08 | [Moving the web address](infra/08-domain-cutover.md) | How the real address moved to the new server |
-| 09 | [Where content lives](infra/09-site-structure-and-content.md) | How pages, the admin panel and emails are organised |
-| 10 | [Pictures and CVs](infra/10-images-and-media.md) | How uploaded files are stored |
-| 11 | [Private tunnel](infra/11-wireguard.md) | How I reach the server |
-| 12 | [Monitoring](infra/12-monitoring.md) | How I watch the server |
+| 02 | [Docker](infra/02-docker.md) | How the container images are built, scanned and signed |
+| 03 | [Ansible](infra/03-ansible-harden-server.md) | How it is locked down |
+| 04 | [Kubernetes](infra/04-k3s-kubernetes.md) | How programs run on it |
+| 05 | [Web address and HTTPS](infra/05-domain-and-https.md) | How visitors reach it safely |
+| 06 | [Argo CD](infra/06-argocd-gitops.md) | Why I never change the server by hand |
+| 07 | [Database](infra/07-postgres.md) | Where data lives and how it is backed up |
+| 08 | [The website](infra/08-the-application.md) | How the website is built and run |
+| 09 | [Moving the web address](infra/09-domain-cutover.md) | How the real address moved to the new server |
+| 10 | [Where content lives](infra/10-site-structure-and-content.md) | How pages, the admin panel and emails are organised |
+| 11 | [Pictures and CVs](infra/11-images-and-media.md) | How uploaded files are stored |
+| 12 | [Private tunnel](infra/12-wireguard.md) | How I reach the server |
+| 13 | [Monitoring](infra/13-monitoring.md) | How I watch the server |
 
 Then, for how a change goes live: the [pipelines](../.github/workflows/README.md) and the
 [release runbook](infra/runbooks/03-release-and-rollback.md). To bring everything back after a

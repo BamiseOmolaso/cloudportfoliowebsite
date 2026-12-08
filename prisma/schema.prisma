@@ -120,7 +120,7 @@ model NewsletterSend {
   sentAt       DateTime @default(now()) @map("sent_at") @db.Timestamptz
   status       String   @default("pending") // pending, sent, failed
   errorMessage String?  @map("error_message")
-  // Filled in later from Resend's webhooks (see docs/infra/09-site-structure-and-content.md)
+  // Filled in later from Resend's webhooks (see docs/infra/10-site-structure-and-content.md)
   resendId       String?   @map("resend_id")
   deliveredAt    DateTime? @map("delivered_at") @db.Timestamptz
   openedAt       DateTime? @map("opened_at") @db.Timestamptz
@@ -375,7 +375,7 @@ model Cv {
 // ============================================
 // One row per page view. No IP address and no cookie is stored: "visitor" is a hash of
 // the address and browser mixed with a secret and the date, so it cannot be traced back
-// to a person and changes every day. See docs/infra/09-site-structure-and-content.md.
+// to a person and changes every day. See docs/infra/10-site-structure-and-content.md.
 
 model PageView {
   id        String   @id @default(uuid())

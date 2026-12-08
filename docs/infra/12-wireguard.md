@@ -1,4 +1,12 @@
-# 11 · WireGuard: a private tunnel, so your IP address stops mattering
+# 12 · WireGuard: a private tunnel, so your IP address stops mattering
+
+**Code to review** (click to open the real files):
+
+- Ansible role: [wireguard role tasks](../../infra/ansible/roles/wireguard/tasks/main.yml) · [wireguard role tasks](../../infra/ansible/roles/wireguard/defaults/main.yml) · [wg0.conf.j2](../../infra/ansible/roles/wireguard/templates/wg0.conf.j2) · [wireguard role tasks](../../infra/ansible/roles/wireguard/handlers/main.yml) · [04-wireguard.yml](../../infra/ansible/playbooks/04-wireguard.yml)
+- Settings: [all.yml](../../infra/ansible/inventory/group_vars/all.yml) · [hosts.example.yml](../../infra/ansible/inventory/hosts.example.yml)
+- Firewall: [firewall/main.tf](../../infra/terraform/modules/firewall/main.tf) · [variables.tf](../../infra/terraform/envs/prod/variables.tf)
+- Laptop client: [wireguard-client.sh](../../infra/scripts/wireguard-client.sh)
+- Cluster certificate: [config.yaml.j2](../../infra/ansible/roles/k3s/templates/config.yaml.j2)
 
 > **Kind: Learn.** Where this fits: [map of all the docs](../README.md).
 

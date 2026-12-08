@@ -34,17 +34,18 @@ Pick by what you are doing right now. Every guide says its **kind** at the top.
 |---|---|
 | [00](infra/00-architecture-overview.md) | The big picture |
 | [01](infra/01-terraform-hetzner.md) | Creating the server (Terraform) |
-| [02](infra/02-ansible-harden-server.md) | Locking it down (Ansible) |
-| [03](infra/03-k3s-kubernetes.md) | Kubernetes |
-| [04](infra/04-domain-and-https.md) | Web address and HTTPS |
-| [05](infra/05-argocd-gitops.md) | Automatic deployment (Argo CD) |
-| [06](infra/06-postgres.md) | Database and backups |
-| [07](infra/07-the-application.md) | The website |
-| [08](infra/08-domain-cutover.md) | Moving the real web address |
-| [09](infra/09-site-structure-and-content.md) | Where content lives |
-| [10](infra/10-images-and-media.md) | Pictures and CVs |
-| [11](infra/11-wireguard.md) | Private tunnel |
-| [12](infra/12-monitoring.md) | Monitoring |
+| [02](infra/02-docker.md) | Container images (Docker) |
+| [03](infra/03-ansible-harden-server.md) | Locking it down (Ansible) |
+| [04](infra/04-k3s-kubernetes.md) | Kubernetes |
+| [05](infra/05-domain-and-https.md) | Web address and HTTPS |
+| [06](infra/06-argocd-gitops.md) | Automatic deployment (Argo CD) |
+| [07](infra/07-postgres.md) | Database and backups |
+| [08](infra/08-the-application.md) | The website |
+| [09](infra/09-domain-cutover.md) | Moving the real web address |
+| [10](infra/10-site-structure-and-content.md) | Where content lives |
+| [11](infra/11-images-and-media.md) | Pictures and CVs |
+| [12](infra/12-wireguard.md) | Private tunnel |
+| [13](infra/13-monitoring.md) | Monitoring |
 
 ## How to study one guide
 

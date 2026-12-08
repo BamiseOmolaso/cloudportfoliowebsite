@@ -55,7 +55,7 @@ yours). A timeout means the connection was dropped silently.
 **Check it is this:** the website loads (`curl -I https://oluwabamiseomolaso.com.ng`), but
 `nc -vz <server ip> 6443` hangs.
 
-**Fix:** use the WireGuard tunnel (`docs/infra/11-wireguard.md`): `sudo wg-quick up
+**Fix:** use the WireGuard tunnel (`docs/infra/12-wireguard.md`): `sudo wg-quick up
 ~/.config/wireguard-hetzner/hetzner.conf`, then `ssh bamise@10.8.0.1` and `kubectl` at
 `https://10.8.0.1:6443`. If the tunnel is not set up or is down, use the old method in
 `runbooks/01-my-ip-changed.md` (add your address to `admin_cidrs`, `terraform apply`).
@@ -291,7 +291,7 @@ Never loosen the policy to `https:` or `*`; add the one address that is needed.
 **Fix:** open `http://localhost:3001`. Do not stop the other project's server.
 
 Related: the local database is the Docker container `pf-localdb` (port 5433). If Docker is not
-running, nothing that reads the database will work; start Docker, then `docker start pf-localdb`.
+running, nothing that reads the database will work; start Docker, then `docker start pf-localdb`. Full Docker guide: `../02-docker.md`.
 
 ---
 

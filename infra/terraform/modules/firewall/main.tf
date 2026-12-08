@@ -27,7 +27,7 @@ resource "hcloud_firewall" "this" {
     source_ips  = var.admin_cidrs
   }
 
-  # WireGuard (the private tunnel, docs/infra/11-wireguard.md). Open to the world on purpose:
+  # WireGuard (the private tunnel, docs/infra/12-wireguard.md). Open to the world on purpose:
   # WireGuard never answers a packet that is not signed with a key it knows, so to anyone
   # else this port looks closed. Once the tunnel works, SSH and the API are reached through
   # it and the two admin rules above can be narrowed or closed.

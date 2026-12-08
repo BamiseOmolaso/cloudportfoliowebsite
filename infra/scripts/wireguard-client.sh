@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sets up YOUR laptop as a WireGuard client (docs/infra/11-wireguard.md).
+# Sets up YOUR laptop as a WireGuard client (docs/infra/12-wireguard.md).
 #
 # Run it twice:
 #   1) bash infra/scripts/wireguard-client.sh
@@ -23,7 +23,7 @@ DIR="${HOME}/.config/wireguard-hetzner"
 CLIENT_ADDRESS="${CLIENT_ADDRESS:-10.8.0.2/32}"   # this laptop's address inside the tunnel
 SERVER_TUNNEL_IP="${SERVER_TUNNEL_IP:-10.8.0.1}"  # the server's address inside the tunnel
 PORT="${WG_PORT:-51820}"
-# Set WG_MTU=1280 if you connect through another VPN (see docs/infra/11-wireguard.md).
+# Set WG_MTU=1280 if you connect through another VPN (see docs/infra/12-wireguard.md).
 WG_MTU="${WG_MTU:-}"
 
 if ! command -v wg >/dev/null 2>&1; then

@@ -6,7 +6,7 @@
 works, **and the private tunnel cannot help**.
 
 **Try the tunnel first.** It does not care about your IP address. Bring it up
-([doc 11](../11-wireguard.md)):
+([doc 12](../12-wireguard.md)):
 
 ```bash
 sudo env PATH="/opt/homebrew/bin:$PATH" wg-quick up ~/.config/wireguard-hetzner/hetzner.conf
@@ -131,13 +131,13 @@ revert your console edit on the next apply.
 ## 6. Why this happens, and the permanent fix
 
 An allow-list of IP addresses suits a fixed address, and a laptop on changing networks is
-the opposite. The fix, now in place, is a **private tunnel with WireGuard** (doc 11). With it,
+the opposite. The fix, now in place, is a **private tunnel with WireGuard** (doc 12). With it,
 nothing depends on your IP. This runbook is the fallback for when the tunnel itself is down.
 
 | Option | Verdict |
 |---|---|
 | Update the IP by hand (this runbook) | Works today; a chore each time the network changes |
-| **WireGuard** (self-hosted private tunnel) | **Chosen** (doc 11). No third party, no IP to track |
+| **WireGuard** (self-hosted private tunnel) | **Chosen** (doc 12). No third party, no IP to track |
 | Tailscale (hosted private network) | Easiest, but relies on their control server |
 | Headscale (self-hosted Tailscale control server) | More to run, and it would live on the very server you need to reach |
 | Open SSH to everyone | Not for the Kubernetes API; not recommended |
