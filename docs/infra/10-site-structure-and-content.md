@@ -53,7 +53,7 @@ permanent). What broke and what I learnt is a set of blog posts.
 | `/data`, `/cloud` | The two tracks. The home page's "Choose a path" section offers one door into each; each page lists that track's projects as cards (title, status, flow, tools, public links). `/cloud` shows the curated `projects`; `/data` shows `dataProjects`. They are static content, not database rows, so they do not appear on `/projects` yet | The content file (`dataProjects`, `tracks`). Each page has a button to the CV page, `/cv` (the CVs are managed at Admin > CVs, doc 11) |
 | `/learning` | Learning: the Terraform journey from one EC2 instance to a production stack, then every infrastructure pattern (the home page shows two) | The content file |
 | `/blog` | Every post, including the six "lessons learnt" write-ups (seeded as real posts so you can edit them); the long-form write-up cards sit at the foot | The **database**, plus the content file for the cards |
-| `/cv` | The current CVs to download | The **database** and image storage; managed at Admin > CVs (doc 10) |
+| `/cv` | The current CVs to download | The **database** and image storage; managed at Admin > CVs (doc 11) |
 | `/about` | Where I've worked, what I hold, why a doctor | The content file |
 | `/contact` | The full contact form | Code (posts to `/api/contact`) |
 

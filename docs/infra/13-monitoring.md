@@ -2,6 +2,12 @@
 
 > **Kind: Learn.** Where this fits: [map of all the docs](../README.md).
 
+**Code to review** (click to open the real files):
+
+- Manifests: [00-namespace.yaml](../../infra/k8s/apps/monitoring/00-namespace.yaml) · [10-prometheus-config.yaml](../../infra/k8s/apps/monitoring/10-prometheus-config.yaml) · [20-prometheus.yaml](../../infra/k8s/apps/monitoring/20-prometheus.yaml) · [30-node-exporter.yaml](../../infra/k8s/apps/monitoring/30-node-exporter.yaml) · [40-grafana-config.yaml](../../infra/k8s/apps/monitoring/40-grafana-config.yaml) · [45-grafana-dashboard.yaml](../../infra/k8s/apps/monitoring/45-grafana-dashboard.yaml) · [50-grafana.yaml](../../infra/k8s/apps/monitoring/50-grafana.yaml) · [60-networkpolicy.yaml](../../infra/k8s/apps/monitoring/60-networkpolicy.yaml)
+- ArgoCD application: [monitoring.yaml](../../infra/k8s/argocd/applications/monitoring.yaml)
+- Secret: [create-grafana-secret.sh](../../infra/scripts/create-grafana-secret.sh)
+
 **After this page you can explain:** what is being watched, where the numbers come from, and how to
 look at them.
 

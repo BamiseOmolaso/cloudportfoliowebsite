@@ -2,6 +2,14 @@
 
 > **Kind: Learn.** Where this fits: [map of all the docs](../README.md).
 
+**Code to review** (click to open the real files):
+
+- Images: [Dockerfile](../../Dockerfile) · [build-image.yml](../../.github/workflows/build-image.yml) · [02-docker.md](02-docker.md)
+- Manifests: [10-configmap.yaml](../../infra/k8s/apps/portfolio/10-configmap.yaml) · [20-migrate-job.yaml](../../infra/k8s/apps/portfolio/20-migrate-job.yaml) · [30-deployment.yaml](../../infra/k8s/apps/portfolio/30-deployment.yaml) · [40-service.yaml](../../infra/k8s/apps/portfolio/40-service.yaml) · [50-ingress.yaml](../../infra/k8s/apps/portfolio/50-ingress.yaml) · [60-networkpolicy.yaml](../../infra/k8s/apps/portfolio/60-networkpolicy.yaml)
+- Secrets: [create-portfolio-secrets.sh](../../infra/scripts/create-portfolio-secrets.sh)
+- Visitor IP: [client-ip.ts](../../src/lib/client-ip.ts) · [middleware.ts](../../src/middleware.ts)
+- Health check and database: [health/route.ts](../../src/app/api/health/route.ts) · [schema.prisma](../../prisma/schema.prisma) · [migration_lock.toml](../../prisma/migrations/migration_lock.toml)
+
 Docs 01 to 06 built the platform: server, Kubernetes, HTTPS, GitOps, database. This
 doc puts the website itself on it.
 
@@ -135,7 +143,7 @@ flowchart LR
 ```
 
 The repository is public, so no secret value may ever be in git. Two smaller Secrets are made
-the same way: `portfolio-media` (image storage, doc 10) and `portfolio-webhooks` (the key that
+the same way: `portfolio-media` (image storage, doc 11) and `portfolio-webhooks` (the key that
 checks Resend's delivery reports). The Secret is created
 by hand, once, with `infra/scripts/create-portfolio-secrets.sh`.
 
@@ -163,7 +171,7 @@ by hand, once, with `infra/scripts/create-portfolio-secrets.sh`.
 | `--dry-run=client -o yaml \| kubectl apply -f -` | Create **or** update: safe to run again |
 
 A Kubernetes Secret is only as private as access to the cluster. Encryption of Secrets at
-rest is switched on (doc 03).
+rest is switched on (doc 04).
 
 ## 6. Run it (you do these)
 
@@ -264,7 +272,7 @@ Seen working on 2 October 2026:
    could not finish deleting. Clearing the finalizer and the stale operation fixed it
    (commands in section 8).
 3. **`kubectl` timed out** before any of this: our home IP had changed again. That is how
-   an allow-list behaves; see `runbooks/01-my-ip-changed.md` and the private tunnel (doc 11).
+   an allow-list behaves; see `runbooks/01-my-ip-changed.md` and the private tunnel (doc 12).
 
 ### The visitor IP fix (3 October 2026)
 

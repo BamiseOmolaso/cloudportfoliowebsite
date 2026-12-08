@@ -24,9 +24,9 @@ is broken or a check is red, follow [docs/troubleshooting/](../troubleshooting/R
 - **Releases:** feature branch, `staging`, `main`. The release app builds the image, merges its
   own release pull request into `staging` and opens the promote pull request. The owner approves
   and merges that one into `main`, which deploys ([runbook 03](runbooks/03-release-and-rollback.md)).
-- **Monitoring:** Prometheus and Grafana are live ([doc 12](12-monitoring.md)). No alert is
+- **Monitoring:** Prometheus and Grafana are live ([doc 13](13-monitoring.md)). No alert is
   sent by email yet.
-- **Access:** WireGuard tunnel ([doc 11](11-wireguard.md)). Use the Hetzner kubectl context.
+- **Access:** WireGuard tunnel ([doc 12](12-wireguard.md)). Use the Hetzner kubectl context.
 
 ### To do
 
@@ -43,7 +43,7 @@ privately. Do not add them to this repository.
 | 3 | Pin `ubuntu-latest` to a fixed version in the workflows |
 | Later | Adopt cert-manager under ArgoCD; restore into the live database and after a full rebuild; run `infra/k8s/ops/restore-test.yaml` monthly |
 | Later | Real testimonials and checking the skill levels shown on the site |
-| Later | Decide about incoming mail and the old hosting (doc 08, section 10) |
+| Later | Decide about incoming mail and the old hosting (doc 09, section 10) |
 | Owner | Hetzner cost figure, GCP logo, subscriber first names, your own blog posts |
 
 Keep **Cloudflare Access off `/api/webhooks`**, so Resend's delivery reports get through.

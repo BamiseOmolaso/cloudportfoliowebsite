@@ -69,8 +69,8 @@ infra/ansible/
 ├─ playbooks/
 │  ├─ 01-bootstrap.yml         run as root: user, updates, fail2ban, disk
 │  ├─ 02-lock-ssh.yml          run as the admin user: turn off passwords/root
-│  ├─ 03-k3s.yml               install Kubernetes (doc 03)
-│  └─ 04-wireguard.yml         the private tunnel (doc 11)
+│  ├─ 03-k3s.yml               install Kubernetes (doc 04)
+│  └─ 04-wireguard.yml         the private tunnel (doc 12)
 └─ roles/
    ├─ base/                    user, sudo, updates, fail2ban
    ├─ data_volume/             mounts the Postgres disk

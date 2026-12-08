@@ -415,7 +415,7 @@ Also:
   Commit messages are short and say what and why; **no `Co-Authored-By` or "Generated with"
   lines** (the owner does not want them). **Ask before opening a pull request or merging**, and bundle related
   changes into one PR. Flow: feature branch -> `staging` -> promote PR `staging` -> `main` (the release app opens the release and promote pull requests
-  by itself; runbook 03) -> ArgoCD deploys from `main` (docs 05 and 07). Docs-only and infrastructure-only
+  by itself; runbook 03) -> ArgoCD deploys from `main` (docs 06 and 08). Docs-only and infrastructure-only
   pull requests skip the website CI jobs and build no image; website changes run everything.
 - Do not take shortcuts that skip hooks or checks. If a check fails, fix the cause.
 - Never delete or overwrite something you have not looked at. Look first.

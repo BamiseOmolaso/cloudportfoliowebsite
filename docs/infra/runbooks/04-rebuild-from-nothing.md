@@ -19,7 +19,7 @@ Allow most of a day the first time.
 | The server is broken but still exists | [Doc 01, section 12](../01-terraform-hetzner.md) replaces it, then continue here from step 3 |
 | The server is gone; the data disk, Cloudflare and GitHub are fine | All steps. Skip step 9 |
 | The server **and** the data disk are gone | All steps, including step 9 (restore the database) |
-| Terraform's state, or a whole account, is gone | Stop. Resources that still exist must be **imported** into Terraform before any apply. See [doc 08, section 6](../08-domain-cutover.md) for how an import works |
+| Terraform's state, or a whole account, is gone | Stop. Resources that still exist must be **imported** into Terraform before any apply. See [doc 09, section 6](../09-domain-cutover.md) for how an import works |
 
 **Never delete the data disk or the backup bucket while rebuilding.**
 
@@ -95,7 +95,7 @@ will put the old values back.
 
 ## Step 3. Lock the server down (Ansible)
 
-**Why:** admin user, updates, login protection, data disk. Detail: [doc 02](../02-ansible-harden-server.md).
+**Why:** admin user, updates, login protection, data disk. Detail: [doc 03](../03-ansible-harden-server.md).
 
 ```bash
 cd ../../../ansible
@@ -105,7 +105,7 @@ cp -n inventory/hosts.example.yml inventory/hosts.yml
 ```
 
 Edit `inventory/hosts.yml`: new address, disk path, and your tunnel device list
-([doc 11](../11-wireguard.md), step 3). If the server has the same address as before, forget its old
+([doc 12](../12-wireguard.md), step 3). If the server has the same address as before, forget its old
 identity with `ssh-keygen -R <server-ip>`.
 
 ```bash
@@ -124,7 +124,7 @@ ansible-playbook playbooks/02-lock-ssh.yml -u bamise
 
 ## Step 4. Install Kubernetes
 
-**Why:** the supervisor that runs every program. Detail: [doc 03](../03-k3s-kubernetes.md).
+**Why:** the supervisor that runs every program. Detail: [doc 04](../04-k3s-kubernetes.md).
 
 ```bash
 ansible-playbook playbooks/03-k3s.yml -u bamise
@@ -137,7 +137,7 @@ kubectl get nodes
 
 ## Step 5. Rebuild the private tunnel
 
-**Why:** the new server has new tunnel keys. Detail: [doc 11](../11-wireguard.md).
+**Why:** the new server has new tunnel keys. Detail: [doc 12](../12-wireguard.md).
 
 From `infra/ansible`:
 
@@ -161,7 +161,7 @@ kubectl get nodes
 
 ## Step 6. Certificates (cert-manager)
 
-**Why:** gets the HTTPS certificate. Detail: [doc 04, steps B to D and G](../04-domain-and-https.md).
+**Why:** gets the HTTPS certificate. Detail: [doc 05, steps B to D and G](../05-domain-and-https.md).
 
 ```bash
 kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.21.2/cert-manager.yaml
@@ -184,7 +184,7 @@ kubectl get clusterissuer
 
 ## Step 7. Database secrets
 
-**Why:** the database cannot start without them. Detail: [doc 06, sections 6 and 7](../06-postgres.md).
+**Why:** the database cannot start without them. Detail: [doc 07, sections 6 and 7](../07-postgres.md).
 
 ```bash
 kubectl apply -f infra/k8s/apps/postgres/00-namespace.yaml
@@ -205,7 +205,7 @@ New passwords (only when the disk is new): `openssl rand -hex 24`.
 ## Step 8. Hand over to Argo CD
 
 **Why:** it installs the database, website and monitoring from `main`. Detail:
-[doc 05, sections 5 to 7](../05-argocd-gitops.md).
+[doc 06, sections 5 to 7](../06-argocd-gitops.md).
 
 Create the Grafana login first, then install:
 
@@ -228,7 +228,7 @@ kubectl -n postgres get pods
 **You should see:** `postgres-0` become `1/1 Running`. The website waits, because its secrets do
 not exist yet. **That is intended**: the database must be filled first.
 
-Change the Argo CD admin password (doc 05, section 6).
+Change the Argo CD admin password (doc 06, section 6).
 
 ## Step 9. Restore the database (only if the disk was new)
 
@@ -258,8 +258,8 @@ anything.
 
 ## Step 10. Website secrets
 
-**Why:** the website needs its settings. Detail: [doc 07, section 5](../07-the-application.md) and
-[doc 10](../10-images-and-media.md).
+**Why:** the website needs its settings. Detail: [doc 08, section 5](../08-the-application.md) and
+[doc 11](../11-images-and-media.md).
 
 ```bash
 bash infra/scripts/create-portfolio-secrets.sh
@@ -284,8 +284,8 @@ kubectl -n portfolio get certificate
 | Send the contact form | The email arrives |
 | Admin, Media, upload a picture | It appears |
 | `kubectl -n argocd get applications` | All `Synced` and `Healthy` |
-| Take a backup and run the restore test ([doc 06, steps F and G](../06-postgres.md)) | `RESTORE TEST PASSED` |
-| Grafana ([doc 12](../12-monitoring.md)) | Graphs show data |
+| Take a backup and run the restore test ([doc 07, steps F and G](../07-postgres.md)) | `RESTORE TEST PASSED` |
+| Grafana ([doc 13](../13-monitoring.md)) | Graphs show data |
 
 ## Step 12. GitHub, only if the repository was recreated
 
