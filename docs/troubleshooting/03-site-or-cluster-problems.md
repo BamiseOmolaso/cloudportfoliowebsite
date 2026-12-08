@@ -1,5 +1,7 @@
 # The live site, a release or the cluster misbehaves
 
+> **Kind: Fix.** Where this fits: [map of all the docs](../README.md).
+
 `kubectl` commands need the WireGuard tunnel and the Hetzner context
 (see [docs/infra/12-wireguard.md](../infra/12-wireguard.md)). Your laptop may also have an
 unrelated local context (`kind-...`); `kubectl config current-context` shows which one you are

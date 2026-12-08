@@ -1,5 +1,7 @@
 # Runbook: troubleshooting log (what went wrong, why, and the fix)
 
+> **Kind: Fix.** Where this fits: [map of all the docs](../../README.md).
+
 A **runbook** is a checklist for a known problem. This one collects every real problem we hit
 while building and releasing the site, in plain words, so the next person (or the next you)
 can find the symptom, see the cause, and apply the fix without re-discovering it.

@@ -7,6 +7,25 @@
 - Backups and restore: [60-backup-cronjob.yaml](../../infra/k8s/apps/postgres/60-backup-cronjob.yaml) · [restore-test.yaml](../../infra/k8s/ops/restore-test.yaml)
 - Data volume on the server: [data_volume role tasks](../../infra/ansible/roles/data_volume/tasks/main.yml)
 
+> **Kind: Learn.** Where this fits: [map of all the docs](../README.md).
+
+**After this page you can explain:** where my data lives, who may reach it, how it is backed up,
+and how I know a backup works.
+
+### Words used on this page
+
+| Word | In everyday words |
+|---|---|
+| PostgreSQL | The database |
+| Stateful | Holds information that must survive restarts |
+| Volume, claim | Storage / a program's request to use it |
+| Dump | A copy of the database written out to a file |
+| Restore | Load a copy back |
+| CronJob | A task that runs on a timetable |
+| Secret | A password or key stored in the cluster |
+| NetworkPolicy | A rule about which programs may connect |
+
+
 The site needs a database. On AWS it was a managed service (RDS) that cost money every
 month. Here we run Postgres ourselves, inside the cluster, on the data disk we already
 pay for. Running it yourself means **backups and recovery are your job**, so half of
@@ -37,8 +56,8 @@ The rest of the doc answers those three.
 
 ```mermaid
 flowchart LR
-  subgraph NS["Namespace: portfolio (the app, later)"]
-    APP["Next.js app"]:::planned
+  subgraph NS["Namespace: portfolio"]
+    APP["Next.js app"]
   end
   subgraph PGNS["Namespace: postgres"]
     SVC["Service: postgres<br/>port 5432"]
@@ -54,7 +73,6 @@ flowchart LR
   SS --> PVC --> VOL
   CJ -->|"dump, check, upload"| R2
 
-  classDef planned stroke-dasharray: 5 5
 ```
 
 ## 3. Where the data lives: the storage chain
@@ -124,9 +142,8 @@ nothing.
 The namespace enforces Kubernetes' `restricted` pod-security level, so the pod must:
 run as a non-root user (999), forbid privilege escalation, drop all Linux capabilities,
 and use the default seccomp filter. If any of those is missing, Kubernetes refuses to
-create the pod. One setting is left loose on purpose and marked in the file:
-`readOnlyRootFilesystem: false`, because the image writes a socket and temp files
-outside the data folder. Tightening it is a later improvement.
+create the pod. `readOnlyRootFilesystem` is
+`false`, because the image writes a socket and temporary files outside the data folder.
 
 ### 4.4 Two logins, not one
 
@@ -179,16 +196,11 @@ sequenceDiagram
 
 Because the checking step runs first, **a broken dump can never replace a good backup.**
 
-### 5.2 Honest limits
+### 5.2 What kind of backup
 
-- **Up to 24 hours of data can be lost.** If the database is destroyed at 01:00, the
-  newest backup is from 02:17 the previous day. This is called the **recovery point
-  objective**. For a portfolio this is acceptable; a shop would need more.
-- **Restoring means downtime** while you rebuild from the dump (the **recovery time**).
-- **No point-in-time recovery.** That needs continuous archiving of the write-ahead log,
-  which an operator provides.
-- A "logical" backup (`pg_dump`) is a copy of the data as SQL objects, not of the raw
-  files. It is portable between Postgres versions and simple to verify, which is why we use it.
+A "logical" backup (`pg_dump`) is a copy of the data as SQL objects, not of the raw
+files. It is portable between Postgres versions and simple to verify, which is why it is
+used. It runs once a day.
 
 ### 5.3 Where backups go, and why a separate bucket
 
@@ -263,7 +275,7 @@ You should see `drwx------ ... 999 999 ... /srv/data/postgres`. The two `999`s a
 
 ### Step C: merge, and let ArgoCD deploy
 
-After the pull request is merged to `staging`, ArgoCD creates the namespace, storage,
+After the change reaches `main`, ArgoCD creates the namespace, storage,
 config, service, database and backup job within a few minutes:
 
 ```bash
@@ -426,10 +438,6 @@ All times are UTC on 2 October. Everything below was observed on the real cluste
 **Memory:** the node sat at about 57% (2.2 GB of 4 GB) with ArgoCD and Postgres running, so
 about 1.8 GB is left for the app and monitoring.
 
-**What is still not proven:** a restore **into the live database** (the test restores into a
-scratch one), and a restore after a full server rebuild. Both are worth rehearsing before the
-database holds anything you cannot recreate.
-
 ## 8. Reading the output
 
 | What you see | Meaning |
@@ -537,3 +545,11 @@ robust whenever Postgres is briefly restarting.
 `07` The application itself: build the image, push it to a registry, deploy it with
 ArgoCD, and connect it to this database. Then monitoring, and the cut-over of the real
 domain.
+
+---
+
+## Check yourself
+
+1. Why is the data on a separate disk?
+2. Why does the website not use the `postgres` login?
+3. How do I know last night's backup is any good?

@@ -1,15 +1,21 @@
 # Runbook: release a new version, and roll it back
 
-**Code to review** (click to open the real files):
-
-- Scripts and workflows: [release.sh](../../../scripts/release.sh) · [build-image.yml](../../../.github/workflows/build-image.yml) · [promote.yml](../../../.github/workflows/promote.yml)
-- Manifests the release edits: [30-deployment.yaml](../../../infra/k8s/apps/portfolio/30-deployment.yaml) · [20-migrate-job.yaml](../../../infra/k8s/apps/portfolio/20-migrate-job.yaml)
-- ArgoCD: [portfolio.yaml](../../../infra/k8s/argocd/applications/portfolio.yaml)
+> **Kind: Do.** Where this fits: [map of all the docs](../../README.md).
 
 **Use this when** a change is merged to `staging` and you want it live, or when a release
 went wrong and you want the previous version back.
 
 A **runbook** is a short checklist for a known job. Follow it top to bottom.
+
+**The short version.** You merge your change into `staging`. The release app (a "bot") builds the
+new image, writes it into the settings files, and opens a pull request **staging to main**. You
+approve and merge that one. Merging it puts the change live.
+
+| Pull request | Who merges it |
+|---|---|
+| Your change, into `staging` | You |
+| "Release sha-...", into `staging` | The bot, after its checks pass |
+| "Promote staging to main" | You, after approving |
 
 New words: a **digest** is a fingerprint of an image's contents (`sha256:...`). A tag
 (`sha-8f7b6c4`) is only a label that someone could move; a digest cannot be moved, so the
@@ -28,10 +34,10 @@ flowchart LR
   F["Feature pull request"] --> ST["staging"]
   ST -->|"website files changed"| B["build-image.yml<br/>build, sign, scan, publish"]
   B --> A["image-app / image-migrator<br/>saved as small files"]
-  A -->|"scripts/release.sh prepare"| P1["PR into staging<br/>manifests point at the new digest"]
-  P1 --> ST2["staging"]
-  ST2 -->|"scripts/release.sh promote"| P2["PR staging to main"]
-  P2 -->|"you merge"| M["main"]
+  A -->|"bot: release.sh prepare"| P1["PR into staging<br/>manifests point at the new digest"]
+  P1 -->|"bot merges when checks pass"| ST2["staging"]
+  ST2 -->|"bot: release.sh promote"| P2["PR staging to main"]
+  P2 -->|"you approve and merge"| M["main"]
   M --> ARGO["ArgoCD syncs<br/>1. migrate job<br/>2. rolling update"]
 ```
 
@@ -43,9 +49,12 @@ Because everything flows forward, `staging` and `main` never disagree about the 
 1. Make sure the change is merged to `staging` and its **Build and publish images** run is
    green (Actions tab). A change that touches no website file builds nothing, so there is
    nothing to release.
-2. **Step 1, point the manifests at the new image.** Once the release app is set up (section 5),
-   the build workflow opens this pull request by itself: check it and merge it. To do it by hand,
-   on a clean working tree:
+2. **Step 1, point the manifests at the new image. The bot does this.** The build workflow opens a
+   pull request titled "Release sha-..." into `staging` and merges it when every check passes
+   (usually a minute or two later). **Leave it alone.** Merge it yourself only if it is still open
+   after the workflow run has ended, and read the run first to see why.
+
+   **By hand** (only if the bot is switched off or failed), from a clean working tree:
 
    ```bash
    scripts/release.sh prepare
@@ -53,10 +62,10 @@ Because everything flows forward, `staging` and `main` never disagree about the 
 
    It takes the newest successful staging build, checks the signatures if `cosign` is
    installed, writes `tag@digest` into both manifests (`30-deployment.yaml` and
-   `20-migrate-job.yaml`) and opens a pull request **into `staging`**. (To use an older
-   build, pass its run number: `scripts/release.sh prepare 37239706932`. If `main` ever has
-   commits `staging` lacks, this step brings them in first.) Merge it. It touches only
-   infrastructure files, so it does not trigger another image build.
+   `20-migrate-job.yaml`) and opens a pull request **into `staging`**, which you then merge. (To use
+   an older build, pass its run number: `scripts/release.sh prepare 37239706932`. If `main` ever has
+   commits `staging` lacks, this step brings them in first.) It touches only infrastructure files,
+   so it does not trigger another image build.
 
    `prepare` refuses to run if the working tree has *any* change, **untracked files
    included** (for example `.vscode/`). Rather than touching those files, run it from a
@@ -64,11 +73,9 @@ Because everything flows forward, `staging` and `main` never disagree about the 
    `bash scripts/release.sh prepare` inside it, then `git worktree remove <dir>`. In a
    detached checkout the script ends with `fatal: a branch is expected`; that is harmless,
    because the pull request was already opened.
-   When the build workflow opened it, there is nothing to merge: it merges itself. Merge by
-   hand only if it stays open (read the run first) or if you ran `prepare` yourself.
 3. **Step 2, promote.** The **Open the promote pull request** workflow opens the pull request
    **staging to main** by itself after a push to `staging`. It waits while website changes have
-   no image in the manifests yet (merge the release pull request first). Review the changed
+   no image in the manifests yet (until the release pull request is merged). Review the changed
    files, wait for checks, **approve**, and **merge with a merge commit, never squash**. To open
    it by hand:
 
@@ -125,14 +132,15 @@ A promotion carries **all** of `staging`, not only the image: documentation, wor
 infrastructure files too. That is the point of `staging`: only merge things there that are
 ready. If something on `staging` is not ready, finish or revert it before promoting.
 
-## 5. Letting the pipeline open the release pull request (set up once)
+## 5. Setting up the release app (done once)
 
-After images are published from `staging`, the **Open the release pull request** job does step 1.
-It opens the release pull request and **merges it into `staging`** when it changes only the two image
-lines, the app opened it, and every check passes; otherwise it stays open and the run shows why.
-Leave that pull request to the workflow; merge it by hand only if it is
-still open after the run has ended. Nothing merges into `main` by itself. The same app opens the promote pull request (step 2).
-Both are skipped until both values below exist.
+The bot is a small GitHub App. The **Open and merge the release pull request** job uses it for step 1.
+It merges only when the pull request changes nothing but the two image lines, the app opened it, and
+every check passes; otherwise the pull request stays open and the run shows why. Nothing merges into
+`main` by itself. The same app opens the promote pull request (step 2). Both are skipped if the two
+values below are missing.
+
+This is already set up. Follow these steps only to recreate it.
 
 1. GitHub, your **Settings**, **Developer settings**, **GitHub Apps**, **New GitHub App**.
    Give it any free name, use the repository address as the homepage and untick **Webhook Active**.

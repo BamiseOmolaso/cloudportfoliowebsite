@@ -8,6 +8,23 @@
 - Laptop client: [wireguard-client.sh](../../infra/scripts/wireguard-client.sh)
 - Cluster certificate: [config.yaml.j2](../../infra/ansible/roles/k3s/templates/config.yaml.j2)
 
+> **Kind: Learn.** Where this fits: [map of all the docs](../README.md).
+
+**After this page you can explain:** how I reach my server from any network, why that is safe, and
+what to check when it will not connect.
+
+### Words used on this page
+
+| Word | In everyday words |
+|---|---|
+| VPN | An encrypted connection that acts like a private network |
+| WireGuard | The VPN used here |
+| Key pair | A secret private key and a shareable public key |
+| Peer | The device at the other end |
+| Handshake | The two ends proving their keys |
+| Port | A numbered door for network traffic |
+
+
 Until now the server's SSH (port 22) and Kubernetes API (port 6443) only accepted
 connections from IP addresses on an allow-list (`admin_cidrs`). Every time your network
 changed, you were locked out and had to edit the list (see
@@ -17,8 +34,8 @@ nothing depends on your IP.
 
 > **Status: rolled out and working (3 October 2026).** See section 8 for what was seen
 > working and what went wrong on the way. Follow section 5 in order when adding another
-> device or rebuilding: it is built so that a mistake cannot lock you out. The public
-> `admin_cidrs` doors are still open as a fallback (section 6).
+> device or rebuilding: it is built so that a mistake cannot lock you out. An
+> allow-list stays as a fallback (section 6).
 
 ---
 
@@ -168,19 +185,12 @@ Check: both work **with your IP deliberately not on the allow-list** (to prove i
 a phone hotspot, which gives you a different IP, bring the tunnel up there, and repeat).
 Do not continue until this works from a second network.
 
-## 6. Closing the public doors (only after step 7 passes on two networks)
+## 6. The fallback list
 
-Now the allow-list is no longer needed for daily work. Narrow it, do not delete it:
-
-1. Replace `admin_cidrs` with one **break-glass** address you can always use (a fixed office
-   or family connection), or keep a short list. The validation refuses an empty list or
-   `0.0.0.0/0` on purpose.
-2. `terraform apply`, then confirm `ssh` and `kubectl` still work **through the tunnel**.
-3. Keep `runbooks/01-my-ip-changed.md` as the fallback if the tunnel itself breaks.
-
-Fully removing ports 22 and 6443 from the firewall is possible later, but leave at least one
-break-glass route until you have used the tunnel for a few weeks, because WireGuard itself
-is then your only way in.
+`admin_cidrs` is the list of addresses allowed in **without** the tunnel. Once the tunnel is proven
+on two networks it can be kept very short: one dependable "emergency" address. Terraform refuses an
+empty list. After changing it, run `terraform apply` and check that `ssh` and `kubectl` still work
+through the tunnel.
 
 ## 7. Operating it
 
@@ -261,3 +271,11 @@ Things that went wrong on the way, so they are not repeated:
 - **Break-glass:** a deliberately kept emergency way in, used only when the normal one fails.
 - **bash:** the command-line interpreter that runs shell scripts such as `wg-quick`. macOS ships an old version (3.2); Homebrew installs a current one in `/opt/homebrew/bin`.
 - **kubectl context:** which cluster `kubectl` talks to. Each cluster has its own; `kubectl config current-context` shows the active one.
+
+---
+
+## Check yourself
+
+1. Which key may be shared, and which never leaves the device?
+2. Why does changing Wi-Fi no longer lock me out?
+3. What is the first command to try if the tunnel seems dead?

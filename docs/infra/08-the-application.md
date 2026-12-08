@@ -1,22 +1,16 @@
 # 08 · The application: from a commit to a running website
 
-**Code to review** (click to open the real files):
+> **Kind: Learn.** Where this fits: [map of all the docs](../README.md).
 
-- Images: [Dockerfile](../../Dockerfile) · [build-image.yml](../../.github/workflows/build-image.yml) · [02-docker.md](02-docker.md)
-- Manifests: [10-configmap.yaml](../../infra/k8s/apps/portfolio/10-configmap.yaml) · [20-migrate-job.yaml](../../infra/k8s/apps/portfolio/20-migrate-job.yaml) · [30-deployment.yaml](../../infra/k8s/apps/portfolio/30-deployment.yaml) · [40-service.yaml](../../infra/k8s/apps/portfolio/40-service.yaml) · [50-ingress.yaml](../../infra/k8s/apps/portfolio/50-ingress.yaml) · [60-networkpolicy.yaml](../../infra/k8s/apps/portfolio/60-networkpolicy.yaml)
-- Secrets: [create-portfolio-secrets.sh](../../infra/scripts/create-portfolio-secrets.sh)
-- Visitor IP: [client-ip.ts](../../src/lib/client-ip.ts) · [middleware.ts](../../src/middleware.ts)
-- Health check and database: [health/route.ts](../../src/app/api/health/route.ts) · [schema.prisma](../../prisma/schema.prisma) · [migration_lock.toml](../../prisma/migrations/migration_lock.toml)
-
-Docs 01 to 07 built the platform: server, Kubernetes, HTTPS, GitOps, database. This
+Docs 01 to 06 built the platform: server, Kubernetes, HTTPS, GitOps, database. This
 doc puts the website itself on it.
 
 **What you will learn:** how a code change becomes a container image, how that image
 reaches the cluster, how the database tables get created, where secrets live, and how
 to read each manifest file.
 
-> **Status: verified** on `test.oluwabamiseomolaso.com.ng` (section 9). The real domain
-> is not switched over yet, and the visitor-IP limit in section 7 is still open.
+> **Status: live** on `oluwabamiseomolaso.com.ng`. Sections 1 to 8 describe how it works now.
+> Section 9 is the record of the first deployment, on the test address, in October 2026.
 
 ---
 
@@ -24,7 +18,7 @@ to read each manifest file.
 
 ```mermaid
 flowchart LR
-  DEV["You: git push"] --> GH["GitHub: staging branch"]
+  DEV["You: merge a pull request"] --> GH["GitHub: staging branch"]
   GH --> CI["GitHub Actions<br/>build-image.yml"]
   CI -->|"push images"| GHCR[("GHCR<br/>image registry")]
   GH -->|"watches"| ARGO["ArgoCD"]
@@ -44,9 +38,10 @@ Two separate things happen, and it helps to keep them apart:
 | **Build** | GitHub Actions | Two container images in the registry, tagged with the commit |
 | **Deploy** | ArgoCD | The cluster running the version named in git |
 
-Building does **not** deploy. To release a version you change the image tag in
-`infra/k8s/apps/portfolio/` in a pull request. That makes every release a reviewed,
-reversible git change (a rollback is a revert).
+Building does **not** deploy. A release changes the image named in
+`infra/k8s/apps/portfolio/`. The release app (a bot) writes that change for you, and you
+approve it into `main` ([release runbook](runbooks/03-release-and-rollback.md)). That makes
+every release a reviewed, reversible git change (a rollback is a revert).
 
 ## 2. The two images
 
@@ -60,8 +55,9 @@ The migrator carries the tools needed to change the database, but only runs brie
 Keeping them apart means the always-on, internet-facing container has less in it.
 
 **Tags.** An image is named `ghcr.io/<owner>/<name>:sha-<first 7 characters of the
-commit>`. A tag like this never changes meaning, so the cluster always runs exactly
-what you reviewed. `latest` is avoided because nobody can tell which version it is.
+commit>`. The manifests also name the image's **digest** (a fingerprint of its contents),
+so the cluster runs exactly what was built. `latest` is avoided because nobody can tell
+which version it is.
 
 **`NEXT_PUBLIC_*` values** (site URL, reCAPTCHA *site* key, analytics ID) are baked
 into the browser code when the image is built, because browsers cannot read the
@@ -73,7 +69,7 @@ cluster's settings. They are public by design, so they are GitHub repository
 ```mermaid
 sequenceDiagram
   autonumber
-  participant G as git (staging)
+  participant G as git (main)
   participant A as ArgoCD
   participant N as Namespace and config
   participant J as Migrate Job
@@ -112,6 +108,7 @@ All in `infra/k8s/apps/portfolio/`. Numbers are just reading order.
 |---|---|
 | `replicas: 1` | One copy. A second would only use more of the 4 GB |
 | `maxUnavailable: 0`, `maxSurge: 1` | During an update, start the new copy first, and only remove the old one once the new one is ready: no downtime |
+| `preStop: sleep 10` | The old copy waits 10 seconds before stopping, so the front door stops sending it visitors first (without this, a release could show one `502` error) |
 | `runAsNonRoot`, `runAsUser: 1001` | Never root |
 | `allowPrivilegeEscalation: false`, `capabilities: drop: [ALL]` | The process cannot gain extra powers |
 | `readOnlyRootFilesystem: true` | The app cannot modify its own files, so an attacker cannot plant code |
@@ -121,7 +118,7 @@ All in `infra/k8s/apps/portfolio/`. Numbers are just reading order.
 | `readinessProbe` | "Ready for visitors?" No traffic arrives until it passes |
 | `requests` / `limits` | The memory it is promised / the most it may use (512 MiB). A leak is stopped here instead of starving the whole server |
 
-> **A limit of the health check:** `/api/health` only proves the web process answers.
+> **What the health check proves:** `/api/health` only proves the web process answers.
 > It does not check the database. That is fine for "restart if dead"; it would be wrong
 > for "stop sending traffic if the database is down", which is why it is not used that
 > way.
@@ -137,7 +134,9 @@ flowchart LR
   CM["ConfigMap<br/>non-secret settings"] -->|"envFrom"| POD
 ```
 
-The repository is public, so no secret value may ever be in git. The Secret is created
+The repository is public, so no secret value may ever be in git. Two smaller Secrets are made
+the same way: `portfolio-media` (image storage, doc 10) and `portfolio-webhooks` (the key that
+checks Resend's delivery reports). The Secret is created
 by hand, once, with `infra/scripts/create-portfolio-secrets.sh`.
 
 | Key in the Secret | What it is | Where it comes from |
@@ -163,9 +162,8 @@ by hand, once, with `infra/scripts/create-portfolio-secrets.sh`.
 | `mktemp`, `chmod 600`, `trap 'rm -f' EXIT` | A private temporary file that is always deleted, even on error |
 | `--dry-run=client -o yaml \| kubectl apply -f -` | Create **or** update: safe to run again |
 
-**Honest limits.** A Kubernetes Secret is only as private as access to the cluster. We
-turned on encryption of Secrets at rest (doc 04). A later improvement is Sealed
-Secrets or SOPS, so secrets can live encrypted in git (see the TODO list).
+A Kubernetes Secret is only as private as access to the cluster. Encryption of Secrets at
+rest is switched on (doc 03).
 
 ## 6. Run it (you do these)
 
@@ -186,7 +184,7 @@ Secrets or SOPS, so secrets can live encrypted in git (see the TODO list).
    kubectl -n portfolio get certificate  # READY True once HTTPS is issued (about a minute)
    ```
 
-4. Open `https://test.oluwabamiseomolaso.com.ng`.
+4. Open `https://oluwabamiseomolaso.com.ng`.
 
 > The old `hello` test page used the same hostname, so it is removed in the same change.
 > Two Ingresses cannot share one hostname.
@@ -265,9 +263,8 @@ Seen working on 2 October 2026:
    waiting on it. ArgoCD puts a finalizer on hook Jobs and kept waiting for a Job that
    could not finish deleting. Clearing the finalizer and the stale operation fixed it
    (commands in section 8).
-3. **`kubectl` timed out** before any of this: our home IP had changed again. This is the
-   known limit of the allow-list; see `runbooks/01-my-ip-changed.md` and the WireGuard
-   plan in the TODO list.
+3. **`kubectl` timed out** before any of this: our home IP had changed again. That is how
+   an allow-list behaves; see `runbooks/01-my-ip-changed.md` and the private tunnel (doc 11).
 
 ### The visitor IP fix (3 October 2026)
 
