@@ -1,4 +1,10 @@
-# 10 · Images in posts: uploads, storage and removal
+# 11 · Images in posts: uploads, storage and removal
+
+**Code to review** (click to open the real files):
+
+- Storage and upload: [storage.ts](../../src/lib/storage.ts) · [image-upload.ts](../../src/lib/image-upload.ts) · [upload-client.ts](../../src/lib/upload-client.ts)
+- Admin Media screen: [media/page.tsx](../../src/app/admin/media/page.tsx) · [media/route.ts](../../src/app/api/admin/media/route.ts)
+- Secret and database: [create-media-secret.sh](../../infra/scripts/create-media-secret.sh) · [schema.prisma](../../prisma/schema.prisma) · [20261005000000_media_assets/migration.sql](../../prisma/migrations/20261005000000_media_assets/migration.sql)
 
 You can write a post or project, drop a picture into the text, and it appears. The
 picture is stored in **Cloudflare R2** (an S3-compatible bucket, like the ones already used

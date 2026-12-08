@@ -9,7 +9,7 @@ variable "admin_cidrs" {
 }
 
 variable "wireguard_port" {
-  description = "UDP port for the WireGuard tunnel (docs/infra/11-wireguard.md). Must match wireguard_port in the Ansible variables. null turns the rule off."
+  description = "UDP port for the WireGuard tunnel (docs/infra/12-wireguard.md). Must match wireguard_port in the Ansible variables. null turns the rule off."
   type        = number
   default     = 51820
 }

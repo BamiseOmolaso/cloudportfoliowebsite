@@ -1,5 +1,11 @@
 # Runbook: release a new version, and roll it back
 
+**Code to review** (click to open the real files):
+
+- Scripts and workflows: [release.sh](../../../scripts/release.sh) · [build-image.yml](../../../.github/workflows/build-image.yml) · [promote.yml](../../../.github/workflows/promote.yml)
+- Manifests the release edits: [30-deployment.yaml](../../../infra/k8s/apps/portfolio/30-deployment.yaml) · [20-migrate-job.yaml](../../../infra/k8s/apps/portfolio/20-migrate-job.yaml)
+- ArgoCD: [portfolio.yaml](../../../infra/k8s/argocd/applications/portfolio.yaml)
+
 **Use this when** a change is merged to `staging` and you want it live, or when a release
 went wrong and you want the previous version back.
 
@@ -76,7 +82,7 @@ Because everything flows forward, `staging` and `main` never disagree about the 
    Approving: GitHub does not let anyone approve their own pull request. The app opens this one,
    so the owner can approve it. A pull request into `main` that the owner opened by hand needs
    the owner's bypass to merge.
-4. Watch it roll out (needs the WireGuard tunnel, doc 11, and the Hetzner kubectl context):
+4. Watch it roll out (needs the WireGuard tunnel, doc 12, and the Hetzner kubectl context):
 
    ```bash
    kubectl -n portfolio get pods -w
@@ -84,7 +90,7 @@ Because everything flows forward, `staging` and `main` never disagree about the 
    curl -s https://oluwabamiseomolaso.com.ng/api/health
    ```
 
-   You can also watch it in the ArgoCD dashboard (doc 05): the `portfolio` app turns
+   You can also watch it in the ArgoCD dashboard (doc 06): the `portfolio` app turns
    **OutOfSync** (git names the new image; the cluster still runs the old one), then
    **Syncing** (the migration Job, then the rolling update), then **Synced** and **Healthy**.
    ArgoCD checks git about every 3 minutes; **Refresh** on the app does it at once.
@@ -103,7 +109,7 @@ ArgoCD returns the cluster to the previous digest within a few minutes. (ArgoCD'
 migration, the old app now runs against the newer schema. That works when the migration only
 *added* things (a new column or table). It can break when the migration removed or renamed
 something. So: **write migrations in two steps** (add first; remove in a later release once
-nothing uses it). If a release did remove something, restore from the backup (doc 06)
+nothing uses it). If a release did remove something, restore from the backup (doc 07)
 instead of relying on a revert.
 
 **Not rehearsed yet.** Do one rehearsal when nothing important is happening: release, then

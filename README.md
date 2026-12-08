@@ -21,14 +21,14 @@ this repository. Every layer is documented, including what broke.
 
 | Layer | What | Where it is described |
 |---|---|---|
-| **Edge** | Cloudflare: DNS, proxy, HTTPS, Web Analytics, and Access (a second login in front of `/admin`) | [04](docs/infra/04-domain-and-https.md), [08](docs/infra/08-domain-cutover.md) |
-| **Firewall** | Hetzner cloud firewall: web ports accept **Cloudflare's addresses only**; one UDP port for the private tunnel | [01](docs/infra/01-terraform-hetzner.md), [11](docs/infra/11-wireguard.md) |
-| **Server** | One Hetzner server, hardened with Ansible (key-only SSH, automatic security updates, fail2ban) | [02](docs/infra/02-ansible-harden-server.md) |
-| **Kubernetes** | k3s with Traefik (front door) and cert-manager (HTTPS certificates that renew themselves) | [03](docs/infra/03-k3s-kubernetes.md) |
-| **Delivery** | GitOps: ArgoCD applies what is in git; nothing is changed by hand on the cluster | [05](docs/infra/05-argocd-gitops.md) |
-| **Data** | Self-hosted PostgreSQL on its own disk, a daily backup to object storage kept 30 days, and a restore that has been tested | [06](docs/infra/06-postgres.md) |
-| **App** | Next.js 14 (site, admin panel and API) in a container | [07](docs/infra/07-the-application.md) |
-| **Access** | A WireGuard tunnel for `ssh` and `kubectl`, so no home or VPN address has to be allow-listed | [11](docs/infra/11-wireguard.md) |
+| **Edge** | Cloudflare: DNS, proxy, HTTPS, Web Analytics, and Access (a second login in front of `/admin`) | [05](docs/infra/05-domain-and-https.md), [09](docs/infra/09-domain-cutover.md) |
+| **Firewall** | Hetzner cloud firewall: web ports accept **Cloudflare's addresses only**; one UDP port for the private tunnel | [01](docs/infra/01-terraform-hetzner.md), [12](docs/infra/12-wireguard.md) |
+| **Server** | One Hetzner server, hardened with Ansible (key-only SSH, automatic security updates, fail2ban) | [03](docs/infra/03-ansible-harden-server.md) |
+| **Kubernetes** | k3s with Traefik (front door) and cert-manager (HTTPS certificates that renew themselves) | [04](docs/infra/04-k3s-kubernetes.md) |
+| **Delivery** | GitOps: ArgoCD applies what is in git; nothing is changed by hand on the cluster | [06](docs/infra/06-argocd-gitops.md) |
+| **Data** | Self-hosted PostgreSQL on its own disk, a daily backup to object storage kept 30 days, and a restore that has been tested | [07](docs/infra/07-postgres.md) |
+| **App** | Next.js 14 (site, admin panel and API) in a container | [08](docs/infra/08-the-application.md) |
+| **Access** | A WireGuard tunnel for `ssh` and `kubectl`, so no home or VPN address has to be allow-listed | [12](docs/infra/12-wireguard.md) |
 
 ### How a change reaches the live site
 
@@ -97,7 +97,7 @@ cookies and no stored IP addresses.
 |---|---|
 | App | Next.js 14 (App Router), TypeScript, Tailwind CSS, Prisma, PostgreSQL, Tiptap, Zod, DOMPurify |
 | Email and forms | Resend (with webhooks), Google reCAPTCHA v2, Redis Cloud for rate limits |
-| Platform | Hetzner Cloud, Terraform, Ansible, k3s, Traefik, cert-manager, ArgoCD, WireGuard |
+| Platform | Hetzner Cloud, Terraform, Docker, Ansible, k3s, Traefik, cert-manager, ArgoCD, WireGuard |
 | Edge and storage | Cloudflare (DNS, proxy, Access, Web Analytics, R2 object storage) |
 | Delivery | GitHub Actions (path-aware CI), GitHub Container Registry, GitOps through ArgoCD |
 | Quality | Jest (over 400 tests), ESLint, TypeScript, gitleaks, and a design-rule test suite for the content |
@@ -108,12 +108,12 @@ cookies and no stored IP addresses.
 |---|---|
 | [DESIGN-GUIDE](docs/DESIGN-GUIDE.md) | Design rules, where content lives, how to add things, the checks to run |
 | [00](docs/infra/00-architecture-overview.md) | The whole system in pictures |
-| [01](docs/infra/01-terraform-hetzner.md) to [06](docs/infra/06-postgres.md) | Terraform, Ansible, k3s, domain and HTTPS, ArgoCD, PostgreSQL with backups and a tested restore |
-| [07](docs/infra/07-the-application.md) | Building and deploying the app: images, migrations, secrets, the real visitor address |
-| [08](docs/infra/08-domain-cutover.md) | Moving the real domain with no downtime |
-| [09](docs/infra/09-site-structure-and-content.md) | Site structure, the admin panel, the newsletter system, analytics, abuse protection |
-| [10](docs/infra/10-images-and-media.md) | Image uploads to Cloudflare R2 |
-| [11](docs/infra/11-wireguard.md) | The private tunnel |
+| [01](docs/infra/01-terraform-hetzner.md) to [07](docs/infra/07-postgres.md) | Terraform, Ansible, k3s, domain and HTTPS, ArgoCD, PostgreSQL with backups and a tested restore |
+| [08](docs/infra/08-the-application.md) | Building and deploying the app: images, migrations, secrets, the real visitor address |
+| [09](docs/infra/09-domain-cutover.md) | Moving the real domain with no downtime |
+| [10](docs/infra/10-site-structure-and-content.md) | Site structure, the admin panel, the newsletter system, analytics, abuse protection |
+| [11](docs/infra/11-images-and-media.md) | Image uploads to Cloudflare R2 |
+| [12](docs/infra/12-wireguard.md) | The private tunnel |
 | [Runbooks](docs/infra/runbooks/) | [Troubleshooting guide](docs/troubleshooting/README.md), [My IP changed](docs/infra/runbooks/01-my-ip-changed.md), [release and rollback](docs/infra/runbooks/03-release-and-rollback.md) and the [troubleshooting log](docs/infra/runbooks/02-troubleshooting-log.md) |
 | [TODO](docs/infra/TODO.md) | What is done and what is next |
 

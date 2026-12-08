@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Creates the Kubernetes Secret `portfolio-webhooks`: the signing secret Resend uses on
 # its delivery reports (delivered / opened / bounced) so the site can trust them.
-# See docs/infra/09-site-structure-and-content.md, "Tracking what happened to each email".
+# See docs/infra/10-site-structure-and-content.md, "Tracking what happened to each email".
 #
 # Optional, like the media secret: the site runs without it (and just cannot record
 # delivery results; the webhook answers 503 until it exists).

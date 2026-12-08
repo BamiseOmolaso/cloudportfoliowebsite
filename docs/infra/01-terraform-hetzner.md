@@ -1,5 +1,12 @@
 # 01 · Terraform on Hetzner Cloud
 
+**Code to review** (click to open the real files):
+
+- Root module: [envs/prod/main.tf](../../infra/terraform/envs/prod/main.tf) · [variables.tf](../../infra/terraform/envs/prod/variables.tf) · [outputs.tf](../../infra/terraform/envs/prod/outputs.tf) · [backend.tf](../../infra/terraform/envs/prod/backend.tf) · [terraform.tfvars.example](../../infra/terraform/envs/prod/terraform.tfvars.example) · [backend.hcl.example](../../infra/terraform/envs/prod/backend.hcl.example)
+- Modules: [network/main.tf](../../infra/terraform/modules/network/main.tf) · [firewall/main.tf](../../infra/terraform/modules/firewall/main.tf) · [server/main.tf](../../infra/terraform/modules/server/main.tf) · [dns/main.tf](../../infra/terraform/modules/dns/main.tf)
+- Pipeline: [infra.yml](../../.github/workflows/infra.yml)
+- Helper: [load-secrets.sh](../../infra/scripts/load-secrets.sh)
+
 This is the first doc in the infrastructure series. By the end you will have
 one server on Hetzner, a firewall in front of it, a data disk for Postgres,
 and a pipeline that changes all of it from a pull request.
@@ -358,12 +365,12 @@ Repository → Settings:
 | Secrets | `R2_ACCESS_KEY_ID` | from 6.1 |
 | Secrets | `R2_SECRET_ACCESS_KEY` | from 6.1 |
 | Secrets | `R2_ENDPOINT` | `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` |
-| Secrets | `CLOUDFLARE_API_TOKEN` | the `terraform-dns` token from doc 04 (DNS edit, one zone only) |
+| Secrets | `CLOUDFLARE_API_TOKEN` | the `terraform-dns` token from doc 05 (DNS edit, one zone only) |
 | Secrets | `TF_VAR_SSH_PUBLIC_KEY` | contents of the `.pub` file |
 | Secrets | `TF_VAR_ADMIN_CIDRS` | `["x.x.x.x/32"]` (with the brackets and quotes) |
 | Variables | `SERVER_TYPE` | the type you picked |
 | Variables | `HCLOUD_LOCATION` | e.g. `fsn1` |
-| Variables | `CLOUDFLARE_ZONE_ID` | the domain's zone ID (not secret); see doc 04 |
+| Variables | `CLOUDFLARE_ZONE_ID` | the domain's zone ID (not secret); see doc 05 |
 | Environments | `hetzner-production` | add yourself under **Required reviewers** |
 
 ### The first CI run: what we saw

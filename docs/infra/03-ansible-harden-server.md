@@ -1,9 +1,15 @@
-# 02 · Ansible: set up and lock down the server
+# 03 · Ansible: set up and lock down the server
+
+**Code to review** (click to open the real files):
+
+- Setup: [ansible.cfg](../../infra/ansible/ansible.cfg) · [all.yml](../../infra/ansible/inventory/group_vars/all.yml) · [hosts.example.yml](../../infra/ansible/inventory/hosts.example.yml) · [requirements.yml](../../infra/ansible/requirements.yml)
+- Playbooks: [01-bootstrap.yml](../../infra/ansible/playbooks/01-bootstrap.yml) · [02-lock-ssh.yml](../../infra/ansible/playbooks/02-lock-ssh.yml)
+- Roles: [base role tasks](../../infra/ansible/roles/base/tasks/main.yml) · [jail.local.j2](../../infra/ansible/roles/base/templates/jail.local.j2) · [ssh_hardening role tasks](../../infra/ansible/roles/ssh_hardening/tasks/main.yml) · [data_volume role tasks](../../infra/ansible/roles/data_volume/tasks/main.yml)
 
 In doc 01 Terraform created an empty server. Now we make it safe and ready.
 By the end you will have a named admin user instead of root, password logins
 turned off, automatic security updates, brute-force protection, and the data
-disk mounted. Doc 03 installs Kubernetes on top.
+disk mounted. Doc 04 installs Kubernetes on top.
 
 **What you will learn:** what Ansible is, how it differs from Terraform, what
 "idempotent" means, how to dry-run a change before making it, and how to lock

@@ -1,4 +1,10 @@
-# 08 · Cut-over: moving the real domain to the new site
+# 09 · Cut-over: moving the real domain to the new site
+
+**Code to review** (click to open the real files):
+
+- DNS: [dns/main.tf](../../infra/terraform/modules/dns/main.tf) · [envs/prod/main.tf](../../infra/terraform/envs/prod/main.tf)
+- Ingress and redirect: [50-ingress.yaml](../../infra/k8s/apps/portfolio/50-ingress.yaml) · [55-www-redirect.yaml](../../infra/k8s/apps/portfolio/55-www-redirect.yaml)
+- Firewall: [firewall/main.tf](../../infra/terraform/modules/firewall/main.tf)
 
 Until now the new site lived on a test address (`test.oluwabamiseomolaso.com.ng`)
 while `oluwabamiseomolaso.com.ng` still showed an old, almost empty WordPress site. This

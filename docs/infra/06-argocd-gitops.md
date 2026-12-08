@@ -1,4 +1,10 @@
-# 05 · ArgoCD and GitOps
+# 06 · ArgoCD and GitOps
+
+**Code to review** (click to open the real files):
+
+- Bootstrap: [root-app.yaml](../../infra/k8s/argocd/root-app.yaml) · [00-project.yaml](../../infra/k8s/argocd/applications/00-project.yaml)
+- Applications: [portfolio.yaml](../../infra/k8s/argocd/applications/portfolio.yaml) · [postgres.yaml](../../infra/k8s/argocd/applications/postgres.yaml) · [monitoring.yaml](../../infra/k8s/argocd/applications/monitoring.yaml)
+- Release flow: [release.sh](../../scripts/release.sh) · [promote.yml](../../.github/workflows/promote.yml)
 
 So far we put things into the cluster by hand with `kubectl apply`. That works, but it
 has a weakness: nothing stops the cluster drifting away from what is in git, and
@@ -86,7 +92,7 @@ infra/k8s/
 │     └─ hello.yaml              the test page application
 ├─ apps/
 │  └─ hello/hello.yaml           the actual Kubernetes YAML ArgoCD deploys
-├─ hello/                        the manual version from docs 03 and 04 (kept for the lessons)
+├─ hello/                        the manual version from docs 04 and 05 (kept for the lessons)
 └─ cert-manager/                 still applied by hand for now (see section 9)
 ```
 
@@ -232,7 +238,7 @@ kubectl -n argocd delete secret argocd-initial-admin-secret
 
 You control the cluster, so the password can always be reset. ArgoCD keeps the admin password
 as a **bcrypt hash** (a one-way scrambled form) in the secret `argocd-secret`. Write a new
-hash there, with the Hetzner kubectl context (doc 11):
+hash there, with the Hetzner kubectl context (doc 12):
 
 ```bash
 read -s -p "New Argo CD password: " NEWPW; echo
@@ -334,7 +340,7 @@ way if you want the page back.
 
 ## 9. What is **not** under ArgoCD yet
 
-- **cert-manager and the ClusterIssuers** were applied by hand (doc 04). They keep
+- **cert-manager and the ClusterIssuers** were applied by hand (doc 05). They keep
   working. Adopting them is its own careful step: they are cluster-wide, and the
   issuer file holds your email address and is applied with a substitution, so moving it
   into a public git repo needs a decision about that email. We will do it deliberately

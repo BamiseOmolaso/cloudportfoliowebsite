@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Creates the Kubernetes Secret `portfolio-media`: the settings the website needs to
-# store uploaded images in Cloudflare R2 (see docs/infra/10-images-and-media.md).
+# store uploaded images in Cloudflare R2 (see docs/infra/11-images-and-media.md).
 #
 # Separate from `portfolio-secrets` on purpose: the site starts without it (uploads are
 # simply switched off), and you can add or rotate it without touching the other secrets.

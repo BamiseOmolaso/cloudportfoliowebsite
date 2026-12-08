@@ -1,4 +1,10 @@
-# 12. Monitoring: Prometheus and Grafana
+# 13 · Monitoring: Prometheus and Grafana
+
+**Code to review** (click to open the real files):
+
+- Manifests: [00-namespace.yaml](../../infra/k8s/apps/monitoring/00-namespace.yaml) · [10-prometheus-config.yaml](../../infra/k8s/apps/monitoring/10-prometheus-config.yaml) · [20-prometheus.yaml](../../infra/k8s/apps/monitoring/20-prometheus.yaml) · [30-node-exporter.yaml](../../infra/k8s/apps/monitoring/30-node-exporter.yaml) · [40-grafana-config.yaml](../../infra/k8s/apps/monitoring/40-grafana-config.yaml) · [45-grafana-dashboard.yaml](../../infra/k8s/apps/monitoring/45-grafana-dashboard.yaml) · [50-grafana.yaml](../../infra/k8s/apps/monitoring/50-grafana.yaml) · [60-networkpolicy.yaml](../../infra/k8s/apps/monitoring/60-networkpolicy.yaml)
+- ArgoCD application: [monitoring.yaml](../../infra/k8s/argocd/applications/monitoring.yaml)
+- Secret: [create-grafana-secret.sh](../../infra/scripts/create-grafana-secret.sh)
 
 **Prometheus** collects measurements every 30 seconds. **Grafana** draws them as dashboards.
 **node-exporter** reports the server's CPU, memory and load. All three live in the

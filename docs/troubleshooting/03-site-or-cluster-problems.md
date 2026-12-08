@@ -1,7 +1,7 @@
 # The live site, a release or the cluster misbehaves
 
 `kubectl` commands need the WireGuard tunnel and the Hetzner context
-(see [docs/infra/11-wireguard.md](../infra/11-wireguard.md)). Your laptop may also have an
+(see [docs/infra/12-wireguard.md](../infra/12-wireguard.md)). Your laptop may also have an
 unrelated local context (`kind-...`); `kubectl config current-context` shows which one you are
 talking to.
 

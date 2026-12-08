@@ -1,5 +1,13 @@
 # 00 · Architecture overview: how everything fits together
 
+**Code to review** (click to open the real files):
+
+- Terraform: [envs/prod/main.tf](../../infra/terraform/envs/prod/main.tf)
+- Ansible: [01-bootstrap.yml](../../infra/ansible/playbooks/01-bootstrap.yml) · [03-k3s.yml](../../infra/ansible/playbooks/03-k3s.yml)
+- Delivery: [root-app.yaml](../../infra/k8s/argocd/root-app.yaml) · [portfolio.yaml](../../infra/k8s/argocd/applications/portfolio.yaml) · [build-image.yml](../../.github/workflows/build-image.yml) · [release.sh](../../scripts/release.sh)
+- Apps: [30-deployment.yaml](../../infra/k8s/apps/portfolio/30-deployment.yaml) · [40-statefulset.yaml](../../infra/k8s/apps/postgres/40-statefulset.yaml) · [Dockerfile](../../Dockerfile)
+- Diagram source: [architecture.mmd](../diagrams/architecture.mmd)
+
 Read this first. It explains the whole system in pictures, then each numbered doc
 (01, 02, 03, ...) zooms into one part.
 
@@ -112,7 +120,7 @@ sequenceDiagram
 
 Steps 2 to 9 happen in a fraction of a second. We have proven the whole path with a
 test page on `test.oluwabamiseomolaso.com.ng`: Cloudflare in front, a real Let's
-Encrypt certificate on the server, and a pod answering (doc 04). The real app
+Encrypt certificate on the server, and a pod answering (doc 05). The real app
 replaces the test page later.
 
 ## 3. How the system gets built: who creates what
@@ -125,11 +133,11 @@ flowchart TB
     T1["Server, disk, firewall, private network"]
     T2["DNS records in Cloudflare"]
   end
-  subgraph L2["Layer 2: Ansible, doc 02. Sets up the INSIDE of the server"]
+  subgraph L2["Layer 2: Ansible, doc 03. Sets up the INSIDE of the server"]
     A1["Admin user, SSH lock-down"]
     A2["Updates, fail2ban, disk mount"]
   end
-  subgraph L3["Layer 3: Kubernetes, doc 03. Runs the apps"]
+  subgraph L3["Layer 3: Kubernetes, doc 04. Runs the apps"]
     K1["k3s, Traefik"]
     K2["cert-manager, then the app and database"]
   end
@@ -189,7 +197,7 @@ addresses that keep failing. Layers matter: if one fails, another still protects
 
 > **Why web ports are Cloudflare-only:** visitors must come through Cloudflare, so
 > nobody can talk to the server directly and the visitor-address header
-> (`CF-Connecting-IP`) can only come from Cloudflare (doc 07, section 7). Terraform
+> (`CF-Connecting-IP`) can only come from Cloudflare (doc 08, section 7). Terraform
 > reads Cloudflare's published ranges, so they stay current when you run it. **Every
 > DNS record for this server must stay proxied (orange cloud)**: a grey-cloud
 > record would be unreachable.
@@ -229,12 +237,15 @@ Check current Hetzner prices in the console; we do not quote numbers from memory
 
 1. **00** this page
 2. **01** Terraform on Hetzner: the server, firewall, disk, state
-3. **02** Ansible: lock down and prepare the server
-4. **03** k3s: Kubernetes, and a test page
-5. **04** Domain and HTTPS: DNS, certificates, Cloudflare
-6. **05** ArgoCD and GitOps: git becomes the only way a change reaches the cluster
-7. **06** PostgreSQL on the data disk, with nightly backups to R2 and a tested restore
-8. **07** the application: images, migrations, secrets, deploy (verified on the test hostname)
-9. **08** the cut-over: moving the real domain to the new site (planned)
-10. **09** how the site is organised and where each piece of content lives (built, not yet released)
-11. Next: monitoring
+3. **02** Docker: the container images, how they are built, scanned and signed
+4. **03** Ansible: lock down and prepare the server
+5. **04** k3s: Kubernetes, and a test page
+6. **05** Domain and HTTPS: DNS, certificates, Cloudflare
+7. **06** ArgoCD and GitOps: git becomes the only way a change reaches the cluster
+8. **07** PostgreSQL on the data disk, with nightly backups to R2 and a tested restore
+9. **08** the application: images, migrations, secrets, deploy (verified on the test hostname)
+10. **09** the cut-over: moving the real domain to the new site (planned)
+11. **10** how the site is organised and where each piece of content lives (built, not yet released)
+12. **11** images in posts: uploads, storage and removal (Cloudflare R2)
+13. **12** WireGuard: a private tunnel for `ssh` and `kubectl`
+14. **13** monitoring: Prometheus and Grafana

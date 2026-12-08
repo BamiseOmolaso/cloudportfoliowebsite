@@ -1,4 +1,11 @@
-# 06 · PostgreSQL on the data disk, with tested backups
+# 07 · PostgreSQL on the data disk, with tested backups
+
+**Code to review** (click to open the real files):
+
+- Storage and service: [10-storage.yaml](../../infra/k8s/apps/postgres/10-storage.yaml) · [30-service.yaml](../../infra/k8s/apps/postgres/30-service.yaml) · [00-namespace.yaml](../../infra/k8s/apps/postgres/00-namespace.yaml)
+- Database: [40-statefulset.yaml](../../infra/k8s/apps/postgres/40-statefulset.yaml) · [20-init-configmap.yaml](../../infra/k8s/apps/postgres/20-init-configmap.yaml) · [50-networkpolicy.yaml](../../infra/k8s/apps/postgres/50-networkpolicy.yaml)
+- Backups and restore: [60-backup-cronjob.yaml](../../infra/k8s/apps/postgres/60-backup-cronjob.yaml) · [restore-test.yaml](../../infra/k8s/ops/restore-test.yaml)
+- Data volume on the server: [data_volume role tasks](../../infra/ansible/roles/data_volume/tasks/main.yml)
 
 The site needs a database. On AWS it was a managed service (RDS) that cost money every
 month. Here we run Postgres ourselves, inside the cluster, on the data disk we already
@@ -9,7 +16,7 @@ this doc is about backups, and about proving they work.
 keeps data safe when a pod dies, how a database is locked down, how backups work, and
 how to test a restore.
 
-Read `00-architecture-overview.md` and `05-argocd-gitops.md` first. This is the first
+Read `00-architecture-overview.md` and `06-argocd-gitops.md` first. This is the first
 real workload deployed **through ArgoCD**: you merge to git and it appears.
 
 ---
@@ -56,7 +63,7 @@ Data must outlive the pod. Here is the chain from the real disk to the container
 
 ```mermaid
 flowchart TB
-  A["Hetzner volume (10 GB)<br/>created by Terraform, doc 01"] --> B["Mounted at /srv/data<br/>by Ansible, doc 02"]
+  A["Hetzner volume (10 GB)<br/>created by Terraform, doc 01"] --> B["Mounted at /srv/data<br/>by Ansible, doc 03"]
   B --> C["Folder /srv/data/postgres<br/>owned by user 999, mode 0700<br/>(Ansible)"]
   C --> D["PersistentVolume postgres-data<br/>type: local, reclaim: Retain"]
   D --> E["PersistentVolumeClaim postgres-data<br/>the pod's request for storage"]

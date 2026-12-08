@@ -34,17 +34,17 @@ Use this to study the project without opening files you do not need.
 | 1 | `README.md` | The whole picture and how a change goes live |
 | 2 | `docs/infra/00-architecture-overview.md` | The layers and why each exists |
 | 3 | `docs/infra/01-terraform-hetzner.md`, then `infra/terraform/envs/prod/main.tf` | What is created, and as which modules |
-| 4 | `docs/infra/02-ansible-harden-server.md`, then `infra/ansible/playbooks` | How the server is locked down |
-| 5 | `docs/infra/03-k3s-kubernetes.md`, then `infra/k8s/apps/portfolio` | Deployment, service, ingress, network policy |
-| 6 | `docs/infra/05-argocd-gitops.md`, then `infra/k8s/argocd` | Why nothing is changed by hand |
-| 7 | `docs/infra/06-postgres.md`, then `infra/k8s/apps/postgres` | Storage, backups, restore |
+| 4 | `docs/infra/02-docker.md` (the images), then `docs/infra/03-ansible-harden-server.md`, then `infra/ansible/playbooks` | How the server is locked down |
+| 5 | `docs/infra/04-k3s-kubernetes.md`, then `infra/k8s/apps/portfolio` | Deployment, service, ingress, network policy |
+| 6 | `docs/infra/06-argocd-gitops.md`, then `infra/k8s/argocd` | Why nothing is changed by hand |
+| 7 | `docs/infra/07-postgres.md`, then `infra/k8s/apps/postgres` | Storage, backups, restore |
 | 8 | `.github/workflows/README.md`, `docs/infra/runbooks/03-release-and-rollback.md` | Checks, images, release, rollback |
-| 9 | `docs/infra/11-wireguard.md` | Private access to the server |
-| 10 | `docs/infra/12-monitoring.md`, then `infra/k8s/apps/monitoring` | What is watched and what is not |
+| 9 | `docs/infra/12-wireguard.md` | Private access to the server |
+| 10 | `docs/infra/13-monitoring.md`, then `infra/k8s/apps/monitoring` | What is watched and what is not |
 | 11 | `docs/troubleshooting/README.md` and `docs/infra/runbooks/02-troubleshooting-log.md` | Real problems and how they were fixed |
 
-Later, for the application: `docs/infra/07-the-application.md`, `docs/infra/09-site-structure-and-content.md`,
-`docs/infra/10-images-and-media.md` and `docs/DESIGN-GUIDE.md`.
+Later, for the application: `docs/infra/08-the-application.md`, `docs/infra/10-site-structure-and-content.md`,
+`docs/infra/11-images-and-media.md` and `docs/DESIGN-GUIDE.md`.
 
 ## "I want to change..."
 

@@ -1,6 +1,14 @@
-# 07 · The application: from a commit to a running website
+# 08 · The application: from a commit to a running website
 
-Docs 01 to 06 built the platform: server, Kubernetes, HTTPS, GitOps, database. This
+**Code to review** (click to open the real files):
+
+- Images: [Dockerfile](../../Dockerfile) · [build-image.yml](../../.github/workflows/build-image.yml) · [02-docker.md](02-docker.md)
+- Manifests: [10-configmap.yaml](../../infra/k8s/apps/portfolio/10-configmap.yaml) · [20-migrate-job.yaml](../../infra/k8s/apps/portfolio/20-migrate-job.yaml) · [30-deployment.yaml](../../infra/k8s/apps/portfolio/30-deployment.yaml) · [40-service.yaml](../../infra/k8s/apps/portfolio/40-service.yaml) · [50-ingress.yaml](../../infra/k8s/apps/portfolio/50-ingress.yaml) · [60-networkpolicy.yaml](../../infra/k8s/apps/portfolio/60-networkpolicy.yaml)
+- Secrets: [create-portfolio-secrets.sh](../../infra/scripts/create-portfolio-secrets.sh)
+- Visitor IP: [client-ip.ts](../../src/lib/client-ip.ts) · [middleware.ts](../../src/middleware.ts)
+- Health check and database: [health/route.ts](../../src/app/api/health/route.ts) · [schema.prisma](../../prisma/schema.prisma) · [migration_lock.toml](../../prisma/migrations/migration_lock.toml)
+
+Docs 01 to 07 built the platform: server, Kubernetes, HTTPS, GitOps, database. This
 doc puts the website itself on it.
 
 **What you will learn:** how a code change becomes a container image, how that image
@@ -92,10 +100,10 @@ All in `infra/k8s/apps/portfolio/`. Numbers are just reading order.
 |---|---|---|
 | `00-namespace.yaml` | A folder for the website | Label `pod-security...: restricted` makes Kubernetes reject any pod that runs as root |
 | `10-configmap.yaml` | Non-secret settings | `HOSTNAME: 0.0.0.0` lets the Service reach the app inside the pod |
-| `20-migrate-job.yaml` | Creates/updates tables | An ArgoCD **hook**; `backoffLimit: 6` retries, because a brand-new pod can be blocked from the database for a second or two by the network policy (doc 06) |
+| `20-migrate-job.yaml` | Creates/updates tables | An ArgoCD **hook**; `backoffLimit: 6` retries, because a brand-new pod can be blocked from the database for a second or two by the network policy (doc 07) |
 | `30-deployment.yaml` | Keeps the website running | See below |
 | `40-service.yaml` | Stable internal address | Port 80 forwards to the container's 3000 |
-| `50-ingress.yaml` | Hostname to Service, plus the HTTPS certificate | The `cert-manager.io/cluster-issuer` annotation requests the certificate (doc 04) |
+| `50-ingress.yaml` | Hostname to Service, plus the HTTPS certificate | The `cert-manager.io/cluster-issuer` annotation requests the certificate (doc 05) |
 | `60-networkpolicy.yaml` | Who may connect | Deny everything, then allow only Traefik, on port 3000 |
 
 ### Reading the Deployment
@@ -156,7 +164,7 @@ by hand, once, with `infra/scripts/create-portfolio-secrets.sh`.
 | `--dry-run=client -o yaml \| kubectl apply -f -` | Create **or** update: safe to run again |
 
 **Honest limits.** A Kubernetes Secret is only as private as access to the cluster. We
-turned on encryption of Secrets at rest (doc 03). A later improvement is Sealed
+turned on encryption of Secrets at rest (doc 04). A later improvement is Sealed
 Secrets or SOPS, so secrets can live encrypted in git (see the TODO list).
 
 ## 6. Run it (you do these)
@@ -228,9 +236,9 @@ app without Cloudflare (local development).
 | `ImagePullBackOff` | The image tag does not exist, or the package is not public |
 | Website pod `CrashLoopBackOff` | `kubectl -n portfolio logs deploy/portfolio`: usually a missing or short `JWT_SECRET` (needs 32+ characters) |
 | `OOMKilled` | Hit the 512 MiB limit: check `kubectl top pods -A` |
-| Certificate stays `False` | `kubectl -n portfolio describe certificate portfolio-tls` and see doc 04 |
+| Certificate stays `False` | `kubectl -n portfolio describe certificate portfolio-tls` and see doc 05 |
 | ArgoCD shows `OutOfSync` for the Namespace | Harmless: the script created it first; sync once |
-| Migrate Job fails with `P3005 The database schema is not empty` | The database already has tables Prisma did not create (we hit this: the doc 06 `smoke_test` table). Drop the leftovers, or "baseline" a real existing database |
+| Migrate Job fails with `P3005 The database schema is not empty` | The database already has tables Prisma did not create (we hit this: the doc 07 `smoke_test` table). Drop the leftovers, or "baseline" a real existing database |
 | Sync hangs on `waiting for completion of hook batch/Job/portfolio-migrate` | A hook Job was deleted by hand mid-sync and is stuck `Terminating` on ArgoCD's finalizer. Remove it: `kubectl -n portfolio patch job portfolio-migrate --type merge -p '{"metadata":{"finalizers":null}}'`, then clear the stale operation: `kubectl -n argocd patch application portfolio --type merge -p '{"operation":null}'`. Better habit: never delete a hook Job by hand; fix the cause and let ArgoCD re-run it |
 
 ## 9. Verified results
@@ -249,7 +257,7 @@ Seen working on 2 October 2026:
 ### What went wrong the first time (and why it is worth reading)
 
 1. **The migration failed with `P3005`.** The database was not empty: it still held the
-   `smoke_test` table from the backup test in doc 06. Prisma refuses to run migrations
+   `smoke_test` table from the backup test in doc 07. Prisma refuses to run migrations
    against a database it did not set up, because it cannot know what is in there. We
    dropped the test table (it held one test row) and the migration then succeeded.
    Lesson: a database meant for the app should hold nothing else.

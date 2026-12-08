@@ -11,7 +11,7 @@ honest: it is the shared memory of the project.
 
 **Added 5 December 2026 (branch `feat/admin-cv-page`, not released):** `/cv` page, Admin > CVs
 and an editable footer location. After release: upload the current DevOps CV at Admin > CVs
-(doc 10). The release runs the `cvs` migration, which adds the two CVs already in storage.
+(doc 11). The release runs the `cvs` migration, which adds the two CVs already in storage.
 
 Written so that a person or another AI agent can continue without the earlier conversation.
 Read [CLAUDE.md](../../CLAUDE.md) and [DESIGN-GUIDE.md](../DESIGN-GUIDE.md) first. If something
@@ -33,7 +33,7 @@ is broken or a check is red, follow [docs/troubleshooting/](../troubleshooting/R
   release). Check what runs with `kubectl -n portfolio get pods -o jsonpath='{..image}'`.
 - **On `staging` but NOT released yet:** nothing, apart from the docs in this change.
 - **Content to know about:** the two CV PDFs live in the R2 media bucket, not in the repository
-  (doc 10, `cvBase`). The data projects are static content (`dataProjects` in `portfolio.ts`),
+  (doc 11, `cvBase`). The data projects are static content (`dataProjects` in `portfolio.ts`),
   six of about ten CV projects; they are not on `/projects` yet, which reads the database. If
   the hero text was ever edited in the admin, that saved text overrides the new hero until it
   is reset (Admin, Pages).
@@ -60,7 +60,7 @@ is broken or a check is red, follow [docs/troubleshooting/](../troubleshooting/R
   `staging` and ignores major bumps for npm and Docker.
 - **Local server:** `.env.local` (gitignored) in a worktree holds a throwaway admin login for
   the local database container `pf-localdb` (port 5433). It is not used on the live site.
-- **Access to the cluster:** WireGuard tunnel (doc 11). Use the Hetzner kubectl context; the
+- **Access to the cluster:** WireGuard tunnel (doc 12). Use the Hetzner kubectl context; the
   local `kind-...` context is a different, unrelated cluster.
 
 ### Open pull requests (Dependabot, 6 October)
@@ -155,27 +155,27 @@ jest bump needed an explicit mock type).
 
 ## Infrastructure: next up
 
-- [x] **Postgres verified** (doc 06): backup to R2, restore test, crash survival and the
+- [x] **Postgres verified** (doc 07): backup to R2, restore test, crash survival and the
   network policy all confirmed. Still to rehearse: a restore into the live database, and
   a restore after a full server rebuild.
-- [x] **Application deployment** (doc 07): verified on the test hostname.
-- [x] **Real visitor IP** (doc 07, section 7): verified. Web ports are Cloudflare-only and
+- [x] **Application deployment** (doc 08): verified on the test hostname.
+- [x] **Real visitor IP** (doc 08, section 7): verified. Web ports are Cloudflare-only and
   the app records the real address.
-- [x] **Test end to end on the test site** (doc 07): contact and newsletter emails arrive,
+- [x] **Test end to end on the test site** (doc 08): contact and newsletter emails arrive,
   rate limiting blocks (after a bug fix), repeat signups no longer re-send. Still worth a
   look by hand: a repeat signup with the same email sends nothing.
-- [~] **Monitoring** ([doc 12](12-monitoring.md); files written and tested on a throwaway cluster, not released): Prometheus and Grafana. Watch node memory (about 57% used
+- [~] **Monitoring** ([doc 13](13-monitoring.md); files written and tested on a throwaway cluster, not released): Prometheus and Grafana. Watch node memory (about 57% used
   before monitoring); a larger server type may be needed.
-- [ ] **Cut over the real domain** (doc 08): in progress. Done: reCAPTCHA domains. Next: give
+- [ ] **Cut over the real domain** (doc 09): in progress. Done: reCAPTCHA domains. Next: give
   mail its own name (`mailhost`), then ingress and certificate, image with the real URL,
   Terraform import and switch, Cloudflare Access for `/admin`.
 - [ ] **Incoming mail decision**: keep the old cPanel hosting only for mail, or switch to
-  Cloudflare Email Routing and cancel the hosting (doc 08, section 10).
+  Cloudflare Email Routing and cancel the hosting (doc 09, section 10).
 
 ## Access and security
 
 - [~] **WireGuard private tunnel** (replaces IP allow-listing; see
-  `docs/infra/11-wireguard.md`). **Rolled out and working; remaining: narrow `admin_cidrs` to one break-glass address after a few weeks of use.** Plan (done unless noted):
+  `docs/infra/12-wireguard.md`). **Rolled out and working; remaining: narrow `admin_cidrs` to one break-glass address after a few weeks of use.** Plan (done unless noted):
   1. Ansible role installs WireGuard on the server and creates its keys.
   2. Open **UDP 51820** to the world in the Hetzner firewall (WireGuard ignores anything
      that is not from a known key, so it is safe to expose).
@@ -192,7 +192,7 @@ jest bump needed an explicit mock type).
   request instead of ArgoCD.
 - [x] **Move ArgoCD to follow `main`** (done 3 October 2026): the AWS auto-deploy and Terraform
   workflows were switched to manual-only first, then `develop` was promoted to `main` with
-  `targetRevision: main` in one pull request (docs 05, section 4).
+  `targetRevision: main` in one pull request (docs 06, section 4).
 - [ ] **Tighten the Postgres container** (read-only root filesystem with small writable
   folders), and consider point-in-time recovery if the data ever matters more.
 - [ ] **Restrict the web ports to Cloudflare's address ranges** in the Hetzner firewall
@@ -223,8 +223,8 @@ jest bump needed an explicit mock type).
 ## Done so far
 
 - [x] Terraform: server, firewall, network, data volume, DNS record, remote state in R2 (doc 01)
-- [x] Ansible: admin user, SSH hardening, updates, fail2ban, disk mount, k3s (docs 02, 03)
-- [x] Domain and HTTPS with Cloudflare and Let's Encrypt, tested on a test hostname (doc 04)
-- [x] ArgoCD and GitOps, with a tested change, revert and self-heal (doc 05)
+- [x] Ansible: admin user, SSH hardening, updates, fail2ban, disk mount, k3s (docs 03, 04)
+- [x] Domain and HTTPS with Cloudflare and Let's Encrypt, tested on a test hostname (doc 05)
+- [x] ArgoCD and GitOps, with a tested change, revert and self-heal (doc 06)
 - [x] CI pipeline for infrastructure changes, with a first full run
-- [x] PostgreSQL deployed through ArgoCD with nightly R2 backups and a passing restore test (doc 06)
+- [x] PostgreSQL deployed through ArgoCD with nightly R2 backups and a passing restore test (doc 07)
