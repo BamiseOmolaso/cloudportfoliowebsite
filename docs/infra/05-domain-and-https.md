@@ -1,4 +1,13 @@
-# 04 · Domain and HTTPS
+# 05 · Domain and HTTPS
+
+> **Kind: Learn.** Where this fits: [map of all the docs](../README.md).
+
+**Code to review** (click to open the real files):
+
+- DNS: [dns/main.tf](../../infra/terraform/modules/dns/main.tf) · [envs/prod/main.tf](../../infra/terraform/envs/prod/main.tf)
+- Certificates: [cluster-issuers.yaml](../../infra/k8s/cert-manager/cluster-issuers.yaml) · [hello-https.yaml](../../infra/k8s/hello/hello-https.yaml)
+- Ingress: [50-ingress.yaml](../../infra/k8s/apps/portfolio/50-ingress.yaml) · [55-www-redirect.yaml](../../infra/k8s/apps/portfolio/55-www-redirect.yaml)
+- Firewall (Cloudflare addresses): [firewall/main.tf](../../infra/terraform/modules/firewall/main.tf)
 
 In doc 03 a test page answered on the server's raw IP address over plain HTTP.
 Real visitors use a name and expect the padlock. This doc connects your domain to
@@ -8,6 +17,9 @@ your real domain changes yet.
 **What you will learn:** how DNS works, why there are two separate encrypted
 connections when Cloudflare is in front, how certificates are issued and renewed
 automatically, and how to debug the usual HTTPS failures.
+
+> **Today:** the real domain serves the site (doc 09). This page is how HTTPS was first set up on
+> the test address, so "your bare domain still points at the old site" is no longer true.
 
 Read `00-architecture-overview.md` first if you have not.
 
@@ -500,7 +512,7 @@ kubectl -n hello describe challenge <name>      # the reason is at the bottom, u
 - Both API tokens are limited to **one zone** and **DNS only**. They cannot reach
   billing, other domains or account settings.
 - The cert-manager token lives only in a cluster Secret (encrypted at rest by k3s,
-  see doc 03). It is never in git.
+  see doc 04). It is never in git.
 - The Terraform token is in your shell and, later, a GitHub Actions secret.
 - Revoke and re-create a token whenever you are unsure who has seen it.
 - Full (strict) is on; Flexible is never used.

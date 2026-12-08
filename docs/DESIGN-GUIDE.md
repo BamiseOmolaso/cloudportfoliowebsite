@@ -1,5 +1,7 @@
 # Design and build guide
 
+> **Kind: Look up.** Where this fits: [map of all the docs](README.md).
+
 **Read this before you change anything on this site.** It is the single source of truth for
 how the site looks, how it is written, how it is built and how changes are made. It exists
 so that any person, or any AI model, can pick the project up and keep it consistent. If a
@@ -70,7 +72,7 @@ in Cloudflare R2, email is sent with Resend, deploys are GitOps through ArgoCD.
 | `src/content/brand-icons.ts` | Vendored tool logos (generated, do not hand-edit) |
 | `src/lib/` | Server helpers (db, storage, email, analytics, security, rate limiting) |
 | `prisma/` | Schema, migrations, seed SQL |
-| `docs/infra/` | Numbered, teaching-style docs. `09-site-structure-and-content.md` covers the site |
+| `docs/infra/` | Numbered, teaching-style docs. `10-site-structure-and-content.md` covers the site |
 | `docs/redesign/shot.mjs` | Screenshot tool for checking your work in a real browser |
 
 ---
@@ -341,7 +343,7 @@ placeholders (`<record-id>`, `example.com`).
   say why, validate everything, and fail closed. The webhook is gated by its **signature**.
 - **Every public form has layers**: a per-visitor rate limit, a per-address limit (`perEmailLimiter`),
   duplicate detection that answers plainly instead of repeating work, a honeypot field, and
-  no email sent to a stranger more than once a day. See doc 09, "Repeat submissions and abuse".
+  no email sent to a stranger more than once a day. See doc 10, "Repeat submissions and abuse".
 - Uploads: the file's real bytes decide its type; **SVG is refused**; 5 MB cap; unguessable
   names; server-side only.
 - **Analytics is cookie-free and stores no IP address.** Do not add cookies or third-party
@@ -406,14 +408,14 @@ Also:
   what it is for and a **Status** line, explains *why* before *how*, shows commands with each
   part explained, includes a Mermaid diagram where a picture helps, records **verified
   results** (what was actually seen working, with dates), and ends with a **Glossary**.
-- Update `docs/infra/09-site-structure-and-content.md` when the site's structure, content
+- Update `docs/infra/10-site-structure-and-content.md` when the site's structure, content
   model, admin or analytics change. Update this guide when a design rule changes.
 - Define terms for a beginner. Prefer tables to long paragraphs.
 - **Git:** work on a feature branch (`feat/...`, `fix/...`, `docs/...`), never on `main`.
   Commit messages are short and say what and why; **no `Co-Authored-By` or "Generated with"
   lines** (the owner does not want them). **Ask before opening a pull request or merging**, and bundle related
-  changes into one PR. Flow: feature branch -> `staging` -> promote PR `staging` -> `main` (`scripts/release.sh prepare`, then
-  `promote`; runbook 03) -> ArgoCD deploys from `main` (docs 05 and 07). Docs-only and infrastructure-only
+  changes into one PR. Flow: feature branch -> `staging` -> promote PR `staging` -> `main` (the release app opens the release and promote pull requests
+  by itself; runbook 03) -> ArgoCD deploys from `main` (docs 06 and 08). Docs-only and infrastructure-only
   pull requests skip the website CI jobs and build no image; website changes run everything.
 - Do not take shortcuts that skip hooks or checks. If a check fails, fix the cause.
 - Never delete or overwrite something you have not looked at. Look first.

@@ -1,5 +1,7 @@
 # Case files
 
+> **Kind: Fix.** Where this fits: [map of all the docs](../README.md).
+
 Real problems from this project. Each shows the **evidence**, the **cause** and the **fix**,
 so the pattern is easy to recognise next time. Add new ones at the top.
 

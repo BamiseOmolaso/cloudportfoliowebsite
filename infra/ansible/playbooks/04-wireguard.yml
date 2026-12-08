@@ -1,5 +1,5 @@
 ---
-# Step 4 - the private tunnel (docs/infra/11-wireguard.md). Run as the admin user:
+# Step 4 - the private tunnel (docs/infra/12-wireguard.md). Run as the admin user:
 #   ansible-playbook playbooks/04-wireguard.yml -u bamise
 #
 # Installs WireGuard on the node, creates its keys and lists which devices may connect.

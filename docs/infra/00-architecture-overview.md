@@ -1,33 +1,29 @@
-# 00 · Architecture overview: how everything fits together
+# 00 · The big picture: how everything fits together
 
-Read this first. It explains the whole system in pictures, then each numbered doc
-(01, 02, 03, ...) zooms into one part.
+> **Kind: Learn.** Where this fits: [map of all the docs](../README.md).
 
-> **How to see the diagrams.** They are written in Mermaid, which GitHub draws
-> automatically. In VS Code, install the extension **"Markdown Preview Mermaid
-> Support"** and open the Markdown preview. Section 1 also has a plain-text
-> picture that always works.
+**Code to review** (click to open the real files):
 
-**The system today (October 2026)** is drawn below. Everything in it is built and running;
-the older sections that follow explain it layer by layer and keep the original design
-pictures. (The editable source is `docs/diagrams/architecture.mmd`.)
+- Terraform: [envs/prod/main.tf](../../infra/terraform/envs/prod/main.tf)
+- Ansible: [01-bootstrap.yml](../../infra/ansible/playbooks/01-bootstrap.yml) · [03-k3s.yml](../../infra/ansible/playbooks/03-k3s.yml)
+- Delivery: [root-app.yaml](../../infra/k8s/argocd/root-app.yaml) · [portfolio.yaml](../../infra/k8s/argocd/applications/portfolio.yaml) · [build-image.yml](../../.github/workflows/build-image.yml) · [release.sh](../../scripts/release.sh)
+- Apps: [30-deployment.yaml](../../infra/k8s/apps/portfolio/30-deployment.yaml) · [40-statefulset.yaml](../../infra/k8s/apps/postgres/40-statefulset.yaml) · [Dockerfile](../../Dockerfile)
+- Diagram source: [architecture.mmd](../diagrams/architecture.mmd)
+
+Read this after [Start here](../START-HERE.md). It shows the whole system in pictures. Pages 01
+onwards each explain one part. Everything drawn here is running today.
 
 ![Architecture of the platform](../images/architecture.png)
 
-**Legend for the pictures below.** A solid box is **built and verified**. A dashed box is **planned or in
-progress**, not yet seen working. We only call something "working" once we have
-actually seen it work. (Today: the firewall, server, disk, k3s, Traefik, Cloudflare
-routing, cert-manager, ArgoCD, PostgreSQL with backups, and the website itself are
-verified, on a test hostname. Monitoring and the Redis connection are still to come.)
+(To edit the picture, change `docs/diagrams/architecture.mmd`. The other diagrams are written in
+**Mermaid**, a way of drawing with text. GitHub shows them automatically.)
 
 ---
 
 ## 1. The big picture
 
-The goal: a portfolio site that runs on infrastructure that is described entirely
-in code, so it can be rebuilt from scratch, and whose cost stays small.
-
-Plain-text picture (always visible):
+My goal: a website on a server that is **described completely in files**, so I can rebuild it from
+nothing, at a small cost.
 
 ```
  Visitor ──HTTPS──► Cloudflare ──HTTPS──► [Hetzner cloud firewall]
@@ -38,7 +34,7 @@ Plain-text picture (always visible):
  │  ┌───────────────────── k3s (Kubernetes) ────────────────────────┐  │
  │  │  Traefik (front door) ──► Next.js app ──► PostgreSQL          │  │
  │  │  cert-manager (HTTPS certificates)                            │  │
- │  │  Prometheus + Grafana (monitoring)             [planned]      │  │
+ │  │  Prometheus + Grafana (monitoring)                             │  │
  │  └───────────────────────────────────────────────────────────────┘  │
  │  Data disk (10 GB) mounted at /srv/data  ◄── database files         │
  └──────────────────────────────────────────────────────────────────────┘
@@ -61,7 +57,7 @@ flowchart LR
         CM["cert-manager<br/>HTTPS certificates"]
         APP["Next.js app"]
         PG["PostgreSQL"]
-        MON["Prometheus and Grafana"]:::planned
+        MON["Prometheus and Grafana"]
         TR --> APP
         APP --> PG
       end
@@ -69,25 +65,23 @@ flowchart LR
     end
   end
 
-  APP -.-> RD["Redis Cloud<br/>rate limiting"]:::planned
-  PG -.- VOL
-
-  classDef planned stroke-dasharray: 5 5
+  APP --> RD["Redis Cloud<br/>rate limiting"]
+  PG --- VOL
 ```
 
 ### What each part is for
 
-| Part | Job | Why we chose it |
+| Part | In everyday words | Why I chose it |
 |---|---|---|
-| **Cloudflare** | Holds the domain's DNS, shields and speeds up the site, does the visitor's HTTPS | Free, and hides the server's real address |
-| **Hetzner firewall** | Drops unwanted traffic before it reaches the server | Runs outside the server, so a mistake on the server cannot switch it off |
-| **Server** | The one machine everything runs on | Cheap; one node is enough for a portfolio |
-| **k3s** | Runs and supervises containers | A real Kubernetes, small enough for 4 GB |
-| **Traefik** | Receives web traffic and sends it to the right app | Bundled with k3s |
-| **cert-manager** | Gets and renews HTTPS certificates automatically | No manual certificate renewals |
-| **Data disk** | Holds the database files, separate from the server | The server can be rebuilt without losing data |
+| **Cloudflare** | Stands in front of the site: answers for the web address and passes visitors on | Free, and hides the server's real address |
+| **Hetzner firewall** | A filter that drops unwanted connections | It sits outside the server, so a mistake on the server cannot switch it off |
+| **Server** | The one rented computer that runs everything | Cheap, and one is enough for a portfolio |
+| **k3s** | A small version of Kubernetes, a supervisor for programs | Real Kubernetes that fits on a 4 GB machine |
+| **Traefik** | The receptionist: sends each request to the right program | Comes with k3s |
+| **cert-manager** | Gets and renews the certificates behind the padlock (HTTPS) | I never renew them by hand |
+| **Data disk** | A separate disk holding the database files | The server can be replaced without losing them |
 
-## 2. What path does a visitor's request take?
+## 2. What happens when someone visits
 
 ```mermaid
 sequenceDiagram
@@ -110,14 +104,17 @@ sequenceDiagram
   C-->>B: The page
 ```
 
-Steps 2 to 9 happen in a fraction of a second. We have proven the whole path with a
-test page on `test.oluwabamiseomolaso.com.ng`: Cloudflare in front, a real Let's
-Encrypt certificate on the server, and a pod answering (doc 04). The real app
-replaces the test page later.
+The first path was proven with a test page at `test.oluwabamiseomolaso.com.ng`
+([page 04](05-domain-and-https.md)). The website reads the visitor's real address from a
+label Cloudflare adds, `CF-Connecting-IP` ([page 07](08-the-application.md)).
 
-## 3. How the system gets built: who creates what
+In words: the visitor asks where the site is, and gets **Cloudflare's** address, not mine. Cloudflare
+passes the request through the firewall to Traefik, which hands it to the website. The page goes
+back the same way. This takes a fraction of a second.
 
-Everything is created by code, in layers. Each layer uses the one below it.
+## 3. Who builds what
+
+Three tools, in layers. Each one needs the layer above it to exist first.
 
 ```mermaid
 flowchart TB
@@ -125,24 +122,26 @@ flowchart TB
     T1["Server, disk, firewall, private network"]
     T2["DNS records in Cloudflare"]
   end
-  subgraph L2["Layer 2: Ansible, doc 02. Sets up the INSIDE of the server"]
+  subgraph L2["Layer 2: Ansible, doc 03. Sets up the INSIDE of the server"]
     A1["Admin user, SSH lock-down"]
     A2["Updates, fail2ban, disk mount"]
   end
-  subgraph L3["Layer 3: Kubernetes, doc 03. Runs the apps"]
+  subgraph L3["Layer 3: Kubernetes, doc 04. Runs the apps"]
     K1["k3s, Traefik"]
     K2["cert-manager, then the app and database"]
   end
   L1 --> L2 --> L3
 ```
 
-| Tool | Talks to | Remembers | Think of it as |
+| Tool | What it does | Talks to | Think of it as |
 |---|---|---|---|
-| Terraform | Hetzner and Cloudflare APIs | A state file in Cloudflare R2 | The builder who puts up the house |
-| Ansible | The server over SSH | Nothing (checks each time) | The person who furnishes the rooms |
-| kubectl and Kubernetes | The k3s API on port 6443 | The cluster's own database | The manager who keeps the apps running |
+| **Terraform** | Creates the server, disk, firewall and web address records | Hetzner and Cloudflare | The builder who puts up the house |
+| **Ansible** | Sets up the inside of the server | The server, over SSH (a secure remote login) | The person who furnishes the rooms |
+| **Kubernetes** | Keeps the programs running | Its own control point on the server | The manager who runs the house |
 
-## 4. Where changes come from
+Terraform keeps a record of what it built (its **state**) in Cloudflare R2, a file store.
+
+## 4. How changes arrive
 
 ```mermaid
 flowchart LR
@@ -156,85 +155,92 @@ flowchart LR
   ME -->|"kubectl"| API["k3s API"]
   GH -->|"ArgoCD watches the repo and deploys"| ARGO["ArgoCD"]
   ARGO --> API
-
-  classDef planned stroke-dasharray: 5 5
 ```
 
-Today you run Terraform, Ansible and `kubectl` from your laptop, and the CI pipeline
-checks Terraform changes. ArgoCD now watches git and deploys the apps by
-itself, so a change to the repo is the only way a change reaches the cluster. That
-idea is called **GitOps**.
+| Change to | How it gets applied |
+|---|---|
+| The server, firewall or DNS | GitHub shows a **plan** (a preview). I approve, then Terraform applies it |
+| Settings inside the server | I run Ansible from my laptop |
+| The website and other programs | **Argo CD** watches the `main` branch and updates the cluster by itself |
 
-## 5. Who may connect to what (the firewall)
+The last idea is called **GitOps**: the files in `main` say what should be running, and a tool makes
+it so. I do not change the running programs by hand.
+
+## 5. Who may connect
 
 ```mermaid
 flowchart LR
   CFL["Cloudflare's address ranges only"] -->|"80 and 443"| S["Server"]
   I["The whole internet"] -->|"ping"| S
-  M["Your IP only"] -->|"22 SSH"| S
-  M -->|"6443 Kubernetes API"| S
+  T["The private tunnel<br/>WireGuard, UDP"] -->|"SSH and kubectl inside it"| S
+  M["Allowed IP addresses<br/>(fallback)"] -->|"22 and 6443"| S
   X["Everyone else, on any other port"] -.-x|"dropped"| S
 ```
 
-| Port | Used for | Who may reach it |
+| Port (a numbered door) | Used for | Who may use it |
 |---|---|---|
-| 80 | Web (redirected to HTTPS) | Cloudflare only |
-| 443 | Web over HTTPS | Cloudflare only |
-| 22 | SSH (key only, no root, no passwords) | Your IP only |
-| 6443 | Kubernetes API (`kubectl`) | Your IP only |
-| Everything else | Nothing | Dropped |
+| 80 | Web, redirected to the secure version | Cloudflare only |
+| 443 | Secure web (HTTPS) | Cloudflare only |
+| 51820 (UDP) | The private tunnel, WireGuard | Anyone can send to it, but only known keys get a reply ([page 11](12-wireguard.md)) |
+| 22 | Remote login (SSH): keys only, no root, no passwords | Through the tunnel, or from allowed addresses (`admin_cidrs`) |
+| 6443 | Controlling Kubernetes (`kubectl`) | Through the tunnel, or from allowed addresses (`admin_cidrs`) |
+| Everything else | Nothing | Dropped (ping is allowed) |
 
-A second layer exists on the server itself: SSH accepts keys only, and fail2ban bans
-addresses that keep failing. Layers matter: if one fails, another still protects.
+On the server itself there is a second guard: SSH accepts keys only, and **fail2ban** blocks
+addresses that keep failing.
 
-> **Why web ports are Cloudflare-only:** visitors must come through Cloudflare, so
-> nobody can talk to the server directly and the visitor-address header
-> (`CF-Connecting-IP`) can only come from Cloudflare (doc 07, section 7). Terraform
-> reads Cloudflare's published ranges, so they stay current when you run it. **Every
-> DNS record for this server must stay proxied (orange cloud)**: a grey-cloud
-> record would be unreachable.
+- Visitors **must** come through Cloudflare. So every DNS record for this server stays "proxied"
+  (the orange cloud). A grey-cloud record would not work.
+- Day to day I use the tunnel, so a new home internet address does not matter. If the tunnel breaks,
+  follow [runbook 01](runbooks/01-my-ip-changed.md).
 
-> **Consequence of "your IP only":** if your home IP changes, SSH and `kubectl` stop
-> working until you update `admin_cidrs` in Terraform and apply.
+## 6. What must not be lost
 
-## 6. Where is each piece of state kept?
+Most of the system can be rebuilt from the files. These cannot, so they are what to protect.
 
-State is the thing you cannot recreate from code, so it is the thing to protect.
-
-| What | Where it lives | If lost |
+| What | Where it lives | If it is lost |
 |---|---|---|
-| Terraform's record of what it built | Cloudflare R2 bucket | Terraform forgets the servers exist |
-| Database data (planned) | The data disk | The site's content (so: back it up) |
-| Cluster Secrets | The server (encrypted) | Re-create them |
-| Your SSH key, kubeconfig, API tokens | Your laptop and password manager | Make new ones |
-| All the code | Git | Nothing: it is the rebuild recipe |
+| Terraform's record of what it built | Cloudflare R2 | Terraform forgets the server exists |
+| Database data | The data disk, with a nightly backup | The site's content is gone, back to the last backup |
+| Passwords and keys used by the programs | On the server | Create them again |
+| My SSH key, cluster login file and access tokens | My laptop and password manager | Make new ones |
+| The code | Git and GitHub | It is the recipe for rebuilding, so keep it safe |
 
-Everything else (the server, the cluster, the apps) is **disposable**: it can be
-destroyed and rebuilt from code. That is the point of the whole design.
+## 7. What costs money
 
-## 7. Cost shape
-
-| Item | Cost shape |
+| Item | Cost |
 |---|---|
-| Server and data disk | Billed hourly while they exist (also when powered off) |
-| Public IPv4 address | Possibly billed on top; check the console |
-| Cloudflare (DNS, CDN, TLS) | Free plan |
-| Cloudflare R2 (Terraform state) | Free tier |
-| Let's Encrypt certificates | Free |
-| Redis Cloud | Existing free tier |
+| Server and data disk | Charged by the hour while they exist, even when switched off |
+| Public internet address | May be charged on top |
+| Cloudflare (web address, protection, R2 file store) | Free plan |
+| Certificates (Let's Encrypt) | Free |
+| Redis Cloud (counts requests to stop abuse) | Free plan |
 
-Check current Hetzner prices in the console; we do not quote numbers from memory.
+Check current prices in the Hetzner console.
 
 ## 8. Reading order
 
-1. **00** this page
-2. **01** Terraform on Hetzner: the server, firewall, disk, state
-3. **02** Ansible: lock down and prepare the server
-4. **03** k3s: Kubernetes, and a test page
-5. **04** Domain and HTTPS: DNS, certificates, Cloudflare
-6. **05** ArgoCD and GitOps: git becomes the only way a change reaches the cluster
-7. **06** PostgreSQL on the data disk, with nightly backups to R2 and a tested restore
-8. **07** the application: images, migrations, secrets, deploy (verified on the test hostname)
-9. **08** the cut-over: moving the real domain to the new site (planned)
-10. **09** how the site is organised and where each piece of content lives (built, not yet released)
-11. Next: monitoring
+| Page | Subject |
+|---|---|
+| **00** | This page |
+| [01](01-terraform-hetzner.md) | Terraform: creating the server |
+| [02](02-docker.md) | Docker: the container images |
+| [03](03-ansible-harden-server.md) | Ansible: locking the server down |
+| [04](04-k3s-kubernetes.md) | Kubernetes, and a first test page |
+| [05](05-domain-and-https.md) | The web address and HTTPS |
+| [06](06-argocd-gitops.md) | Argo CD and GitOps |
+| [07](07-postgres.md) | The database and its backups |
+| [08](08-the-application.md) | The website itself |
+| [09](09-domain-cutover.md) | Moving the real address to the new server |
+| [10](10-site-structure-and-content.md) | Where each piece of content lives |
+| [11](11-images-and-media.md) | Pictures and CVs |
+| [12](12-wireguard.md) | The private tunnel |
+| [13](13-monitoring.md) | Watching the system |
+
+To bring the whole thing back after a loss, follow the [rebuild runbook](runbooks/04-rebuild-from-nothing.md).
+
+## Check yourself
+
+1. Why does a visitor never learn the server's real address?
+2. Which tool creates the server, and which one sets up its inside?
+3. Name two things that cannot be rebuilt from the files.
