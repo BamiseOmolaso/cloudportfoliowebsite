@@ -67,6 +67,26 @@ describe("POST /api/analytics/collect", () => {
     expect(row.visitor).toMatch(/^[0-9a-f]{32}$/);
   });
 
+  it("recognises a returning visitor only when they allowed it, and never stores the cookie", async () => {
+    const id = "3f2b8c1e-4a5d-4e6f-8a7b-9c0d1e2f3a4b";
+    const stored = async (cookie: string) => {
+      create.mockClear();
+      await call({ path: "/" }, { cookie });
+      return (create.mock.calls[0][0] as { data: Record<string, unknown> })
+        .data;
+    };
+    const yes = await stored(`cookie_choice=analytics; visitor_id=${id}`);
+    expect(yes.returningId).toMatch(/^[0-9a-f]{32}$/);
+    expect(JSON.stringify(yes)).not.toContain(id);
+    for (const cookie of [
+      `cookie_choice=essential; visitor_id=${id}`,
+      `visitor_id=${id}`,
+      "cookie_choice=analytics; visitor_id=nonsense",
+    ]) {
+      expect((await stored(cookie)).returningId).toBeNull();
+    }
+  });
+
   it("does not count crawlers", async () => {
     await call({ path: "/" }, { "user-agent": "Googlebot/2.1" });
     expect(create).not.toHaveBeenCalled();

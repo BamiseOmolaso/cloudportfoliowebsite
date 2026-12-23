@@ -19,6 +19,8 @@ interface Data {
     lcp_ms: number | null;
     ttfb_ms: number | null;
   };
+  /** People who allowed analytics cookies, and how many of them came on two or more days. */
+  returning: { allowed: number; returned: number };
   series: { date: string; views: number; visitors: number }[];
   pages: {
     path: string;
@@ -194,7 +196,7 @@ export default function AnalyticsPage() {
     <>
       <PageHeader
         title="Analytics"
-        subtitle="Who visits the site, which pages they read, and how fast it loads. Counted by the site itself: no cookies, and no addresses stored."
+        subtitle="Who visits the site, which pages they read, and how fast it loads. Counted by the site itself, and no addresses are stored."
         actions={
           <div
             role="tablist"
@@ -272,6 +274,11 @@ export default function AnalyticsPage() {
                   Visits per day
                 </h2>
                 <Chart series={data.series} />
+                <p className="mt-4 text-sm text-gray-400">
+                  {data.returning.allowed === 0
+                    ? "Returning visitors: nobody has allowed analytics cookies in this period."
+                    : `Returning visitors: ${data.returning.returned} of the ${data.returning.allowed} who allowed analytics cookies came on more than one day.`}
+                </p>
               </Card>
 
               <Card className="mt-6">

@@ -15,7 +15,7 @@ export const GET = secureAdminRoute(async (request: NextRequest) => {
     const days = (RANGES as readonly number[]).includes(asked) ? asked : 30;
     const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
-    const [totals, daily, pages, referrers, countries, devices] =
+    const [totals, daily, pages, referrers, countries, devices, returning] =
       await Promise.all([
         db.$queryRaw<
           {
@@ -58,6 +58,12 @@ export const GET = secureAdminRoute(async (request: NextRequest) => {
         db.$queryRaw<{ name: string; views: bigint }[]>`
         SELECT device AS name, count(*) AS views FROM page_views
         WHERE created_at >= ${since} GROUP BY 1 ORDER BY 2 DESC`,
+        // Only people who allowed analytics cookies. "Returned" means seen on two or more days.
+        db.$queryRaw<{ allowed: bigint; returned: bigint }[]>`
+        SELECT count(*) AS allowed, count(*) FILTER (WHERE days > 1) AS returned
+        FROM (SELECT count(DISTINCT (created_at AT TIME ZONE 'UTC')::date) AS days
+              FROM page_views WHERE created_at >= ${since} AND returning_id IS NOT NULL
+              GROUP BY returning_id) AS people`,
       ]);
 
     // One entry per day, including days with no visits, so the chart has no gaps.
@@ -81,6 +87,10 @@ export const GET = secureAdminRoute(async (request: NextRequest) => {
         load_ms: t?.load == null ? null : Math.round(t.load),
         lcp_ms: t?.lcp == null ? null : Math.round(t.lcp),
         ttfb_ms: t?.ttfb == null ? null : Math.round(t.ttfb),
+      },
+      returning: {
+        allowed: num(returning[0]?.allowed),
+        returned: num(returning[0]?.returned),
       },
       series,
       pages: pages.map((p) => ({

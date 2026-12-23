@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 
 /**
- * Tells the site's own analytics that a page was viewed. No cookie, no stored address.
+ * Tells the site's own analytics that a page was viewed. Sets no cookie, stores no address.
  * The first view also carries how fast the page loaded; later in-app navigations are
  * just counted. `sendBeacon` never delays or breaks the page.
  */
@@ -58,8 +58,7 @@ export default function PageViewTracker() {
     const report = () => {
       window.setTimeout(() => {
         const nav = performance.getEntriesByType("navigation")[0] as
-          | PerformanceNavigationTiming
-          | undefined;
+          PerformanceNavigationTiming | undefined;
         observer?.disconnect();
         send({ load: nav?.loadEventEnd, ttfb: nav?.responseStart, lcp });
       }, 1500);
