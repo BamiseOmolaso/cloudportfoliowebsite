@@ -16,7 +16,7 @@ data:
     global:
       smtp_smarthost: smtp.resend.com:587
       smtp_require_tls: true
-      smtp_from: 'ALERT_EMAIL_FROM'
+      smtp_from: 'Portfolio alerts <ALERT_EMAIL_FROM>'
       smtp_auth_username: resend
       smtp_auth_password_file: /etc/alert-email/resend-api-key
     route:
