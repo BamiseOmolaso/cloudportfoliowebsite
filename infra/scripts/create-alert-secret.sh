@@ -13,18 +13,38 @@ if [[ "$ctx" != "hetzner-portfolio" ]]; then
   exit 1
 fi
 
-ask() { # ask VARNAME "prompt" pattern [secret]
+# ask VARNAME "question" pattern "hint when it looks wrong" [secret]
+# Asks again after a mistake. Ctrl-C stops without saving anything.
+ask() {
   local v
-  if [[ "${4:-}" == "secret" ]]; then read -rs -p "$2: " v; echo; else read -r -p "$2: " v; fi
-  [[ "$v" =~ $3 ]] || { echo "That does not look right for $1. Nothing was saved." >&2; exit 1; }
+  while true; do
+    if [[ "${5:-}" == "secret" ]]; then
+      read -rs -p "$2 (hidden as you paste): " v; echo
+    else
+      read -r -p "$2: " v
+    fi
+    [[ "$v" =~ $3 ]] && break
+    echo "   Not saved. $4 Try again." >&2
+  done
   printf -v "$1" '%s' "$v"
 }
-email='^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$'
-ask from       "Send from (an address on your Resend domain)" "$email"
-ask to         "Send warnings to (your own inbox)" "$email"
-ask resend_key "Resend API key (sending access only)" '^re_[A-Za-z0-9_]+$' secret
-ask server_url "Healthchecks address for the server check" '^https://hc-ping\.com/[A-Za-z0-9/_-]+$' secret
-ask backup_url "Healthchecks address for the backup check" '^https://hc-ping\.com/[A-Za-z0-9/_-]+$' secret
+email='^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'
+ping='^https://hc-ping\.com/[A-Za-z0-9/_-]+$'
+echo "Five questions. The first two are EMAIL ADDRESSES, not keys."
+ask from "1 of 5. EMAIL ADDRESS the warnings come from, for example alerts@your-domain" "$email" \
+  "This one is an email address with an @, not a key."
+ask to "2 of 5. YOUR OWN EMAIL ADDRESS, where warnings should arrive" "$email" \
+  "This one is an email address with an @, not a key."
+ask resend_key "3 of 5. RESEND API KEY, starts with re_" '^re_[A-Za-z0-9_]+$' \
+  "The Resend key starts with re_." secret
+ask server_url "4 of 5. PING ADDRESS of the 'Portfolio server' check, starts with https://hc-ping.com/" "$ping" \
+  "It starts with https://hc-ping.com/." secret
+while true; do
+  ask backup_url "5 of 5. PING ADDRESS of the 'Portfolio backup' check, starts with https://hc-ping.com/" "$ping" \
+    "It starts with https://hc-ping.com/." secret
+  [[ "$backup_url" != "$server_url" ]] && break
+  echo "   Not saved. That is the server check's address again. Copy the one from the backup check." >&2
+done
 
 dir="$(mktemp -d)"; trap 'rm -rf "$dir"' EXIT; chmod 700 "$dir"
 printf '%s' "$from"       > "$dir/from"
