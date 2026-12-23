@@ -285,7 +285,7 @@ How the layers combine: the page asks `getOverrides()` for the saved edits and p
 | Add a project | Add it to `projects` in `portfolio.ts`, then `npx tsx scripts/generate-projects-seed.ts` (a test fails if the SQL is stale). Give it a `flow` and, if it deserves one, a diagram |
 | Add a "lessons learnt" write-up | Add an item to `incidents`, then `npx tsx scripts/generate-posts-seed.ts` |
 | Add a pattern | Add to `patterns` (and a `visual` if it has a drawing); the home page shows the first two |
-| Add a public page | New route, `PortfolioShell`, add to `BARE_ROUTES`, add to the menu in `PortfolioShell.tsx`, add a canonical URL in `metadata` |
+| Add a public page | New route, `PortfolioShell`, add to `BARE_ROUTES`, add to the menu in `PortfolioShell.tsx`, add a canonical URL in `metadata`, add its address to `PAGES` in `src/app/sitemap.ts` |
 
 ---
 
@@ -300,6 +300,9 @@ runs on is a **project**, not a menu item; its page is
 
 Every page sets its own canonical URL. **Never** set a canonical in the root layout (it is
 inherited by every page and tells search engines every page is a copy of the home page).
+
+`/sitemap.xml` (the list of pages search engines read) is made by `src/app/sitemap.ts`. Published
+posts and projects appear in it by themselves. `/robots.txt` points search engines to it.
 
 Public pages that read saved text or layout are `export const dynamic = "force-dynamic"`.
 
