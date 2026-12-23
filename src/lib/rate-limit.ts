@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { getRedisClient } from "./redis-client";
+import {
+  getRedisClient,
+  markRedisDown,
+  REDIS_CHECK_TIMEOUT_MS,
+} from "./redis-client";
+import { withTimeout } from "./timeout";
 import { getClientIp } from "@/lib/client-ip";
 
 interface RateLimiterConfig {
@@ -96,7 +101,7 @@ async function redisRateLimit(
   const now = Date.now();
   const windowStart = now - windowMs;
 
-  try {
+  const ask = async () => {
     // Ensure client is connected
     if (!redis.isOpen) {
       await redis.connect();
@@ -117,7 +122,12 @@ async function redisRateLimit(
     // Set expiry to clean up old keys
     multi.expire(key, Math.ceil(windowMs / 1000));
 
-    const results = await multi.exec();
+    return multi.exec();
+  };
+
+  try {
+    // One limit for connecting and asking together.
+    const results = await withTimeout(ask(), REDIS_CHECK_TIMEOUT_MS, "Redis");
 
     // exec() of the `redis` package (node-redis) returns the plain replies in
     // order: [removed, count, added, expire]. (ioredis returns [error, reply]
@@ -133,6 +143,7 @@ async function redisRateLimit(
     return { success, remaining, resetTime };
   } catch (error) {
     console.error("Redis rate limit error:", error);
+    markRedisDown(redis);
     // Fallback to in-memory on Redis error
     return getInMemoryLimiter().check(identifier, limit, windowMs);
   }
@@ -198,6 +209,7 @@ export class RateLimiter {
         }
       } catch (error) {
         console.error("Redis cleanup error:", error);
+        markRedisDown(redis);
       }
     }
     // In-memory cleanup is handled automatically

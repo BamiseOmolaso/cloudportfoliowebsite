@@ -1,25 +1,26 @@
-import { db } from './db';
-import type { FailedAttemptWhere } from '@/types/database';
+import { db } from "./db";
+import type { FailedAttemptWhere } from "@/types/database";
 
 // Check if IP is blacklisted
 export async function isIPBlacklisted(ip: string): Promise<boolean> {
   const now = new Date();
-  
+
   const blacklisted = await db.blacklistedIp.findFirst({
     where: {
       ipAddress: ip,
-      OR: [
-        { expiresAt: null },
-        { expiresAt: { gt: now } }
-      ]
-    }
+      OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+    },
   });
 
   return blacklisted !== null;
 }
 
 // Add IP to blacklist
-export async function blacklistIP(ip: string, reason: string, expiresAt: Date | null = null): Promise<void> {
+export async function blacklistIP(
+  ip: string,
+  reason: string,
+  expiresAt: Date | null = null,
+): Promise<void> {
   if (!expiresAt) {
     const defaultExpiresAt = new Date();
     defaultExpiresAt.setHours(defaultExpiresAt.getHours() + 24);
@@ -37,17 +38,17 @@ export async function blacklistIP(ip: string, reason: string, expiresAt: Date | 
       ipAddress: ip,
       reason,
       expiresAt,
-      createdBy: 'system',
+      createdBy: "system",
     },
   });
 }
 
 // Track failed attempt
 export async function trackFailedAttempt(
-  ip: string, 
-  email: string, 
-  userAgent: string, 
-  actionType = 'newsletter_subscribe'
+  ip: string,
+  email: string,
+  userAgent: string,
+  actionType = "newsletter_subscribe",
 ): Promise<void> {
   await db.failedAttempt.create({
     data: {
@@ -61,7 +62,10 @@ export async function trackFailedAttempt(
 }
 
 // Check if CAPTCHA is required
-export async function isCaptchaRequired(ip: string, email?: string): Promise<boolean> {
+export async function isCaptchaRequired(
+  ip: string,
+  email?: string,
+): Promise<boolean> {
   const oneHourAgo = new Date();
   oneHourAgo.setHours(oneHourAgo.getHours() - 1);
 
@@ -76,7 +80,7 @@ export async function isCaptchaRequired(ip: string, email?: string): Promise<boo
 
   const recentAttempts = await db.failedAttempt.findMany({
     where: whereClause,
-    orderBy: { timestamp: 'desc' },
+    orderBy: { timestamp: "desc" },
     take: 5,
   });
 
@@ -84,7 +88,8 @@ export async function isCaptchaRequired(ip: string, email?: string): Promise<boo
 
   const oldestAttempt = recentAttempts[recentAttempts.length - 1].timestamp;
   const now = new Date();
-  const hoursSinceOldest = (now.getTime() - oldestAttempt.getTime()) / (1000 * 60 * 60);
+  const hoursSinceOldest =
+    (now.getTime() - oldestAttempt.getTime()) / (1000 * 60 * 60);
 
   return hoursSinceOldest < 1; // Require CAPTCHA if 3+ attempts in last hour
 }
@@ -95,31 +100,42 @@ export async function isCaptchaRequired(ip: string, email?: string): Promise<boo
  *  - "skip":        no secret and not in production (local development): let it through.
  *  - "unavailable": no secret in production: refuse, rather than leave the form unprotected.
  */
-export function captchaGate(): 'verify' | 'skip' | 'unavailable' {
-  if (process.env.RECAPTCHA_SECRET_KEY) return 'verify';
-  return process.env.NODE_ENV === 'production' ? 'unavailable' : 'skip';
+export function captchaGate(): "verify" | "skip" | "unavailable" {
+  if (process.env.RECAPTCHA_SECRET_KEY) return "verify";
+  return process.env.NODE_ENV === "production" ? "unavailable" : "skip";
 }
 
+// How long we wait for Google before treating the CAPTCHA as not passed.
+export const CAPTCHA_TIMEOUT_MS = 5_000;
+
 // Verify CAPTCHA token
-export async function verifyCaptcha(token: string, ip?: string): Promise<boolean> {
+export async function verifyCaptcha(
+  token: string,
+  ip?: string,
+): Promise<boolean> {
   try {
-    const response = await fetch('https://www.google.com/recaptcha/api/siteverify', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
+    const response = await fetch(
+      "https://www.google.com/recaptcha/api/siteverify",
+      {
+        method: "POST",
+        // Without this a silent Google keeps the visitor waiting; the catch below answers false.
+        signal: AbortSignal.timeout(CAPTCHA_TIMEOUT_MS),
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        // URLSearchParams encodes the values, so a crafted token cannot add or replace fields.
+        body: new URLSearchParams({
+          secret: process.env.RECAPTCHA_SECRET_KEY ?? "",
+          response: token,
+          ...(ip ? { remoteip: ip } : {}),
+        }).toString(),
       },
-      // URLSearchParams encodes the values, so a crafted token cannot add or replace fields.
-      body: new URLSearchParams({
-        secret: process.env.RECAPTCHA_SECRET_KEY ?? '',
-        response: token,
-        ...(ip ? { remoteip: ip } : {}),
-      }).toString(),
-    });
+    );
 
     const data = await response.json();
     return data.success === true;
   } catch (error) {
-    console.error('Error verifying CAPTCHA:', error);
+    console.error("Error verifying CAPTCHA:", error);
     return false;
   }
 }
@@ -143,4 +159,4 @@ export async function cleanupOldRecords(): Promise<void> {
       timestamp: { lt: oneDayAgo },
     },
   });
-} 
+}
