@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: web
-          image: ghcr.io/bamiseomolaso/cloudportfoliowebsite:sha-d45dfbb@sha256:498c8c4819a839e3ca8f52c31a6484a857de5ef82ee0f127f5a31907d338f378
+          image: ghcr.io/bamiseomolaso/cloudportfoliowebsite:sha-4b97fb6@sha256:2388187aee239ccc742a289b1722663da70526df5eafa36235a4354549138e1f
           ports:
             - name: http
               containerPort: 3000
