@@ -37,6 +37,8 @@ class InMemoryRateLimiter {
       },
       5 * 60 * 1000,
     ); // Cleanup every 5 minutes
+    // This timer alone must not keep a program running (tests would never end).
+    this.cleanupInterval.unref?.();
   }
 
   private cleanup() {

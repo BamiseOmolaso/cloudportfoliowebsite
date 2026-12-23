@@ -139,24 +139,3 @@ export async function verifyCaptcha(
     return false;
   }
 }
-
-// Clean up old records
-export async function cleanupOldRecords(): Promise<void> {
-  const now = new Date();
-  const oneDayAgo = new Date();
-  oneDayAgo.setDate(oneDayAgo.getDate() - 1);
-
-  // Remove expired blacklisted IPs
-  await db.blacklistedIp.deleteMany({
-    where: {
-      expiresAt: { lt: now },
-    },
-  });
-
-  // Remove failed attempts older than 24 hours
-  await db.failedAttempt.deleteMany({
-    where: {
-      timestamp: { lt: oneDayAgo },
-    },
-  });
-}
