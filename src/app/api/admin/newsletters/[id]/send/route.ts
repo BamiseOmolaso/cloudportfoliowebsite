@@ -5,7 +5,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { secureAdminRoute, handleError } from "@/lib/api-security";
-import { isSending, runSend, sendTest } from "@/lib/newsletter-send";
+import {
+  claimSend,
+  isSending,
+  runSend,
+  sendTest,
+  settleSend,
+} from "@/lib/newsletter-send";
 import { getClientIp } from "@/lib/client-ip";
 
 const bodySchema = z.union([
@@ -47,73 +53,83 @@ async function postHandler(
       return NextResponse.json({ ok: true, to: user.email });
     }
 
-    if (newsletter.status === "sending" || isSending(id)) {
-      return NextResponse.json(
+    const busy = () =>
+      NextResponse.json(
         { error: "This newsletter is already being sent." },
         { status: 409 },
       );
-    }
+    if (isSending(id)) return busy();
+    // Claim before reading who is left, so the list cannot be out of date.
+    if (!(await claimSend(id))) return busy();
 
-    // Only people who are still subscribed and have not had this issue yet.
-    const wanted = Array.from(new Set(body.subscriberIds));
-    const [active, already] = await Promise.all([
-      db.newsletterSubscriber.findMany({
-        where: { id: { in: wanted }, isSubscribed: true, isDeleted: false },
-        select: {
-          id: true,
-          email: true,
-          name: true,
-          unsubscribeToken: true,
-          unsubscribeTokenExpiresAt: true,
+    let started = false;
+    try {
+      // Only people who are still subscribed and have not had this issue yet.
+      const wanted = Array.from(new Set(body.subscriberIds));
+      const [active, already] = await Promise.all([
+        db.newsletterSubscriber.findMany({
+          where: { id: { in: wanted }, isSubscribed: true, isDeleted: false },
+          select: {
+            id: true,
+            email: true,
+            name: true,
+            unsubscribeToken: true,
+            unsubscribeTokenExpiresAt: true,
+          },
+        }),
+        db.newsletterSend.findMany({
+          where: {
+            newsletterId: id,
+            status: "sent",
+            subscriberId: { in: wanted },
+          },
+          select: { subscriberId: true },
+        }),
+      ]);
+      const received = new Set(already.map((a) => a.subscriberId));
+      const recipients = active.filter((s) => !received.has(s.id));
+      if (recipients.length === 0) {
+        return NextResponse.json(
+          {
+            error:
+              "No one to send to: they have all received it or have unsubscribed.",
+          },
+          { status: 400 },
+        );
+      }
+
+      console.log("AUDIT:", {
+        userId: user.id,
+        userEmail: user.email,
+        action: "newsletter_send_started",
+        resourceType: "Newsletter",
+        resourceId: id,
+        details: {
+          recipientCount: recipients.length,
+          subject: newsletter.subject,
         },
-      }),
-      db.newsletterSend.findMany({
-        where: {
-          newsletterId: id,
-          status: "sent",
-          subscriberId: { in: wanted },
-        },
-        select: { subscriberId: true },
-      }),
-    ]);
-    const received = new Set(already.map((a) => a.subscriberId));
-    const recipients = active.filter((s) => !received.has(s.id));
-    if (recipients.length === 0) {
+        ipAddress: getClientIp(request.headers),
+        userAgent: request.headers.get("user-agent") || null,
+        timestamp: new Date().toISOString(),
+      });
+
+      // Carry on in the background; progress is read from /api/admin/newsletters/[id].
+      void runSend(id, recipients).catch((e) =>
+        console.error("Newsletter send failed:", e),
+      );
+      started = true;
+
       return NextResponse.json(
         {
-          error:
-            "No one to send to: they have all received it or have unsubscribed.",
+          queued: recipients.length,
+          skipped: wanted.length - recipients.length,
         },
-        { status: 400 },
+        { status: 202 },
       );
+    } finally {
+      // Nothing was started (no one to send to, or an error): do not leave it claimed.
+      if (!started) await settleSend(id);
     }
-
-    console.log("AUDIT:", {
-      userId: user.id,
-      userEmail: user.email,
-      action: "newsletter_send_started",
-      resourceType: "Newsletter",
-      resourceId: id,
-      details: {
-        recipientCount: recipients.length,
-        subject: newsletter.subject,
-      },
-      ipAddress: getClientIp(request.headers),
-      userAgent: request.headers.get("user-agent") || null,
-      timestamp: new Date().toISOString(),
-    });
-
-    // Mark it as sending before replying, so the screen sees it straight away.
-    await db.newsletter.update({ where: { id }, data: { status: "sending" } });
-    // Carry on in the background; progress is read from /api/admin/newsletters/[id].
-    void runSend(id, recipients).catch((e) =>
-      console.error("Newsletter send failed:", e),
-    );
-
-    return NextResponse.json(
-      { queued: recipients.length, skipped: wanted.length - recipients.length },
-      { status: 202 },
-    );
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(

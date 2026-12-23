@@ -15,6 +15,8 @@ interface Recipient {
 
 interface Status {
   status: string;
+  /** Marked as sending, but no progress for a while: it stopped part-way. */
+  stalled?: boolean;
   sent_count: number;
   recipients_count: number;
   sent_at: string | null;
@@ -270,10 +272,12 @@ export default function NewsletterSend({
   newsletterId,
   subject,
   hasUnsavedChanges,
+  onStalled,
 }: {
   newsletterId: string;
   subject: string;
   hasUnsavedChanges: boolean;
+  onStalled?: () => void;
 }) {
   const [info, setInfo] = useState<Status | null>(null);
   const [open, setOpen] = useState(false);
@@ -299,12 +303,17 @@ export default function NewsletterSend({
   }, [load]);
 
   // While it is sending, check progress every two seconds.
-  const sending = info?.status === "sending";
+  const stalled = Boolean(info?.stalled);
+  const sending = info?.status === "sending" && !stalled;
   useEffect(() => {
     if (!sending) return;
     const t = window.setInterval(load, 2000);
     return () => window.clearInterval(t);
   }, [sending, load]);
+
+  useEffect(() => {
+    if (stalled) onStalled?.();
+  }, [stalled, onStalled]);
 
   const sendTest = async () => {
     setTesting(true);
@@ -329,7 +338,9 @@ export default function NewsletterSend({
   const started = (queued: number) => {
     setOpen(false);
     setTarget({ queued, before: info?.sent_count ?? 0 });
-    setInfo((prev) => (prev ? { ...prev, status: "sending" } : prev));
+    setInfo((prev) =>
+      prev ? { ...prev, status: "sending", stalled: false } : prev,
+    );
     setNotice(null);
   };
 
@@ -383,6 +394,12 @@ export default function NewsletterSend({
               .
               {info.recipients_count > info.sent_count &&
                 ` ${info.recipients_count - info.sent_count} failed.`}
+            </p>
+          )}
+          {stalled && info && (
+            <p role="status" className="text-xs text-amber-300">
+              Sending stopped part-way. {info.sent_count} received it. Choose
+              recipients to send to the rest.
             </p>
           )}
           {hasUnsavedChanges && (

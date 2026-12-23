@@ -2,7 +2,8 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 
 const nlFind = jest.fn<(...a: unknown[]) => Promise<unknown>>();
-const nlUpdate = jest.fn<(...a: unknown[]) => Promise<unknown>>();
+const claimSend = jest.fn<(...a: unknown[]) => Promise<boolean>>();
+const settleSend = jest.fn<(...a: unknown[]) => Promise<void>>();
 const subFind = jest.fn<(...a: unknown[]) => Promise<unknown>>();
 const sendFind = jest.fn<(...a: unknown[]) => Promise<unknown>>();
 const runSend = jest.fn<(...a: unknown[]) => Promise<unknown>>();
@@ -11,7 +12,7 @@ let sending = false;
 
 jest.mock("@/lib/db", () => ({
   db: {
-    newsletter: { findUnique: nlFind, update: nlUpdate },
+    newsletter: { findUnique: nlFind },
     newsletterSubscriber: { findMany: subFind },
     newsletterSend: { findMany: sendFind },
   },
@@ -20,6 +21,8 @@ jest.mock("@/lib/newsletter-send", () => ({
   runSend: (...a: unknown[]) => runSend(...a),
   sendTest: (...a: unknown[]) => sendTest(...a),
   isSending: () => sending,
+  claimSend: (...a: unknown[]) => claimSend(...a),
+  settleSend: (...a: unknown[]) => settleSend(...a),
 }));
 jest.mock("@/lib/api-security", () => ({
   secureAdminRoute: (handler: (...a: unknown[]) => unknown) => (req: unknown) =>
@@ -32,9 +35,8 @@ let POST: (typeof import("@/app/api/admin/newsletters/[id]/send/route"))["POST"]
 let RECIPIENTS: (typeof import("@/app/api/admin/newsletters/[id]/recipients/route"))["GET"];
 beforeAll(async () => {
   ({ POST } = await import("@/app/api/admin/newsletters/[id]/send/route"));
-  ({ GET: RECIPIENTS } = await import(
-    "@/app/api/admin/newsletters/[id]/recipients/route"
-  ));
+  ({ GET: RECIPIENTS } =
+    await import("@/app/api/admin/newsletters/[id]/recipients/route"));
 });
 beforeEach(() => {
   jest.clearAllMocks();
@@ -45,7 +47,8 @@ beforeEach(() => {
     content: "<p>x</p>",
     status: "draft",
   });
-  nlUpdate.mockResolvedValue({});
+  claimSend.mockResolvedValue(true);
+  settleSend.mockResolvedValue(undefined);
   runSend.mockResolvedValue({ sent: 1, failed: 0 });
   sendTest.mockResolvedValue(undefined);
   sendFind.mockResolvedValue([]);
@@ -86,10 +89,8 @@ describe("POST /api/admin/newsletters/[id]/send", () => {
     const res = await post({ subscriberIds: ["a", "b"] });
     expect(res.status).toBe(202);
     expect(await res.json()).toEqual({ queued: 2, skipped: 0 });
-    expect(nlUpdate).toHaveBeenCalledWith({
-      where: { id: "n1" },
-      data: { status: "sending" },
-    });
+    expect(claimSend).toHaveBeenCalledWith("n1");
+    expect(settleSend).not.toHaveBeenCalled();
     expect(runSend).toHaveBeenCalledWith(
       "n1",
       expect.arrayContaining([expect.objectContaining({ id: "a" })]),
@@ -122,24 +123,37 @@ describe("POST /api/admin/newsletters/[id]/send", () => {
     subFind.mockResolvedValue([]);
     expect((await post({ subscriberIds: ["a"] })).status).toBe(400);
     expect(runSend).not.toHaveBeenCalled();
+    expect(settleSend).toHaveBeenCalledWith("n1");
   });
 
-  it("refuses to start a second send while one is running", async () => {
-    nlFind.mockResolvedValue({
-      id: "n1",
-      subject: "S",
-      content: "<p>x</p>",
-      status: "sending",
-    });
+  it("claims the newsletter before reading who is left", async () => {
+    subFind.mockResolvedValue([]);
+    await post({ subscriberIds: ["a"] });
+    const claimed = claimSend.mock.invocationCallOrder[0];
+    expect(claimed).toBeLessThan(subFind.mock.invocationCallOrder[0]);
+    expect(claimed).toBeLessThan(sendFind.mock.invocationCallOrder[0]);
+  });
+
+  it("reads no one when another request holds the newsletter", async () => {
+    claimSend.mockResolvedValue(false);
     expect((await post({ subscriberIds: ["a"] })).status).toBe(409);
+    expect(subFind).not.toHaveBeenCalled();
+    expect(sendFind).not.toHaveBeenCalled();
+    expect(runSend).not.toHaveBeenCalled();
+    expect(settleSend).not.toHaveBeenCalled();
+  });
+
+  it("lets go of the newsletter if reading the recipients fails", async () => {
+    subFind.mockRejectedValue(new Error("database away"));
+    expect((await post({ subscriberIds: ["a"] })).status).toBe(500);
+    expect(settleSend).toHaveBeenCalledWith("n1");
+    expect(runSend).not.toHaveBeenCalled();
+  });
+
+  it("refuses to start a second send while this server is running one", async () => {
     sending = true;
-    nlFind.mockResolvedValue({
-      id: "n1",
-      subject: "S",
-      content: "<p>x</p>",
-      status: "draft",
-    });
     expect((await post({ subscriberIds: ["a"] })).status).toBe(409);
+    expect(claimSend).not.toHaveBeenCalled();
   });
 
   it("needs a subject and a message", async () => {

@@ -239,17 +239,37 @@ Open a saved newsletter: the **Send** box on the right has two buttons.
 | Piece | Job |
 |---|---|
 | `GET /api/admin/newsletters/[id]/recipients` | Active subscribers, and whether each already got this issue |
-| `POST /api/admin/newsletters/[id]/send` | `{ test: true }` or `{ subscriberIds: [...] }`. Skips anyone unsubscribed or already sent, marks the newsletter `sending`, answers `202` at once and carries on in the background |
-| `src/lib/newsletter-send.ts` | Builds one email per person (their own unsubscribe link, `{name}` filled in, picture addresses made absolute, message sanitised) and sends them one at a time, 0.6 s apart, because Resend allows about two requests a second. Every attempt is saved in `newsletter_sends`, which the database keeps to one row per newsletter and person |
+| `POST /api/admin/newsletters/[id]/send` | `{ test: true }` or `{ subscriberIds: [...] }`. First claims the newsletter (marks it `sending` if no live send has it, else answers `409`), then skips anyone unsubscribed or already sent, answers `202` at once and carries on in the background |
+| `src/lib/newsletter-send.ts` | Builds one email per person (their own unsubscribe link, `{name}` filled in, picture addresses made absolute, message sanitised) and sends them one at a time, 0.6 s apart, because Resend allows about two requests a second. Every attempt is saved in `newsletter_sends`, which the database keeps to one row per newsletter and person. It waits at most 30 seconds for Resend to answer about one email, then records a failure and moves on |
+| `src/lib/timeout.ts` | `withTimeout`: stops waiting for something that does not answer |
 
 Why in the background: Cloudflare gives up on a web request after 100 seconds, and a long
 list takes longer than that. The screen shows a progress bar (it polls every two seconds)
 and you can leave the page. When it finishes the newsletter is **Sent** if anyone received
 it; if every email failed it goes back to **Draft** so you can retry (failed people can be
 chosen again; successful ones cannot be sent a duplicate). While sending, editing and
-deleting are blocked. If the server restarts mid-send, the newsletter stays `sending`: set
-it back with `update newsletters set status='draft' where id=...;` and send to the
-remaining people.
+deleting are blocked.
+
+**Making sure nobody gets it twice, and nothing gets stuck.** A send can be asked for twice
+at the same moment, the server can restart half way, and Resend can fail to answer.
+
+| Problem | What the site does |
+|---|---|
+| Two requests arrive together (a **race condition**). If each first reads the status and then writes `sending`, both can read "not sending" and both send | `claimSend` checks and marks in **one** database statement, so only one request wins. The other gets `409`. The list of people still to email is read only after winning, so it is up to date |
+| The server restarts mid-send | After every email the send updates the newsletter's `updated_at` (a **heartbeat**). If a newsletter says `sending` but has had no heartbeat for 5 minutes, it has **stopped part-way** |
+| The server dies after Resend accepts an email but before it is recorded | Each email carries an **idempotency key** made from the newsletter and the person. Resend remembers it for 24 hours, so trying again does not send a second email. After 24 hours that protection is gone for any email that was never recorded |
+| Resend does not answer | The send stops waiting after 30 seconds, records that person as failed and carries on. Trying them again uses the same key |
+
+**When a send has stopped part-way** there is nothing to fix by hand. The list shows
+*stopped part-way*, and the Send box says how many received it. Choose recipients and send
+again: the people who already have it are greyed out. You can also edit it first. Within
+the 24 hours, if the message has changed since the first try, Resend may refuse an email it
+already accepted under that key; it is then recorded as failed rather than sent again.
+Deleting stays blocked until it has been sent again or edited and saved.
+
+Sending still runs inside the website's own server process. Running it from a **job
+queue** (a list of work that a separate process takes from, and picks up again after a
+restart) is a later step, kept as a learning exercise for the owner.
 
 Unsubscribe links in newsletters no longer expire (the old 30-day limit would have broken
 the link in older emails). Scheduling a newsletter for later was removed from the form:
@@ -478,3 +498,8 @@ a one-line version of the full diagram, not a replacement for it.
 - **Mask (CSS):** using a shape as a stencil, so a block of colour shows only through it.
 - **Override:** text saved in the database that replaces the default text in the code.
 - **Inbox:** here, the Messages screen listing what the contact form saved.
+- **Race condition:** two things happening at once, where the result depends on which gets
+  there first.
+- **Heartbeat:** a regular "still alive" signal; when it stops, we assume the work stopped.
+- **Idempotency key:** a label sent with a request so that repeating the request does not
+  repeat the action.
