@@ -167,8 +167,15 @@ describe("runSend", () => {
     expect(send.mock.calls[0][0]).toMatchObject({
       to: "a@example.com",
       subject: "October",
-      headers: { "List-Unsubscribe": `<${BASE}/unsubscribe?token=tok>` },
+      headers: {
+        "List-Unsubscribe": `<${BASE}/api/newsletter/unsubscribe/one-click?token=tok>`,
+        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+      },
     });
+    // The link a person clicks in the message is still the page.
+    expect((send.mock.calls[0][0] as { html: string }).html).toContain(
+      `href="${BASE}/unsubscribe?token=tok"`,
+    );
     expect(sendUpsert).toHaveBeenCalledTimes(2);
     // The id from Resend is kept so its delivery reports can be matched to this email.
     expect(sendUpsert.mock.calls[0][0]).toMatchObject({
@@ -247,7 +254,10 @@ describe("runSend", () => {
     });
     // The same token is kept, so links in earlier emails keep working.
     expect(send.mock.calls[0][0]).toMatchObject({
-      headers: { "List-Unsubscribe": `<${BASE}/unsubscribe?token=tok>` },
+      headers: {
+        "List-Unsubscribe": `<${BASE}/api/newsletter/unsubscribe/one-click?token=tok>`,
+        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+      },
     });
   });
 

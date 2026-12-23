@@ -30,8 +30,9 @@ export const POST = withRateLimit(
       );
     }
 
+    const tokenHash = hashToken(token);
     const subscriber = await db.newsletterSubscriber.findFirst({
-      where: { confirmationTokenHash: hashToken(token) },
+      where: { confirmationTokenHash: tokenHash },
       select: {
         id: true,
         email: true,
@@ -40,13 +41,13 @@ export const POST = withRateLimit(
         confirmationExpiresAt: true,
       },
     });
-    if (!subscriber) {
-      // Wrong, already used, or never existed: the same answer for all three.
-      return NextResponse.json(
+    // Wrong, already used, or never existed: the same answer for all three.
+    const notValid = () =>
+      NextResponse.json(
         { error: "This confirmation link is not valid or was already used." },
         { status: 404 },
       );
-    }
+    if (!subscriber) return notValid();
     if (
       !subscriber.confirmationExpiresAt ||
       subscriber.confirmationExpiresAt < new Date()
@@ -70,36 +71,44 @@ export const POST = withRateLimit(
     );
     const now = new Date();
 
-    await db.newsletterSubscriber.update({
-      where: { id: subscriber.id },
-      data: {
-        isSubscribed: true,
-        confirmedAt: now,
-        subscribedAt: now,
-        unsubscribedAt: null,
-        // Counts how many times they have joined: the first confirmation is the first time.
-        ...(subscriber.confirmedAt
-          ? { subscriptionCount: { increment: 1 } }
-          : {}),
-        confirmationTokenHash: null,
-        confirmationExpiresAt: null,
-        unsubscribeToken,
-        unsubscribeTokenExpiresAt: null,
-        preferencesToken,
-        preferencesTokenExpiresAt: preferencesExpiresAt,
-        updatedAt: now,
-      },
-    });
+    // One transaction: the change and its audit row are saved together or not at all.
+    const confirmed = await db.$transaction(async (tx) => {
+      // Matching on the hash again means two clicks at once confirm only once.
+      const { count } = await tx.newsletterSubscriber.updateMany({
+        where: { id: subscriber.id, confirmationTokenHash: tokenHash },
+        data: {
+          isSubscribed: true,
+          confirmedAt: now,
+          subscribedAt: now,
+          unsubscribedAt: null,
+          // Counts how many times they have joined: the first confirmation is the first time.
+          ...(subscriber.confirmedAt
+            ? { subscriptionCount: { increment: 1 } }
+            : {}),
+          confirmationTokenHash: null,
+          confirmationExpiresAt: null,
+          unsubscribeToken,
+          unsubscribeTokenExpiresAt: null,
+          preferencesToken,
+          preferencesTokenExpiresAt: preferencesExpiresAt,
+          updatedAt: now,
+        },
+      });
 
-    await db.newsletterAuditLog.create({
-      data: {
-        subscriberId: subscriber.id,
-        action: "subscribed",
-        details: { email: subscriber.email, confirmed: true },
-        ipAddress: getClientIp(request.headers),
-        userAgent: request.headers.get("user-agent") || null,
-      },
+      if (count === 0) return false;
+
+      await tx.newsletterAuditLog.create({
+        data: {
+          subscriberId: subscriber.id,
+          action: "subscribed",
+          details: { email: subscriber.email, confirmed: true },
+          ipAddress: getClientIp(request.headers),
+          userAgent: request.headers.get("user-agent") || null,
+        },
+      });
+      return true;
     });
+    if (!confirmed) return notValid();
 
     // The welcome email and the note to the owner are nice to have: they never undo the confirmation.
     try {

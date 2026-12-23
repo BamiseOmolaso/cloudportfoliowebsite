@@ -5,6 +5,7 @@
 import { Resend } from "resend";
 import { db } from "./db";
 import { getSiteUrl } from "./site-url";
+import { unsubscribeHeaders } from "./unsubscribe";
 
 function escapeHtml(value: string): string {
   return value
@@ -172,7 +173,7 @@ export async function sendWelcomeEmail(
         </div>
       `,
       headers: {
-        "List-Unsubscribe": `<${unsubscribeUrl}>`,
+        ...unsubscribeHeaders(getSiteUrl(), unsubscribeToken),
         Precedence: "bulk",
         "X-Auto-Response-Suppress": "OOF",
       },

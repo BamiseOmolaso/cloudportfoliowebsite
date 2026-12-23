@@ -8,12 +8,14 @@ const audit = jest.fn<(...a: unknown[]) => Promise<unknown>>();
 const sendWelcome = jest.fn<(...a: unknown[]) => Promise<unknown>>();
 const notify = jest.fn<(...a: unknown[]) => Promise<unknown>>();
 
-jest.mock("@/lib/db", () => ({
-  db: {
-    newsletterSubscriber: { findFirst, update },
+jest.mock("@/lib/db", () => {
+  const db = {
+    newsletterSubscriber: { findFirst, updateMany: update },
     newsletterAuditLog: { create: audit },
-  },
-}));
+    $transaction: (work: (tx: unknown) => unknown) => work(db),
+  };
+  return { db };
+});
 jest.mock("@/lib/resend", () => ({
   sendWelcomeEmail: (...a: unknown[]) => sendWelcome(...a),
   sendAdminNotification: (...a: unknown[]) => notify(...a),
@@ -29,7 +31,7 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   jest.clearAllMocks();
-  update.mockResolvedValue({});
+  update.mockResolvedValue({ count: 1 });
   audit.mockResolvedValue({});
   sendWelcome.mockResolvedValue({});
   notify.mockResolvedValue({});
@@ -141,5 +143,23 @@ describe("POST /api/newsletter/confirm", () => {
     const res = await call({ token: TOKEN });
     expect(res.status).toBe(200);
     expect(update).toHaveBeenCalledTimes(1);
+  });
+
+  it("confirms only once when the button is pressed twice at once", async () => {
+    findFirst.mockResolvedValue(pending());
+    update.mockResolvedValueOnce({ count: 1 }).mockResolvedValue({ count: 0 });
+    const results = await Promise.all([
+      call({ token: TOKEN }),
+      call({ token: TOKEN }),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual([200, 404]);
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "s1", confirmationTokenHash: hashToken(TOKEN) },
+      }),
+    );
+    expect(audit).toHaveBeenCalledTimes(1);
+    expect(sendWelcome).toHaveBeenCalledTimes(1);
+    expect(notify).toHaveBeenCalledTimes(1);
   });
 });

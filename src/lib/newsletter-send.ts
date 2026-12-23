@@ -5,6 +5,7 @@ import { resend } from "@/lib/resend";
 import { sanitizeHtmlServer } from "@/lib/sanitize-server";
 import { getSiteUrl } from "@/lib/site-url";
 import { withTimeout } from "@/lib/timeout";
+import { unsubscribeHeaders } from "@/lib/unsubscribe";
 
 /**
  * Sending a newsletter.
@@ -240,7 +241,8 @@ export async function runSend(
       let errorMessage: string | null = null;
       let resendId: string | null = null;
       try {
-        const link = `${base}/unsubscribe?token=${await tokenFor(recipient)}`;
+        const token = await tokenFor(recipient);
+        const link = `${base}/unsubscribe?token=${token}`;
         const { html, text } = buildEmail(
           newsletter.content,
           recipient,
@@ -253,10 +255,7 @@ export async function runSend(
           subject: newsletter.subject,
           html,
           text,
-          headers: {
-            "List-Unsubscribe": `<${link}>`,
-            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-          },
+          headers: unsubscribeHeaders(base, token),
           // The same for every try, so a retry after a crash or a timeout is not a second email.
           idempotencyKey: `newsletter/${newsletterId}/${recipient.id}`,
         });
