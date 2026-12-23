@@ -39,6 +39,7 @@ privately. Do not add them to this repository.
 | 2 | **Rehearse a rollback** and record it in the table in runbook 03 |
 | 3 | Pin `ubuntu-latest` to a fixed version in the workflows |
 | Later | **Error reports with Sentry** (a service that collects errors and emails you). Plan: free plan, EU storage, server only so visitors' browsers load nothing new; include the errors the code already catches and logs; strip names, emails, messages, cookies and IP addresses before sending; keep the DSN (the address errors are sent to) in a Secret; add Sentry to the privacy policy |
+| Later | **Send newsletters through a job queue** (a saved waiting list of jobs). Today the website sends them itself, so a restart part-way stops the sending and leaves the issue marked "sending", which blocks a retry. Plan: pg-boss (keeps the queue in our PostgreSQL) and a small worker, one job per subscriber, checking `newsletter_sends` and using a Resend idempotency key so nobody gets an issue twice. Do this before running more than one copy of the website |
 | Later | Adopt cert-manager under ArgoCD; restore into the live database and after a full rebuild; run `infra/k8s/ops/restore-test.yaml` monthly |
 | Later | Real testimonials and checking the skill levels shown on the site |
 | Later | Decide about incoming mail and the old hosting (doc 09, section 10) |
