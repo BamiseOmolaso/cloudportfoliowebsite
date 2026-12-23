@@ -9,6 +9,7 @@ import {
 } from "@/lib/api-security";
 import { projectCreateSchema } from "@/lib/validation-schemas";
 import { getClientIp } from "@/lib/client-ip";
+import { audit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -114,7 +115,7 @@ export const POST = secureAdminRoute(async (request: NextRequest, user) => {
       },
     });
 
-    console.log("AUDIT:", {
+    audit({
       userId: user.id,
       userEmail: user.email,
       action: "project_created",
@@ -123,7 +124,6 @@ export const POST = secureAdminRoute(async (request: NextRequest, user) => {
       details: { title: project.title, slug: project.slug },
       ipAddress: getClientIp(request.headers),
       userAgent: request.headers.get("user-agent") || null,
-      timestamp: new Date().toISOString(),
     });
 
     return NextResponse.json(
@@ -150,7 +150,7 @@ export const POST = secureAdminRoute(async (request: NextRequest, user) => {
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Validation failed", details: error.errors },
+        { error: "Validation failed", details: error.issues },
         { status: 400 },
       );
     }

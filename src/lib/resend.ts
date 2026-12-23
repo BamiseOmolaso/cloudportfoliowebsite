@@ -5,6 +5,8 @@
 import { Resend } from "resend";
 import { db } from "./db";
 import { getSiteUrl } from "./site-url";
+import { withTimeout } from "./timeout";
+import { unsubscribeHeaders } from "./unsubscribe";
 
 function escapeHtml(value: string): string {
   return value
@@ -28,6 +30,12 @@ function getResend(): Resend {
   return resendInstance;
 }
 
+// Every call to Resend goes through this, so a Resend that never answers counts as a
+// failed call instead of keeping the visitor waiting.
+export const RESEND_TIMEOUT_MS = 10_000;
+const answered = <T>(call: Promise<T>) =>
+  withTimeout(call, RESEND_TIMEOUT_MS, "Resend");
+
 // Get domain from environment variable, fallback for backward compatibility
 const DOMAIN = process.env.RESEND_DOMAIN || "oluwabamiseomolaso.com.ng";
 
@@ -42,7 +50,7 @@ let cachedDomainId: string | null = null;
 async function getDomainIdByName(name: string): Promise<string | null> {
   if (cachedDomainId) return cachedDomainId;
   try {
-    const { data, error } = await getResend().domains.list();
+    const { data, error } = await answered(getResend().domains.list());
     if (error || !data) {
       console.error("Failed to list Resend domains:", error);
       return null;
@@ -72,15 +80,16 @@ export async function sendConfirmationEmail(
   const confirmUrl = `${getSiteUrl()}/newsletter/confirm?token=${token}`;
   const firstName = escapeHtml(name.split(" ")[0] || "there");
 
-  const { data, error } = await getResend().emails.send({
-    from: `Bamise Omolaso <${process.env.RESEND_FROM_EMAIL}>`,
-    replyTo:
-      process.env.CONTACT_EMAIL ||
-      process.env.RESEND_FROM_EMAIL ||
-      "noreply@example.com",
-    to: email,
-    subject: "Please confirm your subscription",
-    html: `
+  const { data, error } = await answered(
+    getResend().emails.send({
+      from: `Bamise Omolaso <${process.env.RESEND_FROM_EMAIL}>`,
+      replyTo:
+        process.env.CONTACT_EMAIL ||
+        process.env.RESEND_FROM_EMAIL ||
+        "noreply@example.com",
+      to: email,
+      subject: "Please confirm your subscription",
+      html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
         <h1 style="color: #4F46E5; margin-bottom: 24px;">One more step</h1>
         <p>Hi ${firstName},</p>
@@ -92,8 +101,9 @@ export async function sendConfirmationEmail(
         <p style="font-size: 12px; color: #888;">Button not working? Copy this address into your browser:<br>${confirmUrl}</p>
       </div>
     `,
-    text: `Hi ${name.split(" ")[0] || "there"},\n\nSomeone, hopefully you, asked to get my newsletter at this address. To finish, confirm here (the link works for 48 hours):\n\n${confirmUrl}\n\nIf you did not ask for this, ignore this email: nothing happens.`,
-  });
+      text: `Hi ${name.split(" ")[0] || "there"},\n\nSomeone, hopefully you, asked to get my newsletter at this address. To finish, confirm here (the link works for 48 hours):\n\n${confirmUrl}\n\nIf you did not ask for this, ignore this email: nothing happens.`,
+    }),
+  );
 
   if (error) {
     console.error("Error sending confirmation email:", error);
@@ -120,20 +130,21 @@ export async function sendWelcomeEmail(
     const isResubscription = subscriber?.unsubscribeReason != null;
     const firstName = escapeHtml(name.split(" ")[0] || "there");
 
-    const { data, error } = await getResend().emails.send({
-      from: `Bamise Omolaso <${process.env.RESEND_FROM_EMAIL}>`,
-      replyTo:
-        process.env.CONTACT_EMAIL ||
-        process.env.RESEND_FROM_EMAIL ||
-        (() => {
-          console.error("CONTACT_EMAIL or RESEND_FROM_EMAIL must be set");
-          return "noreply@example.com"; // Fallback for development only
-        })(),
-      to: email,
-      subject: isResubscription
-        ? `Welcome back, ${firstName}`
-        : `Welcome, ${firstName}`,
-      html: `
+    const { data, error } = await answered(
+      getResend().emails.send({
+        from: `Bamise Omolaso <${process.env.RESEND_FROM_EMAIL}>`,
+        replyTo:
+          process.env.CONTACT_EMAIL ||
+          process.env.RESEND_FROM_EMAIL ||
+          (() => {
+            console.error("CONTACT_EMAIL or RESEND_FROM_EMAIL must be set");
+            return "noreply@example.com"; // Fallback for development only
+          })(),
+        to: email,
+        subject: isResubscription
+          ? `Welcome back, ${firstName}`
+          : `Welcome, ${firstName}`,
+        html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
           <h1 style="color: #4F46E5; margin-bottom: 24px;">Welcome to My Newsletter!</h1>
           
@@ -171,12 +182,13 @@ export async function sendWelcomeEmail(
           </div>
         </div>
       `,
-      headers: {
-        "List-Unsubscribe": `<${unsubscribeUrl}>`,
-        Precedence: "bulk",
-        "X-Auto-Response-Suppress": "OOF",
-      },
-    });
+        headers: {
+          ...unsubscribeHeaders(getSiteUrl(), unsubscribeToken),
+          Precedence: "bulk",
+          "X-Auto-Response-Suppress": "OOF",
+        },
+      }),
+    );
 
     if (error) {
       console.error("Error sending welcome email:", error);
@@ -225,11 +237,12 @@ export async function sendAdminNotification(email: string, name?: string) {
       throw new Error("CONTACT_EMAIL environment variable must be set");
     }
 
-    const { data, error } = await getResend().emails.send({
-      from: `Bamise Omolaso <${process.env.RESEND_FROM_EMAIL}>`,
-      to: contactEmail,
-      subject: "🎉 New Newsletter Subscriber!",
-      html: `
+    const { data, error } = await answered(
+      getResend().emails.send({
+        from: `Bamise Omolaso <${process.env.RESEND_FROM_EMAIL}>`,
+        to: contactEmail,
+        subject: "🎉 New Newsletter Subscriber!",
+        html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
           <h1 style="color: #4F46E5;">New Newsletter Subscriber!</h1>
           
@@ -272,7 +285,8 @@ export async function sendAdminNotification(email: string, name?: string) {
           </p>
         </div>
       `,
-    });
+      }),
+    );
 
     if (error) {
       console.error("Error sending admin notification:", error);
@@ -292,8 +306,9 @@ export async function setupEmailAuthentication() {
     const domainId = await getDomainIdByName(DOMAIN);
 
     if (domainId) {
-      const { data: domainStatus, error: statusError } =
-        await getResend().domains.get(domainId);
+      const { data: domainStatus, error: statusError } = await answered(
+        getResend().domains.get(domainId),
+      );
       if (statusError) {
         console.error("Error getting domain status:", statusError);
         return null;
@@ -309,11 +324,12 @@ export async function setupEmailAuthentication() {
     }
 
     // Domain not yet registered with Resend — create it.
-    const { data: domain, error: setupError } =
-      await getResend().domains.create({
+    const { data: domain, error: setupError } = await answered(
+      getResend().domains.create({
         name: DOMAIN,
         region: "us-east-1",
-      });
+      }),
+    );
 
     if (setupError) {
       console.error("Error setting up domain:", setupError);
@@ -344,7 +360,9 @@ export async function verifyEmailAuthentication() {
       return false;
     }
 
-    const { data: domain, error } = await getResend().domains.verify(domainId);
+    const { data: domain, error } = await answered(
+      getResend().domains.verify(domainId),
+    );
 
     if (error) {
       console.error("Error verifying domain:", error);
@@ -371,7 +389,9 @@ export async function getEmailAuthenticationStatus() {
       return null;
     }
 
-    const { data: domain, error } = await getResend().domains.get(domainId);
+    const { data: domain, error } = await answered(
+      getResend().domains.get(domainId),
+    );
 
     if (error) {
       console.error("Error getting domain status:", error);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import RichEditor from "./RichEditor";
@@ -22,17 +22,22 @@ export default function NewsletterForm({ id }: { id?: string }) {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState("draft");
+  const [stalled, setStalled] = useState(false);
+  const markStalled = useCallback(() => setStalled(true), []);
 
   useEffect(() => {
     if (!id) return;
     fetch(`/api/admin/newsletters/${id}`)
       .then((r) =>
-        r.ok ? r.json() : Promise.reject(new Error("Could not load the newsletter")),
+        r.ok
+          ? r.json()
+          : Promise.reject(new Error("Could not load the newsletter")),
       )
       .then((d) => {
         setSubject(d.subject ?? "");
         setContent(d.content ?? "");
         setStatus(d.status ?? "draft");
+        setStalled(Boolean(d.stalled));
         setLoaded(true);
       })
       .catch((e: Error) => setError(e.message));
@@ -71,12 +76,15 @@ export default function NewsletterForm({ id }: { id?: string }) {
         },
       );
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Could not save the newsletter");
+      if (!res.ok)
+        throw new Error(data.error || "Could not save the newsletter");
       setDirty(false);
       setSaved(true);
       if (!id && data.id) router.replace(`/admin/newsletters/edit/${data.id}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save the newsletter");
+      setError(
+        e instanceof Error ? e.message : "Could not save the newsletter",
+      );
     } finally {
       setSaving(false);
     }
@@ -92,11 +100,15 @@ export default function NewsletterForm({ id }: { id?: string }) {
         </Link>
       </>
     ) : (
-      <div className="h-96 animate-pulse rounded-xl bg-gray-900" aria-busy="true" />
+      <div
+        className="h-96 animate-pulse rounded-xl bg-gray-900"
+        aria-busy="true"
+      />
     );
   }
 
-  const locked = status === "sending";
+  // A send that stopped part-way does not lock the editor.
+  const locked = status === "sending" && !stalled;
 
   return (
     <>
@@ -160,13 +172,14 @@ export default function NewsletterForm({ id }: { id?: string }) {
                 newsletterId={id}
                 subject={subject}
                 hasUnsavedChanges={dirty}
+                onStalled={markStalled}
               />
             </Panel>
           ) : (
             <Panel title="Send">
               <p className="text-sm text-gray-400">
-                Save the newsletter first. Then you can send yourself a test copy and
-                choose who receives it.
+                Save the newsletter first. Then you can send yourself a test
+                copy and choose who receives it.
               </p>
             </Panel>
           )}

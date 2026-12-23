@@ -1,15 +1,26 @@
 import { z } from "zod";
 
-// The length is checked first, on its own: in Zod 3 `.max()` still checks every item, so an
-// oversized list would build one error per item.
+// The length is checked first, on its own, so an oversized list is refused with one error
+// without looking at its items. Zod 4.6.6 and later also stops early for
+// `z.array(z.string()).max()`; this keeps that true whatever the library does.
 const textList = z
   .array(z.unknown())
   .max(100, "No more than 100 items")
-  .pipe(z.array(z.string()))
-  .default([]);
+  .pipe(z.array(z.string()));
 
+// A UTC time, with or without seconds. Zod 4's `.datetime()` alone requires the seconds.
+const isoDateTime = z.union(
+  [z.iso.datetime(), z.iso.datetime({ precision: -1 })],
+  { error: "Invalid datetime" },
+);
+
+const entryStatus = z.enum(["draft", "published", "scheduled"]);
+const newsletterStatus = z.enum(["draft", "scheduled", "sent"]);
+
+// Each `...Fields` object has no defaults: the update schema is built from it, because Zod 4
+// fills in a default even inside `.partial()`, which would overwrite what an edit left out.
 // Blog Post Schemas
-export const blogPostCreateSchema = z.object({
+const blogPostFields = z.object({
   title: z
     .string()
     .min(1, "Title is required")
@@ -47,18 +58,23 @@ export const blogPostCreateSchema = z.object({
     .string()
     .min(1, "Author is required")
     .max(100, "Author name must be less than 100 characters"),
-  status: z.enum(["draft", "published", "scheduled"]).default("draft"),
+  status: entryStatus,
 });
 
-export const blogPostUpdateSchema = blogPostCreateSchema.partial();
+export const blogPostCreateSchema = blogPostFields.extend({
+  tags: textList.default([]),
+  status: entryStatus.default("draft"),
+});
+
+export const blogPostUpdateSchema = blogPostFields.partial();
 
 export const blogPostPatchSchema = z.object({
   status: z.enum(["draft", "published", "scheduled"]).optional(),
-  publishedAt: z.string().datetime().optional().nullable(),
+  publishedAt: isoDateTime.optional().nullable(),
 });
 
 // Project Schemas
-export const projectCreateSchema = z.object({
+const projectFields = z.object({
   title: z
     .string()
     .min(1, "Title is required")
@@ -106,30 +122,39 @@ export const projectCreateSchema = z.object({
     .string()
     .min(1, "Author is required")
     .max(100, "Author name must be less than 100 characters"),
-  status: z.enum(["draft", "published", "scheduled"]).default("draft"),
+  status: entryStatus,
 });
 
-export const projectUpdateSchema = projectCreateSchema.partial();
+export const projectCreateSchema = projectFields.extend({
+  technologies: textList.default([]),
+  status: entryStatus.default("draft"),
+});
+
+export const projectUpdateSchema = projectFields.partial();
 
 export const projectPatchSchema = z.object({
   status: z.enum(["draft", "published", "scheduled"]).optional(),
-  publishedAt: z.string().datetime().optional().nullable(),
+  publishedAt: isoDateTime.optional().nullable(),
 });
 
 // Newsletter Schemas
-export const newsletterCreateSchema = z.object({
+const newsletterFields = z.object({
   subject: z
     .string()
     .min(1, "Subject is required")
     .max(200, "Subject must be less than 200 characters"),
   content: z.string().min(1, "Content is required"),
-  status: z.enum(["draft", "scheduled", "sent"]).default("draft"),
-  scheduled_for: z.string().datetime().optional().nullable(),
+  status: newsletterStatus,
+  scheduled_for: isoDateTime.optional().nullable(),
 });
 
-export const newsletterUpdateSchema = newsletterCreateSchema.partial();
+export const newsletterCreateSchema = newsletterFields.extend({
+  status: newsletterStatus.default("draft"),
+});
+
+export const newsletterUpdateSchema = newsletterFields.partial();
 
 // Newsletter Send Schema
 export const newsletterSendSchema = z.object({
-  newsletterId: z.string().uuid("Newsletter ID must be a valid UUID"),
+  newsletterId: z.string().guid("Newsletter ID must be a valid UUID"),
 });

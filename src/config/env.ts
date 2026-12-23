@@ -98,7 +98,7 @@ export function validateEnv() {
       }
 
       // Only throw at runtime when env vars should be present
-      const missingVars = error.errors
+      const missingVars = error.issues
         .map((err) => err.path.join("."))
         .join(", ");
       throw new Error(

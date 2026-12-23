@@ -73,6 +73,9 @@ const createRedisMock = (): RedisMockInstance => {
 jest.mock("@/lib/redis-client", () => {
   redisMockInstance = createRedisMock();
   return {
+    // The real outage behaviour is tested in redis-outage.test.ts.
+    markRedisDown: jest.fn(),
+    REDIS_CHECK_TIMEOUT_MS: 2000,
     getRedisClient: jest.fn(() => {
       // In tests, we can control whether Redis is available
       return process.env.MOCK_REDIS_AVAILABLE === "true"

@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 const putSchema = z.object({
   // path -> new text. An empty string, or the default text, removes the edit.
-  values: z.record(z.string().max(MAX_TEXT_LENGTH)).default({}),
+  values: z.record(z.string(), z.string().max(MAX_TEXT_LENGTH)).default({}),
   // The page's sections in the order to show them, each shown or hidden.
   layout: z
     .array(z.object({ id: z.string().max(40), visible: z.boolean() }))
@@ -156,7 +156,7 @@ async function putHandler(request: NextRequest, pageId: string) {
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Invalid request", details: error.errors },
+        { error: "Invalid request", details: error.issues },
         { status: 400 },
       );
     }

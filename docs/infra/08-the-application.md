@@ -17,7 +17,7 @@ doc puts the website itself on it.
 reaches the cluster, how the database tables get created, where secrets live, and how
 to read each manifest file.
 
-> **Status: live** on `oluwabamiseomolaso.com.ng`. Sections 1 to 8 describe how it works now.
+> **Status: live** on `oluwabamiseomolaso.com.ng`. Sections 1 to 8, 10 and 11 describe how it works now.
 > Section 9 is the record of the first deployment, on the test address, in October 2026.
 
 ---
@@ -241,6 +241,7 @@ app without Cloudflare (local development).
 | Migrate Job fails repeatedly | Wrong `DATABASE_URL`, or the database is down: `kubectl -n portfolio logs job/portfolio-migrate` |
 | `ImagePullBackOff` | The image tag does not exist, or the package is not public |
 | Website pod `CrashLoopBackOff` | `kubectl -n portfolio logs deploy/portfolio`: usually a missing or short `JWT_SECRET` (needs 32+ characters) |
+| No `AUDIT` lines after an admin change | The pod was replaced since the change (section 11) |
 | `OOMKilled` | Hit the 512 MiB limit: check `kubectl top pods -A` |
 | Certificate stays `False` | `kubectl -n portfolio describe certificate portfolio-tls` and see doc 05 |
 | ArgoCD shows `OutOfSync` for the Namespace | Harmless: the script created it first; sync once |
@@ -338,3 +339,65 @@ the test script). Before the fix none were blocked.
    rejected ones, so hammering the form keeps you blocked longer. After testing it you
    may be locked out of your own form for up to an hour.
 
+## 10. When an outside service does not answer
+
+The site leans on services it does not run. One that refuses a connection is easy: the
+call fails at once. The awkward one accepts the connection and then says nothing, and
+without a limit the visitor waits with it. So each call below has a **timeout**: after a
+set time we stop waiting and treat it as a failure.
+
+| Service | How long we wait | What happens then |
+|---|---|---|
+| Google reCAPTCHA (checks a form is used by a human) | 5 seconds | The visitor is told the check did not pass and can try again |
+| Resend, confirmation email for a newsletter sign-up | 10 seconds | "We could not send the confirmation email. Please try again in a few minutes." |
+| Resend, welcome email and the note to the owner | 10 seconds each | The subscription is still confirmed; the failure is only logged |
+| Resend, domain screens in the admin | 10 seconds a call (setting up makes two) | The admin sees an error message |
+| Resend, sending a newsletter | 30 seconds an email (doc 10) | That person is recorded as failed and the send carries on; you can choose them again |
+| Cloudflare R2 (stores uploaded images and CVs) | 5 seconds to connect, 30 seconds for an answer, per try | The storage library tries again a couple of times, so the admin can wait well over a minute before the upload fails |
+| Redis (counts requests for the rate limits) | 2 seconds, connecting included | The count moves into the website's own memory; the visitor notices nothing else |
+
+**Redis gets a circuit breaker.** Almost every form and admin request asks Redis for a
+count, so waiting 2 seconds each time would still be slow. After one failure the site
+throws that connection away and leaves Redis alone for 60 seconds, then tries a new one.
+Limits still apply during that time. They are counted in memory, starting from zero, and
+are forgotten if the pod restarts.
+
+The times are constants in the code: `security.ts`, `resend.ts`, `storage.ts` and
+`redis-client.ts`, all in `src/lib/`.
+
+## 11. The audit log
+
+These admin actions each write one line: creating, editing or deleting a blog post or a
+project, and creating, editing or sending a newsletter. The line says who did it, what was
+done, to which item, from which address and browser, and when.
+
+```text
+AUDIT {"userId":"<id>","userEmail":"admin@example.com","action":"blog_post_updated",...}
+```
+
+To read it:
+
+```bash
+kubectl -n portfolio logs deployment/portfolio | grep AUDIT
+```
+
+| Part | Meaning |
+|---|---|
+| `kubectl -n portfolio logs deployment/portfolio` | Print what the website has written since its pod started |
+| `grep AUDIT` | Keep only the audit lines |
+
+**Its limit: this is not a permanent record.** The lines live in the pod's log. When the
+pod is replaced (every release does this) they are gone, and a very long log is trimmed
+from the old end. Keeping them would mean writing them to the database or to a log store.
+
+**One trap.** The production build removes `console.log` from the code, so these lines
+are written with `console.info`, which `next.config.js` is told to keep. A test guards
+that setting.
+
+## 12. Glossary
+
+- **Timeout:** the longest we wait for an answer before giving up and calling it a failure.
+- **Circuit breaker:** after a service fails, stop calling it for a while instead of making
+  every request find out again; then try once more.
+- **Audit log:** a record of who changed what, and when.
+- **Pod:** one running copy of the website in the cluster.
