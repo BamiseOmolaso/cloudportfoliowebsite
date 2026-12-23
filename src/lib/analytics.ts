@@ -1,9 +1,10 @@
 import { createHmac } from "node:crypto";
 
 /**
- * Helpers for the site's own page-view counting. It stores no IP address and sets no
- * cookie: that is why it needs no consent banner. A "visitor" is a daily hash, so the
- * same person is one visitor within a day and a stranger again the next day.
+ * Helpers for the site's own page-view counting. It stores no IP address. A "visitor" is a
+ * daily hash made without a cookie, so the same person is one visitor within a day and a
+ * stranger again the next day. Only people who chose "Allow analytics" in the cookie banner
+ * can be recognised on a later day (`returningHash`).
  */
 
 const BOT =
@@ -61,6 +62,14 @@ export function timing(value: unknown): number | null {
     value <= 120_000
     ? Math.round(value)
     : null;
+}
+
+/** A scrambled form of the visitor cookie: the same on every visit, and not the cookie itself. */
+export function returningHash(visitorId: string, secret: string): string {
+  return createHmac("sha256", secret)
+    .update(`returning|${visitorId}`)
+    .digest("hex")
+    .slice(0, 32);
 }
 
 /** A hash that is the same for one browser on one day, and cannot be turned back into the address. */

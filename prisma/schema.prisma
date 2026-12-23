@@ -387,6 +387,8 @@ model PageView {
   country   String?  @db.VarChar(2)
   device    String   @db.VarChar(10)
   visitor   String   @db.VarChar(32)
+  /// Set only when the visitor allowed analytics cookies: recognises a later visit.
+  returningId String? @map("returning_id") @db.VarChar(32)
   loadMs    Int?     @map("load_ms")
   lcpMs     Int?     @map("lcp_ms")
   ttfbMs    Int?     @map("ttfb_ms")

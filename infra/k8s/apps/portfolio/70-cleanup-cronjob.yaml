@@ -1,6 +1,7 @@
 # Deletes old visitor records every night, so they are not kept for longer than needed:
 #   failed_attempts   refused newsletter sign-ups: deleted after 30 days
 #   blacklisted_ips   temporary blocks: deleted once they have expired
+#   page_views        the visit stays; the scrambled returning-visitor number goes after 180 days
 # It uses the website's own database login, not the superuser.
 # Try it by hand:
 #   kubectl -n portfolio create job --from=cronjob/delete-old-visitor-data cleanup-by-hand
@@ -52,6 +53,9 @@ spec:
                   DELETE FROM failed_attempts WHERE "timestamp" < now() - interval '30 days';
                   \echo blocks that have expired:
                   DELETE FROM blacklisted_ips WHERE expires_at < now();
+                  \echo returning-visitor numbers older than 180 days:
+                  UPDATE page_views SET returning_id = NULL
+                    WHERE returning_id IS NOT NULL AND created_at < now() - interval '180 days';
                   SQL
               env:
                 - name: DATABASE_URL
