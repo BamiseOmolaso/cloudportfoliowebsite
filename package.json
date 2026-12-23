@@ -47,6 +47,7 @@
     "dompurify": "^3.5.0",
     "dotenv": "^16.6.1",
     "framer-motion": "^10.18.0",
+    "html-to-text": "^10.0.1",
     "ioredis": "^5.11.1",
     "isomorphic-dompurify": "^2.36.0",
     "js-cookie": "^3.0.8",
