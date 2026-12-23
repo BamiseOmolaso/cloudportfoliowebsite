@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit comments on pull requests with possible mistakes. By default it only looks at
+# pull requests into the main branch, but here work goes into staging first.
+reviews:
+  auto_review:
+    enabled: true
+    base_branches:
+      - staging
