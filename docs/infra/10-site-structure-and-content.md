@@ -244,7 +244,7 @@ Open a saved newsletter: the **Send** box on the right has two buttons.
 | `src/lib/timeout.ts` | `withTimeout`: stops waiting for something that does not answer |
 
 Why in the background: Cloudflare gives up on a web request after 100 seconds, and a long
-list takes longer than that. The screen shows a progress bar (it polls every two seconds)
+list takes longer than that. The screen shows a progress bar (it polls every five seconds)
 and you can leave the page. When it finishes the newsletter is **Sent** if anyone received
 it; if every email failed it goes back to **Draft** so you can retry (failed people can be
 chosen again; successful ones cannot be sent a duplicate). While sending, editing and
@@ -498,6 +498,9 @@ a one-line version of the full diagram, not a replacement for it.
 - **Mask (CSS):** using a shape as a stencil, so a block of colour shows only through it.
 - **Override:** text saved in the database that replaces the default text in the code.
 - **Inbox:** here, the Messages screen listing what the contact form saved.
+- **Polling:** asking the server again every few seconds to see whether anything changed.
+- **Rate limit:** the most requests one visitor may make in a set time; more are refused
+  until the time passes.
 - **Race condition:** two things happening at once, where the result depends on which gets
   there first.
 - **Heartbeat:** a regular "still alive" signal; when it stops, we assume the work stopped.

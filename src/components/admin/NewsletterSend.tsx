@@ -302,12 +302,12 @@ export default function NewsletterSend({
     load();
   }, [load]);
 
-  // While it is sending, check progress every two seconds.
+  // While it is sending, check progress every five seconds.
   const stalled = Boolean(info?.stalled);
   const sending = info?.status === "sending" && !stalled;
   useEffect(() => {
     if (!sending) return;
-    const t = window.setInterval(load, 2000);
+    const t = window.setInterval(load, 5000);
     return () => window.clearInterval(t);
   }, [sending, load]);
 

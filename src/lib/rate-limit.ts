@@ -240,6 +240,18 @@ export const perEmailLimiter = new RateLimiter({
   prefix: "per-email:",
 });
 
+/**
+ * Admin requests that only look (GET, HEAD). Reading changes nothing, and the screens that
+ * show a newsletter being sent ask again every few seconds, so this is far higher than the
+ * limit on changes. Its own prefix keeps the two counts apart.
+ */
+export const adminReadLimiter = new RateLimiter({
+  maxRequests: 1500,
+  windowMs: 60 * 60 * 1000, // 1 hour
+  prefix: "admin-read:",
+});
+
+/** Admin requests that change something (every method except GET and HEAD). */
 export const adminLimiter = new RateLimiter({
   maxRequests: 50,
   windowMs: 60 * 60 * 1000, // 1 hour

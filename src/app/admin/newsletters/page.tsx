@@ -69,11 +69,11 @@ export default function NewslettersPage() {
     load();
   }, [load]);
 
-  // While anything is being sent, refresh the list every few seconds.
+  // While anything is being sent, refresh the list every five seconds.
   const anySending = items.some(isLive);
   useEffect(() => {
     if (!anySending) return;
-    const t = window.setInterval(() => load(true), 3000);
+    const t = window.setInterval(() => load(true), 5000);
     return () => window.clearInterval(t);
   }, [anySending, load]);
 
