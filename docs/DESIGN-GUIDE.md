@@ -349,8 +349,17 @@ placeholders (`<record-id>`, `example.com`).
   no email sent to a stranger more than once a day. See doc 10, "Repeat submissions and abuse".
 - Uploads: the file's real bytes decide its type; **SVG is refused**; 5 MB cap; unguessable
   names; server-side only.
-- **Analytics is cookie-free and stores no IP address.** Do not add cookies or third-party
-  scripts without updating the privacy policy and the cookie banner.
+- **Ask before setting an optional cookie.** Visits are counted without cookies or stored IP
+  addresses, for everyone. Only a visitor who presses **Allow analytics** in the cookie banner
+  gets the `visitor_id` cookie, which shows whether they come back. The rules:
+  - Nothing optional is set, and no optional outside script loads, before a yes. No answer
+    means no. `src/lib/cookie-choice.ts` is the only place that sets these cookies.
+  - A no is as easy as a yes: both buttons are the plain `btn`, side by side. This is the one
+    place without a violet `btn primary`, because colour would push people towards one answer.
+  - The answer must really do something, on the server too (`allowedVisitorId`).
+  - The visitor can change it: the privacy policy has a **Change my cookie choice** button.
+  - Adding a cookie or an outside script (PostHog, for example) means changing the banner, the
+    privacy policy (and its date) and this rule in the same pull request.
 - The Content-Security-Policy allows only this site, `data:` and `https:` images, and Google's
   reCAPTCHA script and frame (from its `recaptcha` paths only), plus Cloudflare Web Analytics
   (`static.cloudflareinsights.com` to load, `cloudflareinsights.com` to report). Do not

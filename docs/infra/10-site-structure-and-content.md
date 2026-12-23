@@ -476,14 +476,15 @@ that **nothing was collecting** (the code that sent them was never switched on, 
 Google Analytics snippet was never loaded either, so there was no data). Both were removed;
 `/admin/performance` redirects to **Analytics**.
 
-**Analytics** counts visits itself, so it works without Google and without a consent
-banner:
+**Analytics** counts visits itself, without Google. Counting needs no cookie. Recognising a
+visitor who comes back does, so the cookie banner asks first:
 
 | Piece | Job |
 |---|---|
 | `src/components/PageViewTracker.tsx` | In the public pages. Sends one small message per page view (the page, the referring site; the first view also carries load time, TTFB and LCP). Skips the admin panel and browsers set to Do Not Track |
 | `POST /api/analytics/collect` | Public. Ignores crawlers and link previews, the signed-in admin (so your own visits do not count), the admin and API paths, and anything malformed. Always answers 204, so analytics can never slow or break a page. Rate limited |
-| `page_views` table | path, referring site (name only), country (from Cloudflare's `CF-IPCountry`), device type, a daily visitor hash, and the three timings. **No IP address, no cookie** |
+| `page_views` table | path, referring site (name only), country (from Cloudflare's `CF-IPCountry`), device type, a daily visitor hash, and the three timings. **No IP address.** `returning_id` is filled in only for people who allowed analytics, and emptied after 180 days by the nightly clean-up job |
+| `src/components/CookieConsent.tsx`, `src/lib/cookie-choice.ts` | The banner, and what its two answers do. **Allow analytics** sets `visitor_id` (a random number, 180 days). **Essential only** deletes it. The server stores a scrambled form, and only when the choice cookie says yes |
 | `src/lib/analytics.ts` | `visitorHash` (HMAC of address + browser + date with the site secret: stable for a day, then a new stranger, and not reversible), bot, device, path and referrer helpers |
 | `GET /api/admin/analytics?days=7|30|90` | Totals, per-day series, top pages, referrers, countries, devices |
 
@@ -493,7 +494,8 @@ quarter of visits), the typical full load time, a visits-per-day chart, a per-pa
 with a speed verdict, and where visitors come from.
 
 What it cannot tell you, honestly: it only sees visitors whose browsers run scripts; a
-visitor is "new" every day, so returning-visitor figures are not possible; **country needs
+visitor is "new" every day, so returning visitors are only known among **people who allowed
+analytics cookies**, which is a small part of the visitors, not all of them; **country needs
 the site to be behind Cloudflare** (it is on the live site; locally the list stays empty);
 and old rows in `performance_metrics` and `lcp_metrics` (always empty) were left in the
 database rather than dropped. The privacy policy now explains this counting.

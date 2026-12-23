@@ -10,9 +10,15 @@ import {
   isCountedPath,
   normalizePath,
   referrerHost,
+  returningHash,
   timing,
   visitorHash,
 } from "@/lib/analytics";
+import {
+  allowedVisitorId,
+  CHOICE_COOKIE,
+  VISITOR_COOKIE,
+} from "@/lib/cookie-choice";
 
 export const dynamic = "force-dynamic";
 
@@ -52,6 +58,10 @@ export const POST = withRateLimit(
 
       const ua = userAgent as string;
       const secret = process.env.JWT_SECRET || "analytics-dev-secret";
+      const visitorId = allowedVisitorId(
+        request.cookies.get(CHOICE_COOKIE)?.value,
+        request.cookies.get(VISITOR_COOKIE)?.value,
+      );
       await db.pageView.create({
         data: {
           path,
@@ -64,6 +74,7 @@ export const POST = withRateLimit(
             secret,
             new Date().toISOString().slice(0, 10),
           ),
+          returningId: visitorId && returningHash(visitorId, secret),
           loadMs: timing(load),
           lcpMs: timing(lcp),
           ttfbMs: timing(ttfb),
