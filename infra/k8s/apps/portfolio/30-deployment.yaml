@@ -53,6 +53,10 @@ spec:
             - secretRef:
                 name: portfolio-webhooks
                 optional: true
+            # Lets the site check Cloudflare Access itself (infra/scripts/create-access-secret.sh).
+            - secretRef:
+                name: portfolio-access
+                optional: true
           # Next.js needs somewhere to write temporary files; give it throwaway folders.
           volumeMounts:
             - name: tmp

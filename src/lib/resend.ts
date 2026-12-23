@@ -112,6 +112,28 @@ export async function sendConfirmationEmail(
   return data;
 }
 
+/** Tells the owner that someone signed in to the admin. Never throws, so it cannot break a sign-in. */
+export async function sendSignInAlert(ip: string | null): Promise<void> {
+  const to = process.env.CONTACT_EMAIL;
+  if (!to) return;
+  try {
+    const { error } = await answered(
+      getResend().emails.send({
+        from: `Bamise Omolaso <${process.env.RESEND_FROM_EMAIL}>`,
+        to,
+        subject: "Someone signed in to your website admin",
+        text: `Someone signed in to the admin of your website.\n\nWhen: ${new Date().toUTCString()}\nFrom address: ${ip ?? "unknown"}\n\nIf this was you, there is nothing to do.\n\nIf it was not you, change ADMIN_PASSWORD and JWT_SECRET now. Changing JWT_SECRET signs everyone out.`,
+      }),
+    );
+    if (error) throw new Error(error.message);
+  } catch (err) {
+    console.error(
+      "Sign-in alert email failed:",
+      err instanceof Error ? err.message : "unknown reason",
+    );
+  }
+}
+
 export async function sendWelcomeEmail(
   email: string,
   name: string,

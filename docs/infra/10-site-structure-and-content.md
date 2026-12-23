@@ -190,6 +190,60 @@ Access gates `/admin`, `/login`, `/api/admin`, `/api/auth`, `/api/email-auth`,
 was deleted (the Subscribers screen has *Export CSV*), so the `api/subscribers` entry is
 harmless and can be removed.
 
+**What happens when you sign in**
+
+1. You open `/admin`. Cloudflare Access emails you a code and checks it.
+2. The site checks Cloudflare's signed note, so nobody can skip step 1.
+3. The site checks the two limits: 10 tries per address and 20 for the account, in 15 minutes.
+4. It compares the email and the password. The answer is the same whichever one is wrong.
+5. It signs you in for 7 days, and emails you that someone signed in.
+
+**How step 2 works.** Cloudflare adds a signed note to each request it lets through (a
+**JWT**, a short text whose signature proves who wrote it). `src/lib/access-gate.ts` checks
+that note at sign-in, on every admin page and on every admin API call: signed by Cloudflare,
+made for our application, still in date. Without it, the right password is refused.
+
+It needs two settings. Neither is a password, but they stay out of this public repository:
+
+| Setting | Where to find it (Cloudflare, Zero Trust, Access) |
+|---|---|
+| `CF_ACCESS_TEAM_DOMAIN` | The team name, ending in `.cloudflareaccess.com` |
+| `CF_ACCESS_AUD` | Applications, the admin application, **Application Audience (AUD) Tag** |
+
+**Turn it on** (once, after the release that contains it is live). With both settings blank the
+check is off, which is how it runs on a laptop.
+
+1. Save the two values. The script asks Cloudflare whether the team exists before it saves:
+
+   ```bash
+   bash infra/scripts/create-access-secret.sh
+   ```
+
+2. Restart the site so it reads them:
+
+   ```bash
+   kubectl -n portfolio rollout restart deployment/portfolio
+   ```
+
+3. In a private window, open `/admin`, enter the emailed code and sign in. Open **Messages** to
+   be sure the admin still loads.
+
+**If you cannot sign in afterwards**, the reason is in the log:
+
+```bash
+kubectl -n portfolio logs deployment/portfolio --since=15m | grep "Cloudflare Access"
+```
+
+| The log says | Do this |
+|---|---|
+| `missing or wrong` | Run the script again and check both values |
+| `jwt audience invalid` | The application was made again in Cloudflare and has a new AUD tag: run the script again |
+| `could not get the public keys` | The server cannot reach Cloudflare. Wait a few minutes |
+| nothing | No note arrived. The address you used is not covered by the Access application |
+
+To switch the check off: `kubectl -n portfolio delete secret portfolio-access`, then restart.
+Do this **before** you remove Cloudflare Access, or you lock yourself out.
+
 ## 9. Verified results
 
 The pages above are live. Release checks are recorded in the
@@ -509,6 +563,11 @@ a one-line version of the full diagram, not a replacement for it.
 
 ## 13. Glossary
 
+- **Cloudflare Access:** a login Cloudflare puts in front of chosen addresses. It emails a code.
+- **JWT** (JSON Web Token): a short signed text. Changing one letter breaks the signature.
+- **AUD tag:** the ID of our application in Cloudflare Access, so a note made for another
+  application is refused.
+- **Public key:** the half of a key pair anyone may have. It checks a signature but cannot make one.
 - **Landing page:** the page most visitors see first; its job is to get them to act.
 - **AIDA:** Attention, Interest, Desire, Action: the order a persuasive page follows.
 - **Eyebrow:** the small label above a heading.

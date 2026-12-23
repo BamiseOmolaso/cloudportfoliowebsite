@@ -167,9 +167,10 @@ flowchart LR
   CM["ConfigMap<br/>non-secret settings"] -->|"envFrom"| POD
 ```
 
-The repository is public, so no secret value may ever be in git. Two smaller Secrets are made
-the same way: `portfolio-media` (image storage, doc 11) and `portfolio-webhooks` (the key that
-checks Resend's delivery reports). The Secret is created
+The repository is public, so no secret value may ever be in git. Three smaller Secrets are made
+the same way: `portfolio-media` (image storage, doc 11), `portfolio-webhooks` (the key that
+checks Resend's delivery reports) and `portfolio-access` (lets the site check Cloudflare Access
+itself, doc 10, section 8). The Secret is created
 by hand, once, with `infra/scripts/create-portfolio-secrets.sh`.
 
 | Key in the Secret | What it is | Where it comes from |
