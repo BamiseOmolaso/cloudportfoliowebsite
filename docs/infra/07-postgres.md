@@ -217,17 +217,19 @@ having a backup job *delete* things is a risk: a bug there could remove good bac
 
 `infra/k8s/ops/restore-test.yaml` is a one-off Job that downloads the newest backup,
 restores it into a scratch database called `restore_test` (never the live one), counts
-tables and rows, and drops the scratch database. **Run it after the first backup, and
+the rows of every table beside the live database (which it only reads), and drops the scratch
+database. It fails when a table is missing, or is empty while the live one is not. **Run it after the first backup, and
 again from time to time.** It is deliberately not synced by ArgoCD: you run it on demand.
 
 ## 6. Secrets: created by hand, never in git
 
-Two Secrets, both in the `postgres` namespace:
+Three Secrets, all in the `postgres` namespace:
 
 | Secret | Keys | Used by |
 |---|---|---|
 | `postgres-credentials` | `postgres-password`, `app-password` | The database, and the backup job |
 | `r2-backup` | `access-key-id`, `secret-access-key`, `endpoint`, `bucket` | The backup upload (and the restore test) |
+| `backup-heartbeat` | `url` | Optional: tells an outside service that the backup worked ([doc 13](13-monitoring.md)) |
 
 Generate passwords that are safe to put inside a SQL script (letters and digits only):
 
@@ -389,9 +391,9 @@ kubectl apply -f infra/k8s/ops/restore-test.yaml
 kubectl -n postgres logs -f job/restore-test -c restore
 ```
 
-You should see the name of the file it restored from, then a table count and
-`smoke_test: ~1 rows`, then **`RESTORE TEST PASSED`**. (A row estimate can show `~0`
-right after a restore, before the statistics update; the table existing is what matters.)
+You should see the name of the file it restored from, then one line per table with its restored
+and live row counts, then **`RESTORE TEST PASSED`**. The live count can be a little higher, because
+people used the site after the backup was made.
 Then clean up: `kubectl -n postgres delete job restore-test`.
 
 ### Step H: prove the data survives a crash
@@ -434,6 +436,9 @@ All times are UTC on 2 October. Everything below was observed on the real cluste
 | **G** Restore test | Restored the newest backup into a scratch database: `1 tables in schema public`, `smoke_test: ~1 rows`, scratch database dropped, **`RESTORE TEST PASSED`** |
 | **H** Crash | Deleting `postgres-0` made Kubernetes start a new one on the same storage within a minute; Postgres' start time reset, and the test row **survived** |
 | **I** Strangers | From a pod in the `default` namespace, `pg_isready` answered `no response`: the network policy blocks outsiders |
+
+**Again with real data, 23 December 2026:** that night's backup restored in 13 seconds. All 19 tables
+came back, each with the same number of rows as the live database: **`RESTORE TEST PASSED`**.
 
 **Memory:** the node sat at about 57% (2.2 GB of 4 GB) with ArgoCD and Postgres running, so
 about 1.8 GB is left for the app and monitoring.
