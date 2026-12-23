@@ -13,6 +13,7 @@ import {
   settleSend,
 } from "@/lib/newsletter-send";
 import { getClientIp } from "@/lib/client-ip";
+import { audit } from "@/lib/audit";
 
 const bodySchema = z.union([
   z.object({ test: z.literal(true) }),
@@ -98,7 +99,7 @@ async function postHandler(
         );
       }
 
-      console.log("AUDIT:", {
+      audit({
         userId: user.id,
         userEmail: user.email,
         action: "newsletter_send_started",
@@ -110,7 +111,6 @@ async function postHandler(
         },
         ipAddress: getClientIp(request.headers),
         userAgent: request.headers.get("user-agent") || null,
-        timestamp: new Date().toISOString(),
       });
 
       // Carry on in the background; progress is read from /api/admin/newsletters/[id].

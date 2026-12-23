@@ -10,6 +10,7 @@ import { newsletterUpdateSchema } from "@/lib/validation-schemas";
 import { z } from "zod";
 import type { NewsletterUpdateData } from "@/types/database";
 import { getClientIp } from "@/lib/client-ip";
+import { audit } from "@/lib/audit";
 import { isStalled, settleSend } from "@/lib/newsletter-send";
 
 export const dynamic = "force-dynamic";
@@ -131,7 +132,7 @@ async function putHandler(
     });
 
     // Log audit event
-    console.log("AUDIT:", {
+    audit({
       userId: user.id,
       userEmail: user.email,
       action: "newsletter_updated",
@@ -140,7 +141,6 @@ async function putHandler(
       details: { subject: newsletter.subject },
       ipAddress: getClientIp(request.headers),
       userAgent: request.headers.get("user-agent") || null,
-      timestamp: new Date().toISOString(),
     });
 
     const transformed = {

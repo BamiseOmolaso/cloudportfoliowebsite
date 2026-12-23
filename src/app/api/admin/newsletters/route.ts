@@ -11,6 +11,7 @@ import {
 import { newsletterCreateSchema } from "@/lib/validation-schemas";
 import { z } from "zod";
 import { getClientIp } from "@/lib/client-ip";
+import { audit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -86,7 +87,7 @@ export const POST = secureAdminRoute(async (request: NextRequest, user) => {
     });
 
     // Log audit event
-    console.log("AUDIT:", {
+    audit({
       userId: user.id,
       userEmail: user.email,
       action: "newsletter_created",
@@ -95,7 +96,6 @@ export const POST = secureAdminRoute(async (request: NextRequest, user) => {
       details: { subject: newsletter.subject },
       ipAddress: getClientIp(request.headers),
       userAgent: request.headers.get("user-agent") || null,
-      timestamp: new Date().toISOString(),
     });
 
     return NextResponse.json(
