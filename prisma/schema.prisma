@@ -305,6 +305,9 @@ model ContactMessage {
   message   String   @db.Text
   read      Boolean  @default(false)
   replied   Boolean  @default(false)
+  // When the owner was emailed about this message. Empty = that email has not gone out, so
+  // the visitor sending the same message again must try it again.
+  notifiedAt DateTime? @map("notified_at") @db.Timestamptz
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   @@index([email])
