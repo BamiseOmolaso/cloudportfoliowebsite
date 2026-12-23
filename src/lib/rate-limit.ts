@@ -231,6 +231,16 @@ export const authLimiter = new RateLimiter({
   prefix: "auth:",
 });
 
+/**
+ * Sign-in tries for the one admin account, from all addresses together, so guessing from
+ * many addresses is limited too. Higher than authLimiter: one address cannot use it up.
+ */
+export const accountLimiter = new RateLimiter({
+  maxRequests: 20,
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  prefix: "auth-account:",
+});
+
 export const apiLimiter = new RateLimiter({
   maxRequests: 100,
   windowMs: 60 * 60 * 1000, // 1 hour
@@ -321,6 +331,7 @@ export async function cleanupRateLimits() {
   await Promise.all([
     contactFormLimiter.cleanup(),
     authLimiter.cleanup(),
+    accountLimiter.cleanup(),
     apiLimiter.cleanup(),
   ]);
 }

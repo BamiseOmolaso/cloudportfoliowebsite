@@ -190,6 +190,40 @@ Access gates `/admin`, `/login`, `/api/admin`, `/api/auth`, `/api/email-auth`,
 was deleted (the Subscribers screen has *Export CSV*), so the `api/subscribers` entry is
 harmless and can be removed.
 
+**The site checks too.** Cloudflare adds a signed note to each request it lets through (a
+**JWT**, a short text whose signature proves who wrote it). `src/lib/access-gate.ts` checks
+that note at sign-in, on every admin page and on every admin API call: signed by Cloudflare,
+made for our application, still in date. Without it, the right password is refused.
+
+It needs two settings. Neither is a password, but they stay out of this public repository:
+
+| Setting | Where to find it (Cloudflare, Zero Trust, Access) |
+|---|---|
+| `CF_ACCESS_TEAM_DOMAIN` | The team name, ending in `.cloudflareaccess.com` |
+| `CF_ACCESS_AUD` | Applications, the admin application, **Application Audience (AUD) Tag** |
+
+Save them with `bash infra/scripts/create-access-secret.sh`, then restart the site as the
+script says. With both blank the check is off, which is how it runs on a laptop.
+
+**If you cannot sign in afterwards**, the reason is in the log:
+
+```bash
+kubectl -n portfolio logs deployment/portfolio --since=15m | grep "Cloudflare Access"
+```
+
+| The log says | Do this |
+|---|---|
+| `missing or wrong` | Run the script again and check both values |
+| `jwt audience invalid` | The application was made again in Cloudflare and has a new AUD tag: run the script again |
+| `could not get the public keys` | The server cannot reach Cloudflare. Wait a few minutes |
+| nothing | No note arrived. The address you used is not covered by the Access application |
+
+To switch the check off: `kubectl -n portfolio delete secret portfolio-access`, then restart.
+Do this **before** you remove Cloudflare Access, or you lock yourself out.
+
+At sign-in there are also two limits (10 tries per address and 20 for the account in 15
+minutes) and an email to the owner each time someone signs in.
+
 ## 9. Verified results
 
 The pages above are live. Release checks are recorded in the
