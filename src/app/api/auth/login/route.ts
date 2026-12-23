@@ -2,7 +2,7 @@ import { NextResponse, NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { cookies } from "next/headers";
 import * as jwt from "jsonwebtoken";
-import { createHash, timingSafeEqual } from "crypto";
+import { timingSafeEqual } from "crypto";
 import { withRateLimit, accountLimiter, authLimiter } from "@/lib/rate-limit";
 import { addSecurityHeaders, handleError } from "@/lib/api-security";
 import { passedAccessGate } from "@/lib/access-gate";
@@ -10,10 +10,17 @@ import { requireAuth } from "@/lib/auth-middleware";
 import { getClientIp } from "@/lib/client-ip";
 import { sendSignInAlert } from "@/lib/resend";
 
-/** Compares without stopping at the first wrong letter, so the reply time gives nothing away. */
-function same(a: string, b: string): boolean {
-  const hash = (value: string) => createHash("sha256").update(value).digest();
-  return timingSafeEqual(hash(a), hash(b));
+/**
+ * Compares without stopping at the first wrong letter, so the reply time gives nothing away.
+ * The typed value is copied into a space as long as the real one, because timingSafeEqual
+ * needs two equal lengths.
+ */
+function same(typed: string, real: string): boolean {
+  const a = Buffer.from(typed);
+  const b = Buffer.from(real);
+  const padded = Buffer.alloc(b.length);
+  a.copy(padded);
+  return timingSafeEqual(padded, b) && a.length === b.length;
 }
 
 // Get JWT secret - must be set in environment variables

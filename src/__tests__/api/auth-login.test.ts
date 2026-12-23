@@ -293,6 +293,13 @@ describe("POST /api/auth/login", () => {
     expect(mockAlert).not.toHaveBeenCalled();
   });
 
+  it.each(["admin12", "admin1234", "admin123\0", "Admin123", "é"])(
+    "refuses a password that is only close to the right one: %j",
+    async (password) => {
+      expect((await signIn({ ...right, password })).status).toBe(401);
+    },
+  );
+
   it("refuses values that are not text", async () => {
     expect(
       (await signIn({ email: { a: 1 }, password: ["admin123"] })).status,
