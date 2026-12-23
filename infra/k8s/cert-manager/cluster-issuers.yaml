@@ -19,7 +19,7 @@ spec:
       - dns01:
           cloudflare:
             apiTokenSecretRef:
-              name: cloudflare-api-token # created by hand, see docs/infra/04-domain-and-https.md
+              name: cloudflare-api-token # created by hand, see docs/infra/05-domain-and-https.md
               key: api-token
 ---
 apiVersion: cert-manager.io/v1

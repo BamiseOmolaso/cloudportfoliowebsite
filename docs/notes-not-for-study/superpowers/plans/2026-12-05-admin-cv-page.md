@@ -11,7 +11,7 @@ primitives only; tests first; no Co-Authored-By lines; ask before a pull request
    Tests: `src/__tests__/api/admin-cvs.test.ts`.
 3. **Screens.** `/admin/cvs`, public `/cv`, menu entries, buttons point to `/cv`.
 4. **Footer location.** Editable "Footer" page; every footer reads the saved value.
-5. **Docs and checks.** Docs 10, design guide; tsc, eslint, jest, build, browser check.
+5. **Docs and checks.** Docs 11, design guide; tsc, eslint, jest, build, browser check.
 
 **Review focus:** a non-PDF renamed `.pdf`; two CVs with the same name; a failed upload
 leaving a broken row; replacing a file and still seeing the old one; every CV hidden.

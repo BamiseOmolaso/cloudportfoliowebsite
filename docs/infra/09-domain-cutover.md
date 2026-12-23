@@ -1,12 +1,20 @@
-# 08 · Cut-over: moving the real domain to the new site
+# 09 · Cut-over: moving the real domain to the new site
+
+**Code to review** (click to open the real files):
+
+- DNS: [dns/main.tf](../../infra/terraform/modules/dns/main.tf) · [envs/prod/main.tf](../../infra/terraform/envs/prod/main.tf)
+- Ingress and redirect: [50-ingress.yaml](../../infra/k8s/apps/portfolio/50-ingress.yaml) · [55-www-redirect.yaml](../../infra/k8s/apps/portfolio/55-www-redirect.yaml)
+- Firewall: [firewall/main.tf](../../infra/terraform/modules/firewall/main.tf)
+
+> **Kind: Learn.** Where this fits: [map of all the docs](../README.md).
 
 Until now the new site lived on a test address (`test.oluwabamiseomolaso.com.ng`)
 while `oluwabamiseomolaso.com.ng` still showed an old, almost empty WordPress site. This
 doc explains how we switch the real domain, in an order that cannot leave visitors on a
 broken page and that can be undone in seconds.
 
-> **Status: in progress.** Steps 1 to 4 are done and verified (section 8). Step 5, the
-> switch itself, is next.
+> **Status: done.** The real domain now serves the new site. This page is the record of how
+> the switch was made, written before it happened: "today" and "next" below mean 3 October 2026.
 
 ---
 

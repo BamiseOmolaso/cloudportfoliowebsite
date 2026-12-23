@@ -4,6 +4,8 @@ import { db } from "@/lib/db";
 import { resend } from "@/lib/resend";
 import { sanitizeHtmlServer } from "@/lib/sanitize-server";
 import { getSiteUrl } from "@/lib/site-url";
+import { withTimeout } from "@/lib/timeout";
+import { unsubscribeHeaders } from "@/lib/unsubscribe";
 
 /**
  * Sending a newsletter.
@@ -15,10 +17,20 @@ import { getSiteUrl } from "@/lib/site-url";
  *
  * Every attempt is recorded in `newsletter_sends` (one row per newsletter and person,
  * enforced by the database), which is what stops anyone getting the same issue twice.
+ *
+ * While sending, the newsletter is "claimed" (status `sending`) so a second request cannot
+ * start the same send. The claim is kept alive after every email; if it goes quiet (the
+ * server restarted, say) another send may take over.
  */
 
 /** Resend's limit is 2 requests a second; stay safely under it. */
 export const SEND_DELAY_MS = 600;
+
+/** A send that has not reported progress for this long has stopped. */
+export const STALE_AFTER_MS = 5 * 60 * 1000;
+
+/** The longest we wait for Resend to answer about one email. */
+export const SEND_TIMEOUT_MS = 30_000;
 
 /** The first word of a name, so "Ada Obi" is greeted as "Ada". */
 export const firstNameOf = (name: string | null | undefined): string =>
@@ -105,10 +117,16 @@ type Sender = (message: {
   html: string;
   text: string;
   headers?: Record<string, string>;
+  /** Resend does not send a second email for a key it has seen in the last 24 hours. */
+  idempotencyKey?: string;
 }) => Promise<{ id?: string | null; error: { message: string } | null }>;
 
-const defaultSender: Sender = async (message) => {
-  const { data, error } = await resend().emails.send(message);
+const defaultSender: Sender = async ({ idempotencyKey, ...email }) => {
+  const { data, error } = await withTimeout(
+    resend().emails.send(email, { idempotencyKey }),
+    SEND_TIMEOUT_MS,
+    "Resend",
+  );
   return { id: data?.id ?? null, error };
 };
 
@@ -140,6 +158,53 @@ export async function sendTest(
   if (error) throw new Error(error.message);
 }
 
+/** True when a send says it is running but has stopped making progress. */
+export const isStalled = (
+  newsletter: { status: string; updatedAt: Date },
+  now: Date = new Date(),
+): boolean =>
+  newsletter.status === "sending" &&
+  now.getTime() - newsletter.updatedAt.getTime() > STALE_AFTER_MS;
+
+/**
+ * Mark a newsletter as sending, unless a live send already has it. Checking and marking is
+ * one database statement, so of several requests arriving together only one gets `true`.
+ */
+export async function claimSend(newsletterId: string): Promise<boolean> {
+  const now = new Date();
+  const { count } = await db.newsletter.updateMany({
+    where: {
+      id: newsletterId,
+      OR: [
+        { status: { not: "sending" } },
+        { updatedAt: { lt: new Date(now.getTime() - STALE_AFTER_MS) } },
+      ],
+    },
+    data: { status: "sending", updatedAt: now },
+  });
+  return count === 1;
+}
+
+/**
+ * Give up the claim: "sent" once anyone has received it, otherwise back to a draft so it
+ * can be retried. `sentAt` is only changed when a date is given.
+ */
+export async function settleSend(
+  newsletterId: string,
+  sentAt?: Date,
+): Promise<void> {
+  const delivered = await db.newsletterSend.count({
+    where: { newsletterId, status: "sent" },
+  });
+  await db.newsletter.update({
+    where: { id: newsletterId },
+    data:
+      delivered > 0
+        ? { status: "sent", ...(sentAt && { sentAt }) }
+        : { status: "draft" },
+  });
+}
+
 export interface SendOptions {
   send?: Sender;
   delayMs?: number;
@@ -147,36 +212,37 @@ export interface SendOptions {
 
 /**
  * Send to the given people, skipping anyone who already received this issue or is no
- * longer subscribed. Resolves when finished; the caller does not have to wait for it.
+ * longer subscribed. The caller must have claimed the newsletter first (`claimSend`).
+ * Resolves when finished; the caller does not have to wait for it.
  */
 export async function runSend(
   newsletterId: string,
   recipients: Recipient[],
   { send = defaultSender, delayMs = SEND_DELAY_MS }: SendOptions = {},
 ): Promise<{ sent: number; failed: number }> {
-  const newsletter = await db.newsletter.findUnique({
-    where: { id: newsletterId },
-  });
-  if (!newsletter) throw new Error("Newsletter not found");
-
   inFlight.add(newsletterId);
-  await db.newsletter.update({
-    where: { id: newsletterId },
-    data: { status: "sending" },
-  });
-
-  const base = getSiteUrl();
   let sent = 0;
   let failed = 0;
+  let missing = false;
 
   try {
+    const newsletter = await db.newsletter.findUnique({
+      where: { id: newsletterId },
+    });
+    if (!newsletter) {
+      missing = true;
+      throw new Error("Newsletter not found");
+    }
+    const base = getSiteUrl();
+
     for (let i = 0; i < recipients.length; i++) {
       const recipient = recipients[i];
       let status: "sent" | "failed" = "sent";
       let errorMessage: string | null = null;
       let resendId: string | null = null;
       try {
-        const link = `${base}/unsubscribe?token=${await tokenFor(recipient)}`;
+        const token = await tokenFor(recipient);
+        const link = `${base}/unsubscribe?token=${token}`;
         const { html, text } = buildEmail(
           newsletter.content,
           recipient,
@@ -189,10 +255,9 @@ export async function runSend(
           subject: newsletter.subject,
           html,
           text,
-          headers: {
-            "List-Unsubscribe": `<${link}>`,
-            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-          },
+          headers: unsubscribeHeaders(base, token),
+          // The same for every try, so a retry after a crash or a timeout is not a second email.
+          idempotencyKey: `newsletter/${newsletterId}/${recipient.id}`,
         });
         if (error) throw new Error(error.message);
         resendId = id ?? null;
@@ -235,21 +300,17 @@ export async function runSend(
       });
       if (status === "sent") sent++;
       else failed++;
+      // The heartbeat: says this send is still alive.
+      await db.newsletter.update({
+        where: { id: newsletterId },
+        data: { updatedAt: new Date() },
+      });
       if (i < recipients.length - 1) await sleep(delayMs);
     }
   } finally {
     inFlight.delete(newsletterId);
-    // "sent" once anyone has received it; otherwise back to a draft so it can be retried.
-    const delivered = await db.newsletterSend.count({
-      where: { newsletterId, status: "sent" },
-    });
-    await db.newsletter.update({
-      where: { id: newsletterId },
-      data:
-        delivered > 0
-          ? { status: "sent", sentAt: new Date() }
-          : { status: "draft" },
-    });
+    if (!missing)
+      await settleSend(newsletterId, sent > 0 ? new Date() : undefined);
   }
   return { sent, failed };
 }

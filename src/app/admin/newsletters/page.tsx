@@ -20,6 +20,7 @@ interface Newsletter {
   id: string;
   subject: string;
   status: "draft" | "sending" | "sent" | "scheduled";
+  stalled?: boolean;
   recipients_count: number;
   sent_count?: number;
   created_at: string;
@@ -36,6 +37,9 @@ const TABS = [
 
 const badge = (s: Newsletter["status"]) =>
   s === "sent" ? "published" : s === "sending" ? "scheduled" : "draft";
+
+/** Being sent right now, as opposed to a send that stopped part-way. */
+const isLive = (n: Newsletter) => n.status === "sending" && !n.stalled;
 
 export default function NewslettersPage() {
   const [items, setItems] = useState<Newsletter[]>([]);
@@ -65,11 +69,11 @@ export default function NewslettersPage() {
     load();
   }, [load]);
 
-  // While anything is being sent, refresh the list every few seconds.
-  const anySending = items.some((n) => n.status === "sending");
+  // While anything is being sent, refresh the list every five seconds.
+  const anySending = items.some(isLive);
   useEffect(() => {
     if (!anySending) return;
-    const t = window.setInterval(() => load(true), 3000);
+    const t = window.setInterval(() => load(true), 5000);
     return () => window.clearInterval(t);
   }, [anySending, load]);
 
@@ -201,15 +205,18 @@ export default function NewslettersPage() {
                       >
                         {n.subject}
                       </Link>
-                      <StatusBadge status={badge(n.status)} label={n.status} />
+                      <StatusBadge
+                        status={badge(n.stalled ? "draft" : n.status)}
+                        label={n.stalled ? "stopped" : n.status}
+                      />
                     </div>
                     <p className="mt-0.5 text-xs text-gray-500">
                       Created {format(new Date(n.created_at), "d MMM yyyy")}
                       {n.status === "sent" &&
                         n.sent_at &&
                         ` · sent ${format(new Date(n.sent_at), "d MMM yyyy, HH:mm")}`}
-                      {n.status === "sending" &&
-                        ` · sending… ${n.stats.total} done`}
+                      {isLive(n) && ` · sending… ${n.stats.total} done`}
+                      {n.stalled && " · stopped part-way"}
                     </p>
                     {hasSends && <StatChips stats={n.stats} />}
                   </div>
@@ -220,7 +227,7 @@ export default function NewslettersPage() {
                     >
                       Edit
                     </Link>
-                    {n.status !== "sending" && (
+                    {!isLive(n) && (
                       <button
                         type="button"
                         className={button("primary")}

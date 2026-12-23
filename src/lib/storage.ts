@@ -33,11 +33,20 @@ export function storageMode(): StorageMode {
   return process.env.NODE_ENV === "production" ? "none" : "local";
 }
 
+// How long one try may take before it counts as failed (the SDK then retries as usual).
+// throwOnRequestTimeout matters: without it the SDK only logs a warning and keeps waiting.
+const R2_TIMEOUTS = {
+  connectionTimeout: 5_000,
+  requestTimeout: 30_000,
+  throwOnRequestTimeout: true,
+};
+
 let client: S3Client | undefined;
 function r2() {
   const e = env();
   client ??= new S3Client({
     region: "auto",
+    requestHandler: R2_TIMEOUTS,
     endpoint: `https://${e.account}.r2.cloudflarestorage.com`,
     credentials: {
       accessKeyId: e.accessKey as string,

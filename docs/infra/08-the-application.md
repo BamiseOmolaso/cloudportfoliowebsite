@@ -1,4 +1,14 @@
-# 07 · The application: from a commit to a running website
+# 08 · The application: from a commit to a running website
+
+> **Kind: Learn.** Where this fits: [map of all the docs](../README.md).
+
+**Code to review** (click to open the real files):
+
+- Images: [Dockerfile](../../Dockerfile) · [build-image.yml](../../.github/workflows/build-image.yml) · [02-docker.md](02-docker.md)
+- Manifests: [10-configmap.yaml](../../infra/k8s/apps/portfolio/10-configmap.yaml) · [20-migrate-job.yaml](../../infra/k8s/apps/portfolio/20-migrate-job.yaml) · [30-deployment.yaml](../../infra/k8s/apps/portfolio/30-deployment.yaml) · [40-service.yaml](../../infra/k8s/apps/portfolio/40-service.yaml) · [50-ingress.yaml](../../infra/k8s/apps/portfolio/50-ingress.yaml) · [60-networkpolicy.yaml](../../infra/k8s/apps/portfolio/60-networkpolicy.yaml)
+- Secrets: [create-portfolio-secrets.sh](../../infra/scripts/create-portfolio-secrets.sh)
+- Visitor IP: [client-ip.ts](../../src/lib/client-ip.ts) · [middleware.ts](../../src/middleware.ts)
+- Health check and database: [health/route.ts](../../src/app/api/health/route.ts) · [schema.prisma](../../prisma/schema.prisma) · [migration_lock.toml](../../prisma/migrations/migration_lock.toml)
 
 Docs 01 to 06 built the platform: server, Kubernetes, HTTPS, GitOps, database. This
 doc puts the website itself on it.
@@ -7,8 +17,8 @@ doc puts the website itself on it.
 reaches the cluster, how the database tables get created, where secrets live, and how
 to read each manifest file.
 
-> **Status: verified** on `test.oluwabamiseomolaso.com.ng` (section 9). The real domain
-> is not switched over yet, and the visitor-IP limit in section 7 is still open.
+> **Status: live** on `oluwabamiseomolaso.com.ng`. Sections 1 to 8, 10 and 11 describe how it works now.
+> Section 9 is the record of the first deployment, on the test address, in October 2026.
 
 ---
 
@@ -16,7 +26,7 @@ to read each manifest file.
 
 ```mermaid
 flowchart LR
-  DEV["You: git push"] --> GH["GitHub: staging branch"]
+  DEV["You: merge a pull request"] --> GH["GitHub: staging branch"]
   GH --> CI["GitHub Actions<br/>build-image.yml"]
   CI -->|"push images"| GHCR[("GHCR<br/>image registry")]
   GH -->|"watches"| ARGO["ArgoCD"]
@@ -36,9 +46,10 @@ Two separate things happen, and it helps to keep them apart:
 | **Build** | GitHub Actions | Two container images in the registry, tagged with the commit |
 | **Deploy** | ArgoCD | The cluster running the version named in git |
 
-Building does **not** deploy. To release a version you change the image tag in
-`infra/k8s/apps/portfolio/` in a pull request. That makes every release a reviewed,
-reversible git change (a rollback is a revert).
+Building does **not** deploy. A release changes the image named in
+`infra/k8s/apps/portfolio/`. The release app (a bot) writes that change for you, and you
+approve it into `main` ([release runbook](runbooks/03-release-and-rollback.md)). That makes
+every release a reviewed, reversible git change (a rollback is a revert).
 
 ## 2. The two images
 
@@ -52,8 +63,9 @@ The migrator carries the tools needed to change the database, but only runs brie
 Keeping them apart means the always-on, internet-facing container has less in it.
 
 **Tags.** An image is named `ghcr.io/<owner>/<name>:sha-<first 7 characters of the
-commit>`. A tag like this never changes meaning, so the cluster always runs exactly
-what you reviewed. `latest` is avoided because nobody can tell which version it is.
+commit>`. The manifests also name the image's **digest** (a fingerprint of its contents),
+so the cluster runs exactly what was built. `latest` is avoided because nobody can tell
+which version it is.
 
 **`NEXT_PUBLIC_*` values** (site URL, reCAPTCHA *site* key, analytics ID) are baked
 into the browser code when the image is built, because browsers cannot read the
@@ -65,7 +77,7 @@ cluster's settings. They are public by design, so they are GitHub repository
 ```mermaid
 sequenceDiagram
   autonumber
-  participant G as git (staging)
+  participant G as git (main)
   participant A as ArgoCD
   participant N as Namespace and config
   participant J as Migrate Job
@@ -92,11 +104,12 @@ All in `infra/k8s/apps/portfolio/`. Numbers are just reading order.
 |---|---|---|
 | `00-namespace.yaml` | A folder for the website | Label `pod-security...: restricted` makes Kubernetes reject any pod that runs as root |
 | `10-configmap.yaml` | Non-secret settings | `HOSTNAME: 0.0.0.0` lets the Service reach the app inside the pod |
-| `20-migrate-job.yaml` | Creates/updates tables | An ArgoCD **hook**; `backoffLimit: 6` retries, because a brand-new pod can be blocked from the database for a second or two by the network policy (doc 06) |
+| `20-migrate-job.yaml` | Creates/updates tables | An ArgoCD **hook**; `backoffLimit: 6` retries, because a brand-new pod can be blocked from the database for a second or two by the network policy (doc 07) |
 | `30-deployment.yaml` | Keeps the website running | See below |
 | `40-service.yaml` | Stable internal address | Port 80 forwards to the container's 3000 |
-| `50-ingress.yaml` | Hostname to Service, plus the HTTPS certificate | The `cert-manager.io/cluster-issuer` annotation requests the certificate (doc 04) |
+| `50-ingress.yaml` | Hostname to Service, plus the HTTPS certificate | The `cert-manager.io/cluster-issuer` annotation requests the certificate (doc 05) |
 | `60-networkpolicy.yaml` | Who may connect | Deny everything, then allow only Traefik, on port 3000 |
+| `70-cleanup-cronjob.yaml` | Deletes old visitor records every night | See "Deleting old visitor records" below |
 
 ### Reading the Deployment
 
@@ -104,6 +117,7 @@ All in `infra/k8s/apps/portfolio/`. Numbers are just reading order.
 |---|---|
 | `replicas: 1` | One copy. A second would only use more of the 4 GB |
 | `maxUnavailable: 0`, `maxSurge: 1` | During an update, start the new copy first, and only remove the old one once the new one is ready: no downtime |
+| `preStop: sleep 10` | The old copy waits 10 seconds before stopping, so the front door stops sending it visitors first (without this, a release could show one `502` error) |
 | `runAsNonRoot`, `runAsUser: 1001` | Never root |
 | `allowPrivilegeEscalation: false`, `capabilities: drop: [ALL]` | The process cannot gain extra powers |
 | `readOnlyRootFilesystem: true` | The app cannot modify its own files, so an attacker cannot plant code |
@@ -113,10 +127,34 @@ All in `infra/k8s/apps/portfolio/`. Numbers are just reading order.
 | `readinessProbe` | "Ready for visitors?" No traffic arrives until it passes |
 | `requests` / `limits` | The memory it is promised / the most it may use (512 MiB). A leak is stopped here instead of starving the whole server |
 
-> **A limit of the health check:** `/api/health` only proves the web process answers.
+> **What the health check proves:** `/api/health` only proves the web process answers.
 > It does not check the database. That is fine for "restart if dead"; it would be wrong
 > for "stop sending traffic if the database is down", which is why it is not used that
 > way.
+
+### Deleting old visitor records
+
+When the newsletter form refuses a sign-up, the site notes the visitor's IP address, email address
+and browser, to spot repeated attempts. Personal data should not be kept for longer than it is
+needed, so a **CronJob** (Kubernetes' timer for repeating work) deletes it at 03:47 UTC every night:
+
+| Records | Table | Deleted |
+|---|---|---|
+| Refused sign-ups | `failed_attempts` | After 30 days |
+| Temporary blocks | `blacklisted_ips` | Once they have expired. Blocks with no end date stay |
+
+A deleted record can still be inside a nightly backup for up to 30 more days, because that is how
+long backups are kept (doc 07).
+
+Run it now, and read what it did:
+
+```bash
+kubectl -n portfolio create job --from=cronjob/delete-old-visitor-data cleanup-by-hand
+kubectl -n portfolio logs -f job/cleanup-by-hand
+```
+
+Tested on 23 December 2026 against a throwaway database: a 31-day-old record and an expired block
+were deleted; a 29-day-old record, an active block and an endless block stayed.
 
 ## 5. Secrets: where they live and how they get there
 
@@ -129,7 +167,9 @@ flowchart LR
   CM["ConfigMap<br/>non-secret settings"] -->|"envFrom"| POD
 ```
 
-The repository is public, so no secret value may ever be in git. The Secret is created
+The repository is public, so no secret value may ever be in git. Two smaller Secrets are made
+the same way: `portfolio-media` (image storage, doc 11) and `portfolio-webhooks` (the key that
+checks Resend's delivery reports). The Secret is created
 by hand, once, with `infra/scripts/create-portfolio-secrets.sh`.
 
 | Key in the Secret | What it is | Where it comes from |
@@ -155,9 +195,8 @@ by hand, once, with `infra/scripts/create-portfolio-secrets.sh`.
 | `mktemp`, `chmod 600`, `trap 'rm -f' EXIT` | A private temporary file that is always deleted, even on error |
 | `--dry-run=client -o yaml \| kubectl apply -f -` | Create **or** update: safe to run again |
 
-**Honest limits.** A Kubernetes Secret is only as private as access to the cluster. We
-turned on encryption of Secrets at rest (doc 03). A later improvement is Sealed
-Secrets or SOPS, so secrets can live encrypted in git (see the TODO list).
+A Kubernetes Secret is only as private as access to the cluster. Encryption of Secrets at
+rest is switched on (doc 04).
 
 ## 6. Run it (you do these)
 
@@ -178,7 +217,7 @@ Secrets or SOPS, so secrets can live encrypted in git (see the TODO list).
    kubectl -n portfolio get certificate  # READY True once HTTPS is issued (about a minute)
    ```
 
-4. Open `https://test.oluwabamiseomolaso.com.ng`.
+4. Open `https://oluwabamiseomolaso.com.ng`.
 
 > The old `hello` test page used the same hostname, so it is removed in the same change.
 > Two Ingresses cannot share one hostname.
@@ -227,10 +266,11 @@ app without Cloudflare (local development).
 | Migrate Job fails repeatedly | Wrong `DATABASE_URL`, or the database is down: `kubectl -n portfolio logs job/portfolio-migrate` |
 | `ImagePullBackOff` | The image tag does not exist, or the package is not public |
 | Website pod `CrashLoopBackOff` | `kubectl -n portfolio logs deploy/portfolio`: usually a missing or short `JWT_SECRET` (needs 32+ characters) |
+| No `AUDIT` lines after an admin change | The pod was replaced since the change (section 11) |
 | `OOMKilled` | Hit the 512 MiB limit: check `kubectl top pods -A` |
-| Certificate stays `False` | `kubectl -n portfolio describe certificate portfolio-tls` and see doc 04 |
+| Certificate stays `False` | `kubectl -n portfolio describe certificate portfolio-tls` and see doc 05 |
 | ArgoCD shows `OutOfSync` for the Namespace | Harmless: the script created it first; sync once |
-| Migrate Job fails with `P3005 The database schema is not empty` | The database already has tables Prisma did not create (we hit this: the doc 06 `smoke_test` table). Drop the leftovers, or "baseline" a real existing database |
+| Migrate Job fails with `P3005 The database schema is not empty` | The database already has tables Prisma did not create (we hit this: the doc 07 `smoke_test` table). Drop the leftovers, or "baseline" a real existing database |
 | Sync hangs on `waiting for completion of hook batch/Job/portfolio-migrate` | A hook Job was deleted by hand mid-sync and is stuck `Terminating` on ArgoCD's finalizer. Remove it: `kubectl -n portfolio patch job portfolio-migrate --type merge -p '{"metadata":{"finalizers":null}}'`, then clear the stale operation: `kubectl -n argocd patch application portfolio --type merge -p '{"operation":null}'`. Better habit: never delete a hook Job by hand; fix the cause and let ArgoCD re-run it |
 
 ## 9. Verified results
@@ -249,7 +289,7 @@ Seen working on 2 October 2026:
 ### What went wrong the first time (and why it is worth reading)
 
 1. **The migration failed with `P3005`.** The database was not empty: it still held the
-   `smoke_test` table from the backup test in doc 06. Prisma refuses to run migrations
+   `smoke_test` table from the backup test in doc 07. Prisma refuses to run migrations
    against a database it did not set up, because it cannot know what is in there. We
    dropped the test table (it held one test row) and the migration then succeeded.
    Lesson: a database meant for the app should hold nothing else.
@@ -257,9 +297,8 @@ Seen working on 2 October 2026:
    waiting on it. ArgoCD puts a finalizer on hook Jobs and kept waiting for a Job that
    could not finish deleting. Clearing the finalizer and the stale operation fixed it
    (commands in section 8).
-3. **`kubectl` timed out** before any of this: our home IP had changed again. This is the
-   known limit of the allow-list; see `runbooks/01-my-ip-changed.md` and the WireGuard
-   plan in the TODO list.
+3. **`kubectl` timed out** before any of this: our home IP had changed again. That is how
+   an allow-list behaves; see `runbooks/01-my-ip-changed.md` and the private tunnel (doc 12).
 
 ### The visitor IP fix (3 October 2026)
 
@@ -325,3 +364,65 @@ the test script). Before the fix none were blocked.
    rejected ones, so hammering the form keeps you blocked longer. After testing it you
    may be locked out of your own form for up to an hour.
 
+## 10. When an outside service does not answer
+
+The site leans on services it does not run. One that refuses a connection is easy: the
+call fails at once. The awkward one accepts the connection and then says nothing, and
+without a limit the visitor waits with it. So each call below has a **timeout**: after a
+set time we stop waiting and treat it as a failure.
+
+| Service | How long we wait | What happens then |
+|---|---|---|
+| Google reCAPTCHA (checks a form is used by a human) | 5 seconds | The visitor is told the check did not pass and can try again |
+| Resend, confirmation email for a newsletter sign-up | 10 seconds | "We could not send the confirmation email. Please try again in a few minutes." |
+| Resend, welcome email and the note to the owner | 10 seconds each | The subscription is still confirmed; the failure is only logged |
+| Resend, domain screens in the admin | 10 seconds a call (setting up makes two) | The admin sees an error message |
+| Resend, sending a newsletter | 30 seconds an email (doc 10) | That person is recorded as failed and the send carries on; you can choose them again |
+| Cloudflare R2 (stores uploaded images and CVs) | 5 seconds to connect, 30 seconds for an answer, per try | The storage library tries again a couple of times, so the admin can wait well over a minute before the upload fails |
+| Redis (counts requests for the rate limits) | 2 seconds, connecting included | The count moves into the website's own memory; the visitor notices nothing else |
+
+**Redis gets a circuit breaker.** Almost every form and admin request asks Redis for a
+count, so waiting 2 seconds each time would still be slow. After one failure the site
+throws that connection away and leaves Redis alone for 60 seconds, then tries a new one.
+Limits still apply during that time. They are counted in memory, starting from zero, and
+are forgotten if the pod restarts.
+
+The times are constants in the code: `security.ts`, `resend.ts`, `storage.ts` and
+`redis-client.ts`, all in `src/lib/`.
+
+## 11. The audit log
+
+These admin actions each write one line: creating, editing or deleting a blog post or a
+project, and creating, editing or sending a newsletter. The line says who did it, what was
+done, to which item, from which address and browser, and when.
+
+```text
+AUDIT {"userId":"<id>","userEmail":"admin@example.com","action":"blog_post_updated",...}
+```
+
+To read it:
+
+```bash
+kubectl -n portfolio logs deployment/portfolio | grep AUDIT
+```
+
+| Part | Meaning |
+|---|---|
+| `kubectl -n portfolio logs deployment/portfolio` | Print what the website has written since its pod started |
+| `grep AUDIT` | Keep only the audit lines |
+
+**Its limit: this is not a permanent record.** The lines live in the pod's log. When the
+pod is replaced (every release does this) they are gone, and a very long log is trimmed
+from the old end. Keeping them would mean writing them to the database or to a log store.
+
+**One trap.** The production build removes `console.log` from the code, so these lines
+are written with `console.info`, which `next.config.js` is told to keep. A test guards
+that setting.
+
+## 12. Glossary
+
+- **Timeout:** the longest we wait for an answer before giving up and calling it a failure.
+- **Circuit breaker:** after a service fails, stop calling it for a while instead of making
+  every request find out again; then try once more.
+- **Audit log:** a record of who changed what, and when.
+- **Pod:** one running copy of the website in the cluster.

@@ -110,28 +110,36 @@ export const POST = withRateLimit(
           email: { equals: sanitizedEmail, mode: "insensitive" },
           createdAt: { gte: oneDayAgo },
         },
-        select: { message: true },
+        select: { id: true, message: true, notifiedAt: true },
         take: 20,
       });
-      if (recentFromSender.some((m) => m.message === sanitizedMessage)) {
+      const sameMessage = recentFromSender.filter(
+        (m) => m.message === sanitizedMessage,
+      );
+      if (sameMessage.some((m) => m.notifiedAt)) {
         return NextResponse.json({
           message: "We already have this message. I will reply soon.",
           duplicate: true,
         });
       }
 
-      // Save to database using Prisma
+      // Save to database using Prisma. If this message was saved earlier but its email to the
+      // owner never went out, keep that copy and only try the email again.
+      let messageId = sameMessage[0]?.id;
       try {
-        await db.contactMessage.create({
-          data: {
-            name: sanitizedName,
-            email: sanitizedEmail,
-            subject: sanitizedSubject || null,
-            message: sanitizedMessage,
-            read: false,
-            replied: false,
-          },
-        });
+        if (!messageId) {
+          const saved = await db.contactMessage.create({
+            data: {
+              name: sanitizedName,
+              email: sanitizedEmail,
+              subject: sanitizedSubject || null,
+              message: sanitizedMessage,
+              read: false,
+              replied: false,
+            },
+          });
+          messageId = saved.id;
+        }
       } catch (dbError) {
         console.error("Database error:", dbError);
         return NextResponse.json(
@@ -165,7 +173,8 @@ export const POST = withRateLimit(
       }
 
       try {
-        await resend.emails.send({
+        // Resend returns an error instead of throwing it, so it has to be checked.
+        const { error } = await resend.emails.send({
           from: `Bamise Omolaso <${process.env.RESEND_FROM_EMAIL || "onboarding@resend.dev"}>`,
           to: contactEmail,
           subject: `New Contact Form Submission: ${sanitizedSubject || "No Subject"}`,
@@ -177,6 +186,7 @@ export const POST = withRateLimit(
           <p>${sanitizedMessage.replace(/\n/g, "<br>")}</p>
         `),
         });
+        if (error) throw new Error(error.message);
       } catch (err: unknown) {
         console.error(
           "Admin notification email failed:",
@@ -192,21 +202,36 @@ export const POST = withRateLimit(
         );
       }
 
+      // The owner has been emailed. If only this record fails, the visitor's message still got
+      // through; at worst, sending it again emails the owner twice.
+      try {
+        await db.contactMessage.update({
+          where: { id: messageId },
+          data: { notifiedAt: new Date() },
+        });
+      } catch (err: unknown) {
+        console.error(
+          "Could not record the admin notification (non-fatal):",
+          err instanceof Error ? err.message : err,
+        );
+      }
+
       // Auto-reply to the sender, but only to their first message of the day: the form must
       // not become a way to make this site send repeated email to someone else's address.
       // This is best-effort — if it fails (e.g. the
       // sender's mail server rejects), the operator still got the submission.
       // Log loudly but return success to the user.
       try {
-        if (recentFromSender.length > 0) {
+        if (recentFromSender.some((m) => m.notifiedAt)) {
           return NextResponse.json({ message: "Message sent successfully" });
         }
-        await resend.emails.send({
+        const { error } = await resend.emails.send({
           from: `Bamise Omolaso <${process.env.RESEND_FROM_EMAIL || "onboarding@resend.dev"}>`,
           to: sanitizedEmail,
           subject: `Re: ${sanitizedSubject || "Your Message"}`,
           html: sanitizeHtmlServer(responseMessage),
         });
+        if (error) throw new Error(error.message);
       } catch (err: unknown) {
         console.error(
           "Auto-reply email failed (non-fatal):",

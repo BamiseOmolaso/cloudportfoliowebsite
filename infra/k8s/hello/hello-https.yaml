@@ -1,7 +1,7 @@
 # Replaces the test page's plain-HTTP Ingress with one that serves HTTPS on a real
 # hostname. Apply AFTER hello.yaml. The annotation below picks the issuer. We proved
 # the flow on letsencrypt-staging first (certificates browsers do not trust, generous
-# limits), then switched to letsencrypt-prod (see docs/infra/04-domain-and-https.md).
+# limits), then switched to letsencrypt-prod (see docs/infra/05-domain-and-https.md).
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:

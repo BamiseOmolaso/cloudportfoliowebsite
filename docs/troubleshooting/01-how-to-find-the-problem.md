@@ -1,5 +1,7 @@
 # How to find the problem
 
+> **Kind: Fix.** Where this fits: [map of all the docs](../README.md).
+
 When you ask me a question about something broken, I follow the same loop every time. None of
 it is magic. You can do all of it by hand.
 

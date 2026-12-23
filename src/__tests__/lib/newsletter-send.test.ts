@@ -9,10 +9,16 @@ const nlUpdate = jest.fn<(...a: unknown[]) => Promise<unknown>>();
 const sendUpsert = jest.fn<(...a: unknown[]) => Promise<unknown>>();
 const sendCount = jest.fn<(...a: unknown[]) => Promise<number>>();
 const subUpdate = jest.fn<(...a: unknown[]) => Promise<unknown>>();
+const nlUpdateMany = jest.fn<(...a: unknown[]) => Promise<{ count: number }>>();
+const resendSend = jest.fn<(...a: unknown[]) => Promise<unknown>>();
 
 jest.mock("@/lib/db", () => ({
   db: {
-    newsletter: { findUnique: nlFind, update: nlUpdate },
+    newsletter: {
+      findUnique: nlFind,
+      update: nlUpdate,
+      updateMany: nlUpdateMany,
+    },
     newsletterSend: { upsert: sendUpsert, count: sendCount },
     newsletterSubscriber: { update: subUpdate },
   },
@@ -25,7 +31,9 @@ jest.mock("@/lib/sanitize-server", () => ({
   sanitizeHtmlServer: (html: string) => sanitize(html),
 }));
 jest.mock("@/lib/resend", () => ({
-  resend: () => ({ emails: { send: jest.fn() } }),
+  resend: () => ({
+    emails: { send: (...a: unknown[]) => resendSend(...a) },
+  }),
 }));
 
 type Mod = typeof import("@/lib/newsletter-send");
@@ -35,10 +43,26 @@ let isSending: Mod["isSending"];
 let runSend: Mod["runSend"];
 let sendTest: Mod["sendTest"];
 let firstNameOf: Mod["firstNameOf"];
+let claimSend: Mod["claimSend"];
+let settleSend: Mod["settleSend"];
+let isStalled: Mod["isStalled"];
+let STALE_AFTER_MS: Mod["STALE_AFTER_MS"];
+let SEND_TIMEOUT_MS: Mod["SEND_TIMEOUT_MS"];
 
 beforeAll(async () => {
-  ({ absolutizeImages, buildEmail, firstNameOf, isSending, runSend, sendTest } =
-    await import("@/lib/newsletter-send"));
+  ({
+    absolutizeImages,
+    buildEmail,
+    firstNameOf,
+    isSending,
+    runSend,
+    sendTest,
+    claimSend,
+    settleSend,
+    isStalled,
+    STALE_AFTER_MS,
+    SEND_TIMEOUT_MS,
+  } = await import("@/lib/newsletter-send"));
 });
 
 const BASE = "https://site.example";
@@ -67,6 +91,8 @@ beforeEach(() => {
   sendUpsert.mockResolvedValue({});
   subUpdate.mockResolvedValue({});
   sendCount.mockResolvedValue(1);
+  nlUpdateMany.mockResolvedValue({ count: 1 });
+  resendSend.mockResolvedValue({ data: { id: "re_1" }, error: null });
 });
 
 describe("buildEmail", () => {
@@ -141,20 +167,24 @@ describe("runSend", () => {
     expect(send.mock.calls[0][0]).toMatchObject({
       to: "a@example.com",
       subject: "October",
-      headers: { "List-Unsubscribe": `<${BASE}/unsubscribe?token=tok>` },
+      headers: {
+        "List-Unsubscribe": `<${BASE}/api/newsletter/unsubscribe/one-click?token=tok>`,
+        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+      },
     });
+    // The link a person clicks in the message is still the page.
+    expect((send.mock.calls[0][0] as { html: string }).html).toContain(
+      `href="${BASE}/unsubscribe?token=tok"`,
+    );
     expect(sendUpsert).toHaveBeenCalledTimes(2);
     // The id from Resend is kept so its delivery reports can be matched to this email.
     expect(sendUpsert.mock.calls[0][0]).toMatchObject({
       create: { resendId: "re_1", status: "sent" },
     });
-    expect(nlUpdate).toHaveBeenNthCalledWith(1, {
-      where: { id: "n1" },
-      data: { status: "sending" },
-    });
+    // The caller has already claimed it, so the status is only written at the end.
     expect(nlUpdate).toHaveBeenLastCalledWith({
       where: { id: "n1" },
-      data: expect.objectContaining({ status: "sent" }),
+      data: { status: "sent", sentAt: expect.any(Date) },
     });
   });
 
@@ -224,7 +254,10 @@ describe("runSend", () => {
     });
     // The same token is kept, so links in earlier emails keep working.
     expect(send.mock.calls[0][0]).toMatchObject({
-      headers: { "List-Unsubscribe": `<${BASE}/unsubscribe?token=tok>` },
+      headers: {
+        "List-Unsubscribe": `<${BASE}/api/newsletter/unsubscribe/one-click?token=tok>`,
+        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+      },
     });
   });
 
@@ -241,6 +274,119 @@ describe("runSend", () => {
     await expect(runSend("nope", [], { delayMs: 0 })).rejects.toThrow(
       /not found/,
     );
+    expect(isSending("nope")).toBe(false);
+    expect(nlUpdate).not.toHaveBeenCalled();
+  });
+
+  it("lets go of the newsletter when it cannot even be read", async () => {
+    nlFind.mockRejectedValue(new Error("database away"));
+    await expect(runSend("n1", [], { delayMs: 0 })).rejects.toThrow(
+      "database away",
+    );
+    expect(isSending("n1")).toBe(false);
+    expect(nlUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the earlier sent date when this run sent nothing", async () => {
+    const send = jest
+      .fn<(...a: unknown[]) => Promise<SendResult>>()
+      .mockResolvedValue({ error: { message: "no" } });
+    await runSend("n1", [person("a")], { send, delayMs: 0 });
+    expect(nlUpdate).toHaveBeenLastCalledWith({
+      where: { id: "n1" },
+      data: { status: "sent" },
+    });
+  });
+
+  it("reports that it is still alive after each person", async () => {
+    const send = jest
+      .fn<(...a: unknown[]) => Promise<SendResult>>()
+      .mockResolvedValue({ error: null });
+    await runSend("n1", [person("a"), person("b")], { send, delayMs: 0 });
+    const beats = nlUpdate.mock.calls.filter(
+      ([call]) => "updatedAt" in (call as { data: object }).data,
+    );
+    expect(beats).toHaveLength(2);
+    expect(beats[0][0]).toEqual({
+      where: { id: "n1" },
+      data: { updatedAt: expect.any(Date) },
+    });
+  });
+
+  it("gives Resend the same key for the same newsletter and person", async () => {
+    await runSend("n1", [person("a")], { delayMs: 0 });
+    expect(resendSend).toHaveBeenCalledWith(
+      expect.not.objectContaining({ idempotencyKey: expect.anything() }),
+      { idempotencyKey: "newsletter/n1/a" },
+    );
+  });
+
+  it("gives up on a Resend call that never answers and carries on", async () => {
+    jest.useFakeTimers();
+    try {
+      resendSend.mockReturnValueOnce(new Promise(() => undefined));
+      const running = runSend("n1", [person("a"), person("b")], { delayMs: 0 });
+      await jest.advanceTimersByTimeAsync(SEND_TIMEOUT_MS + 10);
+      expect(await running).toEqual({ sent: 1, failed: 1 });
+      expect(sendUpsert.mock.calls[0][0]).toMatchObject({
+        create: {
+          status: "failed",
+          errorMessage: "Resend did not answer in time",
+        },
+      });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
+describe("isStalled", () => {
+  const now = new Date("2026-12-01T12:00:00Z");
+  const ago = (ms: number) => new Date(now.getTime() - ms);
+
+  it("is true only for a send that has been quiet too long", () => {
+    const quiet = ago(STALE_AFTER_MS + 1);
+    expect(isStalled({ status: "sending", updatedAt: quiet }, now)).toBe(true);
+    expect(
+      isStalled({ status: "sending", updatedAt: ago(STALE_AFTER_MS) }, now),
+    ).toBe(false);
+    expect(isStalled({ status: "draft", updatedAt: quiet }, now)).toBe(false);
+  });
+});
+
+describe("claimSend", () => {
+  it("takes a newsletter only if no live send has it, in one statement", async () => {
+    expect(await claimSend("n1")).toBe(true);
+    const { where, data } = nlUpdateMany.mock.calls[0][0] as {
+      where: { OR: [unknown, { updatedAt: { lt: Date } }] };
+      data: { status: string; updatedAt: Date };
+    };
+    expect(where).toEqual({
+      id: "n1",
+      OR: [
+        { status: { not: "sending" } },
+        { updatedAt: { lt: expect.any(Date) } },
+      ],
+    });
+    expect(data.status).toBe("sending");
+    expect(data.updatedAt.getTime() - where.OR[1].updatedAt.lt.getTime()).toBe(
+      STALE_AFTER_MS,
+    );
+  });
+
+  it("says no when the database changed nothing", async () => {
+    nlUpdateMany.mockResolvedValue({ count: 0 });
+    expect(await claimSend("n1")).toBe(false);
+  });
+});
+
+describe("settleSend", () => {
+  it("marks it sent without touching the date unless one is given", async () => {
+    await settleSend("n1");
+    expect(nlUpdate).toHaveBeenCalledWith({
+      where: { id: "n1" },
+      data: { status: "sent" },
+    });
   });
 });
 

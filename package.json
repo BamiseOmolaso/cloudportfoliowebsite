@@ -60,7 +60,7 @@
     "react-intersection-observer": "^9.4.3",
     "redis": "^5.12.4",
     "resend": "^4.2.0",
-    "zod": "^3.22.4"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@babel/core": "^7.29.16",

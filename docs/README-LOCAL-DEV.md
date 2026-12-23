@@ -1,131 +1,68 @@
-# Local Development Setup
+# Run the website on your laptop
 
-This project supports both Docker and native PostgreSQL for local development.
+> **Kind: Do.** Where this fits: [map of all the docs](README.md).
 
-## Prerequisites
+This gives you a private copy of the site at `http://localhost:3000`. Nothing here touches the
+live site.
 
-- Node.js 20+ installed
-- Choose ONE of:
-  - **Docker Desktop** (recommended for beginners)
-  - **PostgreSQL 15+** installed locally
+## You need
 
-## Option 1: Setup with Docker (Recommended)
+- **Node.js 20** (the version the live site uses)
+- **Docker Desktop**, to run a database. A PostgreSQL you installed yourself also works.
 
-1. **Start Docker Desktop**
+## First time
 
-2. **Run setup script:**
-
-```bash
-   npm run setup:docker
-```
-
-3. **Start development:**
+Run these in the project folder, one at a time.
 
 ```bash
-   npm run dev
+npm install
 ```
-
-4. **View database:**
 
 ```bash
-   npm run db:studio
+cp .env.example .env
 ```
 
-### Docker Commands
-
-- `npm run docker:up` - Start containers
-- `npm run docker:down` - Stop containers
-- `npm run docker:logs` - View logs
-- `npm run docker:clean` - Remove containers and volumes
-- `npm run db:reset` - Reset database
-
-## Option 2: Setup with Native PostgreSQL
-
-1. **Install PostgreSQL** (if not already installed):
-
-   - **Mac:** `brew install postgresql@15 && brew services start postgresql@15`
-   - **Linux:** `sudo apt install postgresql && sudo systemctl start postgresql`
-   - **Windows:** Download from postgresql.org
-
-2. **Run setup script:**
+Open `.env` and choose a local admin email and password. Then start the database:
 
 ```bash
-   npm run setup:native
+npm run docker:up
 ```
 
-3. **Start development:**
+Create the tables:
 
 ```bash
-   npm run dev
+npx prisma migrate deploy
 ```
 
-### Native PostgreSQL Commands
-
-- `npm run db:reset` - Reset database
-- `npm run db:studio` - View database in browser
-- `psql portfolio_local` - Access database CLI
-
-## Switching Between Docker and Native
-
-**To Docker:**
+Start the site:
 
 ```bash
-# In .env.local, change:
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/portfolio?schema=public"
-
-npm run setup:docker
+npm run dev
 ```
 
-**To Native:**
+Sign in to the admin at `http://localhost:3000/login`. A new database is empty, so there are no
+blog posts or projects until you add them.
 
-```bash
-# In .env.local, change:
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/portfolio_local?schema=public"
+## Every day
 
-npm run setup:native
-```
+| To | Run |
+|---|---|
+| Start the database | `npm run docker:up` |
+| Start the site | `npm run dev` |
+| Look inside the database | `npm run db:studio` |
+| Stop the database | `npm run docker:down` |
+| Delete the local database and start again | `npm run docker:clean`, then the first-time steps from `npm run docker:up` |
 
-## Common Commands
+## If something goes wrong
 
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start dev server |
-| `npm run db:studio` | Open Prisma Studio (database GUI) |
-| `npm run db:reset` | Reset database |
-| `npm run db:migrate` | Create new migration |
-| `npm run db:seed` | Seed database with data |
+| You see | Try |
+|---|---|
+| "Port 5432 is already in use" | Another database is running. Stop it, or change the port in `docker-compose.yml` and in `DATABASE_URL` |
+| "Cannot connect to database" | Check Docker Desktop is open, then `npm run docker:up` |
+| A table "does not exist" | `npx prisma migrate deploy` |
 
-## Troubleshooting
+## Older helper scripts
 
-**"Port 5432 already in use"**
-
-- If using Docker: Your native PostgreSQL is running. Stop it or use native setup.
-- If using Native: Docker PostgreSQL is running. Run `npm run docker:down`
-
-**"Database does not exist"**
-
-- Docker: Run `npm run setup:docker`
-- Native: Run `npm run setup:native`
-
-**"Cannot connect to database"**
-
-- Docker: Ensure Docker Desktop is running
-- Native: Ensure PostgreSQL service is running
-
-**Need fresh start?**
-
-```bash
-# For Docker
-npm run docker:clean
-npm run setup:docker
-
-# For Native
-npm run db:reset
-```
-
-## Environment Variables
-
-See `.env.local` for all configuration options.
-
-**Important:** Never commit `.env.local` to Git!
-
+`npm run setup:docker`, `npm run setup:native` and `npm run db:reset` also exist. They write a
+second settings file (`.env.local`) and use `prisma migrate dev`, which can create new migration
+files. Prefer the steps above.

@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { getRedisClient } from "./redis-client";
+import {
+  getRedisClient,
+  markRedisDown,
+  REDIS_CHECK_TIMEOUT_MS,
+} from "./redis-client";
+import { withTimeout } from "./timeout";
 import { getClientIp } from "@/lib/client-ip";
 
 interface RateLimiterConfig {
@@ -32,6 +37,8 @@ class InMemoryRateLimiter {
       },
       5 * 60 * 1000,
     ); // Cleanup every 5 minutes
+    // This timer alone must not keep a program running (tests would never end).
+    this.cleanupInterval.unref?.();
   }
 
   private cleanup() {
@@ -96,7 +103,7 @@ async function redisRateLimit(
   const now = Date.now();
   const windowStart = now - windowMs;
 
-  try {
+  const ask = async () => {
     // Ensure client is connected
     if (!redis.isOpen) {
       await redis.connect();
@@ -117,7 +124,12 @@ async function redisRateLimit(
     // Set expiry to clean up old keys
     multi.expire(key, Math.ceil(windowMs / 1000));
 
-    const results = await multi.exec();
+    return multi.exec();
+  };
+
+  try {
+    // One limit for connecting and asking together.
+    const results = await withTimeout(ask(), REDIS_CHECK_TIMEOUT_MS, "Redis");
 
     // exec() of the `redis` package (node-redis) returns the plain replies in
     // order: [removed, count, added, expire]. (ioredis returns [error, reply]
@@ -133,6 +145,7 @@ async function redisRateLimit(
     return { success, remaining, resetTime };
   } catch (error) {
     console.error("Redis rate limit error:", error);
+    markRedisDown(redis);
     // Fallback to in-memory on Redis error
     return getInMemoryLimiter().check(identifier, limit, windowMs);
   }
@@ -198,6 +211,7 @@ export class RateLimiter {
         }
       } catch (error) {
         console.error("Redis cleanup error:", error);
+        markRedisDown(redis);
       }
     }
     // In-memory cleanup is handled automatically
@@ -240,6 +254,18 @@ export const perEmailLimiter = new RateLimiter({
   prefix: "per-email:",
 });
 
+/**
+ * Admin requests that only look (GET, HEAD). Reading changes nothing, and the screens that
+ * show a newsletter being sent ask again every few seconds, so this is far higher than the
+ * limit on changes. Its own prefix keeps the two counts apart.
+ */
+export const adminReadLimiter = new RateLimiter({
+  maxRequests: 1500,
+  windowMs: 60 * 60 * 1000, // 1 hour
+  prefix: "admin-read:",
+});
+
+/** Admin requests that change something (every method except GET and HEAD). */
 export const adminLimiter = new RateLimiter({
   maxRequests: 50,
   windowMs: 60 * 60 * 1000, // 1 hour

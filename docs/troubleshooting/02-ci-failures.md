@@ -1,5 +1,7 @@
 # A check or workflow is red
 
+> **Kind: Fix.** Where this fits: [map of all the docs](../README.md).
+
 All commands need the GitHub CLI (`gh`) logged in. Replace the numbers with yours.
 
 ## Step 1: which check, which step

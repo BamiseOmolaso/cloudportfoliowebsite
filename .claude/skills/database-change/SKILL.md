@@ -60,5 +60,5 @@ Then run `npm run type-check` and `npm test`.
 - Say in the description what the migration does and whether the old website still works
   with it.
 - If it removes or changes existing data, say so plainly and ask the owner first. A backup
-  and restore are described in `docs/infra/06-postgres.md`.
+  and restore are described in `docs/infra/07-postgres.md`.
 - Ask the owner before opening or merging a pull request.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Creates the Kubernetes Secret `grafana-admin`: the login for the dashboards.
-# See docs/infra/12-monitoring.md.
+# See docs/infra/13-monitoring.md.
 #
 # Run from the repo root:   bash infra/scripts/create-grafana-secret.sh
 set -euo pipefail

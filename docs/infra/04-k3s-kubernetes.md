@@ -1,6 +1,30 @@
-# 03 · Kubernetes with k3s
+# 04 · Kubernetes with k3s
 
-In doc 02 the server was locked down. Now we install Kubernetes on it and prove
+> **Kind: Learn.** Where this fits: [map of all the docs](../README.md).
+
+**Code to review** (click to open the real files):
+
+- Playbook: [03-k3s.yml](../../infra/ansible/playbooks/03-k3s.yml)
+- Role: [k3s role tasks](../../infra/ansible/roles/k3s/tasks/main.yml) · [k3s role tasks](../../infra/ansible/roles/k3s/defaults/main.yml) · [config.yaml.j2](../../infra/ansible/roles/k3s/templates/config.yaml.j2) · [k3s role tasks](../../infra/ansible/roles/k3s/handlers/main.yml)
+- Test page: [hello.yaml](../../infra/k8s/hello/hello.yaml)
+
+**After this page you can explain:** what Kubernetes does, why I use the small version called k3s,
+the main words, and how to check the system is healthy.
+
+### Words used on this page
+
+| Word | In everyday words |
+|---|---|
+| Container | A sealed box holding a program and what it needs |
+| Kubernetes / k3s | A supervisor for containers / the small version of it |
+| Node, pod | A machine / one running copy of a program |
+| Deployment | "Keep this many copies running" |
+| Service, Ingress | A fixed internal address / the rule for incoming web requests |
+| Namespace | A folder that groups things |
+| `kubectl`, kubeconfig | The command you type / the file that says which cluster and who you are |
+
+
+In doc 03 the server was locked down. Now we install Kubernetes on it and prove
 it works by serving a test page.
 
 **What you will learn:** what Kubernetes is in plain words, why we use k3s, what
@@ -32,10 +56,6 @@ already bundled:
 | **ServiceLB** | Lets Traefik use the server's own ports 80 and 443 (a cloud load balancer would cost money) |
 | **CoreDNS** | Lets apps find each other by name |
 | **Local path storage** | Lets apps keep data on the server's disk |
-
-**An honest limit:** one server means no high availability. If it goes down, the
-site is down until it is back. For a personal portfolio that is a fair trade; the
-rebuild-from-code design is what makes recovery quick.
 
 ## 3. The building blocks (a short glossary)
 
@@ -86,7 +106,7 @@ it when there is something worth protecting.
 
 ## 5. Run it (you do these)
 
-From the `infra/ansible` folder, with your SSH key loaded (`ssh-add`, as in doc 02):
+From the `infra/ansible` folder, with your SSH key loaded (`ssh-add`, as in doc 03):
 
 ```bash
 ansible-playbook playbooks/03-k3s.yml -u bamise
@@ -149,6 +169,9 @@ Run `apply` from the **repo root** (the folder that contains `infra/`). The path
 relative, so from any other folder you get `the path "infra/k8s/hello/hello.yaml"
 does not exist`.
 
+Today the web ports accept Cloudflare only (doc 01), so run that `curl` on the server
+itself, or test through a proxied web address (doc 05).
+
 You should get a short text reply that includes `Hostname:` and your request
 details. That one answer proves: internet → firewall → Traefik → Ingress → Service
 → pod.
@@ -162,7 +185,7 @@ cluster's internal network.
 load balancer (ServiceLB), which hides the visitor's real address. This matters
 for the app: its rate limiting counts requests per client IP. Behind Cloudflare
 the real address arrives in a header (`CF-Connecting-IP`), which the app now reads
-(doc 07, section 7).
+(doc 08, section 7).
 
 **The `helm-install-*` pods show `Completed` with a few restarts.** That is
 normal: they are one-time jobs that install Traefik, and they retry while the
@@ -213,3 +236,11 @@ Nothing extra: k3s is free and runs on the server we already pay for. Watch memo
 
 `04` Cloudflare and TLS: point your domain at the server and get HTTPS working.
 Then Postgres (using the data disk) and the app itself.
+
+---
+
+## Check yourself
+
+1. What does Kubernetes do when a program crashes?
+2. What is the difference between a pod and a Service?
+3. Why check `current-context` before deleting anything?

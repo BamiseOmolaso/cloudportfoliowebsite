@@ -24,7 +24,7 @@ async function patchHandler(request: NextRequest, id: string) {
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Invalid request", details: error.errors },
+        { error: "Invalid request", details: error.issues },
         { status: 400 },
       );
     }

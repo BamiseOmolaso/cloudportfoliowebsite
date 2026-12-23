@@ -1,5 +1,32 @@
 # 01 · Terraform on Hetzner Cloud
 
+> **Kind: Learn.** Where this fits: [map of all the docs](../README.md).
+
+**Code to review** (click to open the real files):
+
+- Root module: [envs/prod/main.tf](../../infra/terraform/envs/prod/main.tf) · [variables.tf](../../infra/terraform/envs/prod/variables.tf) · [outputs.tf](../../infra/terraform/envs/prod/outputs.tf) · [backend.tf](../../infra/terraform/envs/prod/backend.tf) · [terraform.tfvars.example](../../infra/terraform/envs/prod/terraform.tfvars.example) · [backend.hcl.example](../../infra/terraform/envs/prod/backend.hcl.example)
+- Modules: [network/main.tf](../../infra/terraform/modules/network/main.tf) · [firewall/main.tf](../../infra/terraform/modules/firewall/main.tf) · [server/main.tf](../../infra/terraform/modules/server/main.tf) · [dns/main.tf](../../infra/terraform/modules/dns/main.tf)
+- Pipeline: [infra.yml](../../.github/workflows/infra.yml)
+- Helper: [load-secrets.sh](../../infra/scripts/load-secrets.sh)
+
+**After this page you can explain:** what Terraform is, what it created for me, where it keeps its
+memory, and how a change to the server gets approved.
+
+### Words used on this page
+
+| Word | In everyday words |
+|---|---|
+| Terraform | A tool that builds the server from a description in text files |
+| `plan` / `apply` | Preview the change / make the change |
+| State | Terraform's memory of what it built |
+| Backend | Where that memory is kept |
+| Module | A reusable folder that does one job |
+| Token or key | A password used by a program |
+| SSH | A secure way to log in to a server from far away |
+| CIDR, `/32` | A way of writing addresses; `/32` means exactly one |
+| CI | GitHub running steps for you automatically |
+
+
 This is the first doc in the infrastructure series. By the end you will have
 one server on Hetzner, a firewall in front of it, a data disk for Postgres,
 and a pipeline that changes all of it from a pull request.
@@ -47,7 +74,8 @@ infra/terraform/
 ├─ modules/            reusable building blocks
 │  ├─ network/
 │  ├─ firewall/
-│  └─ server/
+│  ├─ server/
+│  └─ dns/
 └─ envs/
    └─ prod/            the one real environment: calls the modules
 ```
@@ -126,7 +154,7 @@ that backend's names. Check its documentation for the current list.
 
 ### 6.0 Give your terminal the secrets (do this every time you open a new terminal)
 
-Terraform needs three secrets. You never write them in a file or in the code.
+Terraform needs four secrets. You never write them in a file or in the code.
 Instead you hand them to your terminal, and Terraform reads them from there.
 
 The commands below are for **bash**, which is what the Mac terminal shows
@@ -138,6 +166,7 @@ screen, that is normal) and press Enter.**
 read -rsp "Paste Hetzner token: " HCLOUD_TOKEN; echo; export HCLOUD_TOKEN
 read -rsp "Paste R2 access key ID: " AWS_ACCESS_KEY_ID; echo; export AWS_ACCESS_KEY_ID
 read -rsp "Paste R2 secret access key: " AWS_SECRET_ACCESS_KEY; echo; export AWS_SECRET_ACCESS_KEY
+read -rsp "Paste Cloudflare token: " CLOUDFLARE_API_TOKEN; echo; export CLOUDFLARE_API_TOKEN
 ```
 
 **What does that line mean?** Take the first one and read it in pieces. The
@@ -153,7 +182,7 @@ read -rsp "Paste R2 secret access key: " AWS_SECRET_ACCESS_KEY; echo; export AWS
 | `echo` | Prints a blank line (the silent mode doesn't add one) |
 | `export HCLOUD_TOKEN` | Makes that box visible to programs started from this terminal, like Terraform. Without `export`, only the terminal itself would know about it |
 
-The other two lines do exactly the same, just with different names and
+The other lines do exactly the same, just with different names and
 messages.
 
 Check one is set without showing it:
@@ -287,8 +316,8 @@ images; Arm types are cheaper but every image must support Arm.
 curl -4 ifconfig.me
 ```
 Use it as `x.x.x.x/32` in `admin_cidrs`. If your IP changes (home internet
-often does), SSH will stop working until you update it and re-apply. We will
-look at a more flexible approach in a later doc.
+often does), SSH will stop working until you update it and re-apply. Day to
+day the private tunnel avoids this (doc 12).
 
 ### 6.4 Local config files
 ```bash
@@ -296,6 +325,7 @@ cd infra/terraform/envs/prod
 cp terraform.tfvars.example terraform.tfvars   # fill in your values
 cp backend.hcl.example backend.hcl             # fill in the R2 endpoint
 ```
+`cloudflare_zone_id` is on the domain's overview page in Cloudflare.
 Both files are git-ignored. `ssh_public_key` is the **contents** of
 `~/.ssh/hetzner_portfolio.pub`.
 
@@ -304,14 +334,15 @@ Both files are git-ignored. `ssh_public_key` is the **contents** of
 Always do the first run by hand so you see every step.
 
 ```bash
-# First do 6.0 in this same terminal window (the three secrets).
+# First do 6.0 in this same terminal window (the four secrets), or type: hetzner
 
 cd infra/terraform/envs/prod
 terraform init -backend-config=backend.hcl
 terraform plan
 ```
 
-**Read the plan.** Expected: 7 resources to add (network, subnet,
+**Read the plan.** Today, with no changes in the files, it should say `No changes`.
+On the very first build (before the DNS records were added to the code) it expected: 7 resources to add (network, subnet,
 firewall, SSH key, server, volume, volume attachment) and nothing to change or
 destroy. If you see destroys, stop.
 
@@ -358,12 +389,12 @@ Repository → Settings:
 | Secrets | `R2_ACCESS_KEY_ID` | from 6.1 |
 | Secrets | `R2_SECRET_ACCESS_KEY` | from 6.1 |
 | Secrets | `R2_ENDPOINT` | `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` |
-| Secrets | `CLOUDFLARE_API_TOKEN` | the `terraform-dns` token from doc 04 (DNS edit, one zone only) |
+| Secrets | `CLOUDFLARE_API_TOKEN` | the `terraform-dns` token from doc 05 (DNS edit, one zone only) |
 | Secrets | `TF_VAR_SSH_PUBLIC_KEY` | contents of the `.pub` file |
 | Secrets | `TF_VAR_ADMIN_CIDRS` | `["x.x.x.x/32"]` (with the brackets and quotes) |
 | Variables | `SERVER_TYPE` | the type you picked |
 | Variables | `HCLOUD_LOCATION` | e.g. `fsn1` |
-| Variables | `CLOUDFLARE_ZONE_ID` | the domain's zone ID (not secret); see doc 04 |
+| Variables | `CLOUDFLARE_ZONE_ID` | the domain's zone ID (not secret); see doc 05 |
 | Environments | `hetzner-production` | add yourself under **Required reviewers** |
 
 ### The first CI run: what we saw
@@ -583,3 +614,11 @@ truth, and it costs nothing while the server is empty.
 
 **Prevent it next time:** store the passphrase in a password manager the moment
 you create it, and test the login once before building anything on the server.
+
+---
+
+## Check yourself
+
+1. What is the difference between `plan` and `apply`?
+2. What is "state", and where is mine kept?
+3. Name two things that stop the data disk being destroyed by accident.

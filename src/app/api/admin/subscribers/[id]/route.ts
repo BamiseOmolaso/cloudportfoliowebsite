@@ -9,14 +9,18 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const patchSchema = z.object({
-  // Empty clears the name. Angle brackets are refused: a name is shown in emails.
-  name: z
-    .string()
-    .trim()
-    .max(100)
-    .regex(/^[^<>]*$/, "Names cannot contain < or >"),
-});
+// The first problem's message is shown to the admin, so each one is written in plain words.
+const patchSchema = z.object(
+  {
+    // Empty clears the name. Angle brackets are refused: a name is shown in emails.
+    name: z
+      .string({ error: "Invalid name" })
+      .trim()
+      .max(100, "Name is too long.")
+      .regex(/^[^<>]*$/, "Names cannot contain < or >"),
+  },
+  { error: "Invalid name" },
+);
 
 /** Set or correct a subscriber's name (most people on the list signed up before names were asked for). */
 async function patchHandler(request: NextRequest, id: string) {
@@ -30,7 +34,7 @@ async function patchHandler(request: NextRequest, id: string) {
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: error.errors[0]?.message ?? "Invalid name" },
+        { error: error.issues[0]?.message ?? "Invalid name" },
         { status: 400 },
       );
     }

@@ -21,7 +21,7 @@ fi
 #    ArgoCD manages, so ArgoCD simply adopts it later.
 kubectl apply -f infra/k8s/apps/portfolio/00-namespace.yaml >/dev/null
 
-# 3. The database password already exists in the cluster (made in doc 06), so we read
+# 3. The database password already exists in the cluster (made in doc 07), so we read
 #    it from there instead of asking you again. Special characters are URL-encoded so
 #    they cannot break the connection address.
 app_pw="$(kubectl -n postgres get secret postgres-credentials \

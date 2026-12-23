@@ -1,0 +1,161 @@
+# Alertmanager sends the warnings. Prometheus decides that something is wrong; Alertmanager
+# groups the warnings, avoids repeating them, and emails them through Resend.
+# The addresses and keys come from the Secret `alert-email`
+# (infra/scripts/create-alert-secret.sh). Create it BEFORE this reaches the server: without it
+# the pod waits and Argo CD shows `monitoring` as not healthy.
+# After changing the settings below, raise `config-version` further down so the pod restarts.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alertmanager-config
+  namespace: monitoring
+data:
+  # ALERT_EMAIL_FROM and ALERT_EMAIL_TO are filled in when the pod starts, because this
+  # repository is public.
+  alertmanager.yml: |
+    global:
+      smtp_smarthost: smtp.resend.com:587
+      smtp_require_tls: true
+      smtp_from: 'Portfolio alerts <ALERT_EMAIL_FROM>'
+      smtp_auth_username: resend
+      smtp_auth_password_file: /etc/alert-email/resend-api-key
+    route:
+      receiver: email
+      group_by: [alertname]
+      group_wait: 30s # wait a moment, so related warnings share one email
+      group_interval: 5m
+      repeat_interval: 12h # remind twice a day while it is still wrong
+      routes:
+        # Watchdog is always on. It is a heartbeat, not a problem, so it never becomes an email.
+        - matchers: ['alertname="Watchdog"']
+          receiver: heartbeat
+          group_wait: 0s
+          group_interval: 5m
+          repeat_interval: 4m # just under group_interval, or every second ping is skipped
+    receivers:
+      - name: email
+        email_configs:
+          - to: 'ALERT_EMAIL_TO'
+            send_resolved: true
+            headers:
+              Subject: '[{{ .Status | toUpper }}] Portfolio server: {{ .CommonLabels.alertname }}'
+            html: ''
+            text: |
+              {{ range .Alerts }}{{ .Status | toUpper }}: {{ .Annotations.summary }}
+              Started: {{ .StartsAt.UTC.Format "2 Jan 2006 15:04 UTC" }}
+              {{ if eq .Status "resolved" }}Ended: {{ .EndsAt.UTC.Format "2 Jan 2006 15:04 UTC" }}
+              {{ end }}
+              {{ end }}What to do: docs/infra/13-monitoring.md in the repository.
+      - name: heartbeat
+        webhook_configs:
+          - url_file: /etc/alert-email/heartbeat-url
+            send_resolved: false
+            timeout: 10s
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alertmanager
+  namespace: monitoring
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: alertmanager
+  template:
+    metadata:
+      labels:
+        app: alertmanager
+      annotations:
+        config-version: "1"
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: fill-in-addresses
+          image: &image prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              sed -e "s|ALERT_EMAIL_FROM|${ALERT_EMAIL_FROM}|" -e "s|ALERT_EMAIL_TO|${ALERT_EMAIL_TO}|" \
+                /template/alertmanager.yml > /config/alertmanager.yml
+              amtool check-config /config/alertmanager.yml > /dev/null
+          env:
+            - name: ALERT_EMAIL_FROM
+              valueFrom:
+                secretKeyRef: { name: alert-email, key: from }
+            - name: ALERT_EMAIL_TO
+              valueFrom:
+                secretKeyRef: { name: alert-email, key: to }
+          securityContext: &locked
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources: &small
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 96Mi }
+          volumeMounts:
+            - { name: template, mountPath: /template, readOnly: true }
+            - { name: config, mountPath: /config }
+            - { name: alert-email, mountPath: /etc/alert-email, readOnly: true }
+      containers:
+        - name: alertmanager
+          image: *image
+          args:
+            - --config.file=/config/alertmanager.yml
+            - --storage.path=/alertmanager
+            - --cluster.listen-address= # one copy, so no talking to other copies
+          ports:
+            - name: http
+              containerPort: 9093
+          securityContext: *locked
+          resources: *small
+          readinessProbe:
+            httpGet: { path: /-/ready, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /-/healthy, port: http }
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          volumeMounts:
+            - { name: config, mountPath: /config, readOnly: true }
+            - { name: data, mountPath: /alertmanager }
+            - { name: alert-email, mountPath: /etc/alert-email, readOnly: true }
+      volumes:
+        - name: template
+          configMap:
+            name: alertmanager-config
+        - name: config
+          emptyDir: {}
+        - name: data
+          emptyDir:
+            sizeLimit: 100Mi
+        - name: alert-email
+          secret:
+            secretName: alert-email
+            items: # only the two files Alertmanager reads
+              - { key: resend-api-key, path: resend-api-key }
+              - { key: heartbeat-url, path: heartbeat-url }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alertmanager
+  namespace: monitoring
+spec:
+  selector:
+    app: alertmanager
+  ports:
+    - name: http
+      port: 9093
+      targetPort: http
