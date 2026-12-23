@@ -24,6 +24,7 @@ Pick by what you are doing right now. Every guide says its **kind** at the top.
 | Change how pages look | Look up | [Design guide](DESIGN-GUIDE.md) |
 | Understand the automatic checks | Look up | [Pipelines](../.github/workflows/README.md) |
 | Test the code | Look up | [Testing](TESTING.md) |
+| Understand the CodeRabbit comments | Look up | [CodeRabbit](CODERABBIT.md) |
 | Contribute a change | Look up | [Contributing](CONTRIBUTING.md) |
 | Report a security problem | Look up | [Security](SECURITY.md) |
 | Know what is left to do | Plan | [To-do list](infra/TODO.md) |
