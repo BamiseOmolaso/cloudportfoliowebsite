@@ -10,7 +10,7 @@ const updateSchema = z.object({
   token: z.string().min(1).max(200),
   // Empty or null clears the name. Angle brackets are refused: a name is shown in emails.
   name: z
-    .string()
+    .string({ error: "That name is not valid." })
     .trim()
     .max(100, "Name is too long.")
     .regex(/^[^<>\0]*$/, "Names cannot contain < or >")
@@ -90,7 +90,7 @@ export const PUT = withRateLimit(
     );
     if (!parsed.success) {
       // Our own messages for the name; a plain one for anything else.
-      const issue = parsed.error.errors[0];
+      const issue = parsed.error.issues[0];
       return NextResponse.json(
         {
           error:

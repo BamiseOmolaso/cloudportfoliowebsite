@@ -72,7 +72,7 @@ export const GET = secureAdminRoute(async (request: NextRequest) => {
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Invalid status parameter", details: error.errors },
+        { error: "Invalid status parameter", details: error.issues },
         { status: 400 },
       );
     }
@@ -155,7 +155,7 @@ export const POST = secureAdminRoute(async (request: NextRequest, user) => {
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Validation failed", details: error.errors },
+        { error: "Validation failed", details: error.issues },
         { status: 400 },
       );
     }
