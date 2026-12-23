@@ -13,6 +13,7 @@ type SyncMock<
 const mockCreate: AsyncMock = jest.fn();
 const mockSend: AsyncMock = jest.fn();
 const mockFindMany: AsyncMock = jest.fn();
+const mockUpdate: AsyncMock = jest.fn();
 const mockGate: jest.MockedFunction<() => string> = jest.fn(() => "skip");
 const mockVerifyCaptcha: AsyncMock = jest.fn();
 const mockEmailLimit: AsyncMock = jest.fn();
@@ -31,6 +32,7 @@ jest.mock("@/lib/db", () => ({
     contactMessage: {
       create: mockCreate,
       findMany: mockFindMany,
+      update: mockUpdate,
     },
   },
 }));
@@ -92,6 +94,7 @@ beforeEach(() => {
   mockVerifyCaptcha.mockResolvedValue(true);
   // Default: nothing sent from this address in the last day, and it has not been tried too often
   mockFindMany.mockResolvedValue([]);
+  mockUpdate.mockResolvedValue({});
   mockEmailLimit.mockResolvedValue({ success: true, remaining: 2, resetTime: Date.now() + 3600000 });
 });
 
@@ -345,7 +348,9 @@ describe("POST /api/contact", () => {
     };
 
     it("does not save or email an identical message sent again within a day", async () => {
-      mockFindMany.mockResolvedValue([{ message: valid.message }]);
+      mockFindMany.mockResolvedValue([
+        { id: "m0", message: valid.message, notifiedAt: new Date() },
+      ]);
       const res = await POST(createRequest(valid));
       const data = await res.json();
       expect(res.status).toBe(200);
@@ -355,7 +360,13 @@ describe("POST /api/contact", () => {
     });
 
     it("accepts a different message from the same address, but sends no second auto-reply", async () => {
-      mockFindMany.mockResolvedValue([{ message: "An earlier, different message." }]);
+      mockFindMany.mockResolvedValue([
+        {
+          id: "m0",
+          message: "An earlier, different message.",
+          notifiedAt: new Date(),
+        },
+      ]);
       mockCreate.mockResolvedValue({ id: "m1" });
       mockSend.mockResolvedValue({ id: "e1" });
       const res = await POST(createRequest(valid));
@@ -385,6 +396,76 @@ describe("POST /api/contact", () => {
       const res = await POST(createRequest(valid));
       expect(res.status).toBe(500);
       expect(JSON.stringify(await res.json())).not.toContain("secret");
+    });
+  });
+
+  describe("when the email to the owner does not go out", () => {
+    const valid = {
+      name: "Ada",
+      email: "ada@example.com",
+      subject: "Hello",
+      message: "I would like to talk about a project.",
+    };
+    const savedButNotEmailed = {
+      id: "m0",
+      name: valid.name,
+      subject: valid.subject,
+      message: valid.message,
+      notifiedAt: null,
+    };
+
+    it("notices an error that Resend returns instead of throwing", async () => {
+      mockCreate.mockResolvedValue({ id: "m1" });
+      mockSend.mockResolvedValue({
+        data: null,
+        error: { name: "application_error", message: "Service unavailable" },
+      });
+      const res = await POST(createRequest(valid));
+      expect(res.status).toBe(500);
+      expect(mockSend).toHaveBeenCalledTimes(1); // no auto-reply either
+      expect(mockUpdate).not.toHaveBeenCalled(); // still marked as not emailed
+    });
+
+    it("records when the owner was emailed", async () => {
+      mockCreate.mockResolvedValue({ id: "m1" });
+      mockSend.mockResolvedValue({ data: { id: "e1" }, error: null });
+      expect((await POST(createRequest(valid))).status).toBe(200);
+      expect(mockUpdate).toHaveBeenCalledWith({
+        where: { id: "m1" },
+        data: { notifiedAt: expect.any(Date) },
+      });
+    });
+
+    it("emails the owner when the visitor tries again, without saving a second copy", async () => {
+      mockFindMany.mockResolvedValue([savedButNotEmailed]);
+      mockSend.mockResolvedValue({ data: { id: "e1" }, error: null });
+      const res = await POST(createRequest(valid));
+      expect(res.status).toBe(200);
+      expect(mockCreate).not.toHaveBeenCalled();
+      // The owner's email, then the auto-reply the visitor never got the first time.
+      expect(
+        mockSend.mock.calls.map((c) => (c[0] as { to: string }).to),
+      ).toEqual(["admin@example.com", "ada@example.com"]);
+      expect(mockUpdate).toHaveBeenCalledWith({
+        where: { id: "m0" },
+        data: { notifiedAt: expect.any(Date) },
+      });
+    });
+
+    it("still tells the visitor when the second try fails too", async () => {
+      mockFindMany.mockResolvedValue([savedButNotEmailed]);
+      mockSend.mockRejectedValue(new Error("Still down"));
+      const res = await POST(createRequest(valid));
+      expect(res.status).toBe(500);
+      expect(mockCreate).not.toHaveBeenCalled();
+      expect(mockUpdate).not.toHaveBeenCalled();
+    });
+
+    it("does not fail the visitor if only the record of the email cannot be saved", async () => {
+      mockCreate.mockResolvedValue({ id: "m1" });
+      mockSend.mockResolvedValue({ data: { id: "e1" }, error: null });
+      mockUpdate.mockRejectedValue(new Error("Database error"));
+      expect((await POST(createRequest(valid))).status).toBe(200);
     });
   });
 });

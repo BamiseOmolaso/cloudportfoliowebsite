@@ -263,7 +263,7 @@ Both forms are public, so each has layers. A request must pass all of them.
 |---|---|---|
 | Per visitor (by real IP) | 10 an hour (`subscribeLimiter`) | 5 an hour (`contactFormLimiter`) |
 | Per **address**, from any number of visitors | 3 an hour (`perEmailLimiter`), so one inbox cannot be hammered from many places | 3 an hour, same limiter |
-| The same thing twice | An address already on the list gets **"You're already subscribed. Nothing more to do."** and nothing else happens: no second email, no new tokens | An identical message from the same address within 24 hours gets "We already have this message" and is **not saved or emailed again** |
+| The same thing twice | An address already on the list gets **"You're already subscribed. Nothing more to do."** and nothing else happens: no second email, no new tokens | An identical message from the same address within 24 hours gets "We already have this message" and is **not saved or emailed again**, once my email about it has gone out. If that email failed (`contact_messages.notified_at` is empty), sending the message again retries the email without saving a second copy |
 | Mail the site sends to a stranger | One welcome email per sign-up, never a repeat | The auto-reply goes only to an address's **first** message of the day |
 | Bots | A repeated-failure tracker, then a CAPTCHA step (existing) | A hidden "website" field that people never see (a bot that fills it gets a fake success and nothing is stored) **and** Google's "I'm not a robot" tick on every message, checked on the server |
 | Capital letters | `Ada@X.com` and `ada@x.com` are the same inbox (one row, not two) | Matched without regard to case |
