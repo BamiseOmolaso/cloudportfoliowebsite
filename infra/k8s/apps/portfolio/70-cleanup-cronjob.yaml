@@ -1,0 +1,74 @@
+# Deletes old visitor records every night, so they are not kept for longer than needed:
+#   failed_attempts   refused newsletter sign-ups: deleted after 30 days
+#   blacklisted_ips   temporary blocks: deleted once they have expired
+# It uses the website's own database login, not the superuser.
+# Try it by hand:
+#   kubectl -n portfolio create job --from=cronjob/delete-old-visitor-data cleanup-by-hand
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: delete-old-visitor-data
+  namespace: portfolio
+spec:
+  schedule: "47 3 * * *" # 03:47 UTC every day, after the nightly backup
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 300
+      template:
+        metadata:
+          labels:
+            app: portfolio-cleanup
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: cleanup
+              image: postgres:17.11-bookworm # only for its psql command
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -eu
+                  # Prisma's settings after the "?" mean nothing to psql, so drop them.
+                  url="${DATABASE_URL%%\?*}"
+                  # A brand-new pod can be refused by the network policy for a second or two.
+                  tries=0
+                  until pg_isready --dbname="$url" --quiet; do
+                    tries=$((tries + 1))
+                    if [ "$tries" -ge 30 ]; then echo "database not reachable after 1 minute"; exit 1; fi
+                    sleep 2
+                  done
+                  psql "$url" -v ON_ERROR_STOP=1 --single-transaction <<'SQL'
+                  \echo failed_attempts older than 30 days:
+                  DELETE FROM failed_attempts WHERE "timestamp" < now() - interval '30 days';
+                  \echo blocks that have expired:
+                  DELETE FROM blacklisted_ips WHERE expires_at < now();
+                  SQL
+              env:
+                - name: DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: portfolio-secrets
+                      key: DATABASE_URL
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests: { cpu: 10m, memory: 32Mi }
+                limits: { memory: 128Mi }
+              volumeMounts:
+                - { name: tmp, mountPath: /tmp }
+          volumes:
+            - name: tmp # the shell keeps the SQL text here for a moment
+              emptyDir: {}

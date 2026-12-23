@@ -109,6 +109,7 @@ All in `infra/k8s/apps/portfolio/`. Numbers are just reading order.
 | `40-service.yaml` | Stable internal address | Port 80 forwards to the container's 3000 |
 | `50-ingress.yaml` | Hostname to Service, plus the HTTPS certificate | The `cert-manager.io/cluster-issuer` annotation requests the certificate (doc 05) |
 | `60-networkpolicy.yaml` | Who may connect | Deny everything, then allow only Traefik, on port 3000 |
+| `70-cleanup-cronjob.yaml` | Deletes old visitor records every night | See "Deleting old visitor records" below |
 
 ### Reading the Deployment
 
@@ -130,6 +131,30 @@ All in `infra/k8s/apps/portfolio/`. Numbers are just reading order.
 > It does not check the database. That is fine for "restart if dead"; it would be wrong
 > for "stop sending traffic if the database is down", which is why it is not used that
 > way.
+
+### Deleting old visitor records
+
+When the newsletter form refuses a sign-up, the site notes the visitor's IP address, email address
+and browser, to spot repeated attempts. Personal data should not be kept for longer than it is
+needed, so a **CronJob** (Kubernetes' timer for repeating work) deletes it at 03:47 UTC every night:
+
+| Records | Table | Deleted |
+|---|---|---|
+| Refused sign-ups | `failed_attempts` | After 30 days |
+| Temporary blocks | `blacklisted_ips` | Once they have expired. Blocks with no end date stay |
+
+A deleted record can still be inside a nightly backup for up to 30 more days, because that is how
+long backups are kept (doc 07).
+
+Run it now, and read what it did:
+
+```bash
+kubectl -n portfolio create job --from=cronjob/delete-old-visitor-data cleanup-by-hand
+kubectl -n portfolio logs -f job/cleanup-by-hand
+```
+
+Tested on 23 December 2026 against a throwaway database: a 31-day-old record and an expired block
+were deleted; a 29-day-old record, an active block and an endless block stayed.
 
 ## 5. Secrets: where they live and how they get there
 
