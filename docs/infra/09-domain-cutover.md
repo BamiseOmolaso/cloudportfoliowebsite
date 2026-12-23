@@ -204,7 +204,8 @@ first proving they are you (by a one-time code sent to your email). It is free f
 50 users.
 
 Steps (dashboard): **Zero Trust → Access → Applications → Add → Self-hosted**, for the
-paths `/admin*`, `/login*` and `/api/admin*`, with a policy that allows only your email.
+paths listed in [doc 10, section 8](10-site-structure-and-content.md), on **every address the
+site answers on**, with a policy that allows only your email.
 *Be careful with the paths:* only protect screens and APIs that are admin-only.
 
 ## 10. What about the old hosting?

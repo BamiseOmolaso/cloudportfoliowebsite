@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: web
-          image: ghcr.io/bamiseomolaso/cloudportfoliowebsite:sha-7222170@sha256:47dd04750aa0c5b96e632924d1d640b4bc67c6b801b63e329bc2c55d17846be0
+          image: ghcr.io/bamiseomolaso/cloudportfoliowebsite:sha-07ae96e@sha256:813d853d10bfba4db321773c193c57c37c59fc600d3d829cd44ab9673c196906
           ports:
             - name: http
               containerPort: 3000
@@ -52,6 +52,10 @@ spec:
             # Resend's signing secret for delivery reports (infra/scripts/create-webhook-secret.sh).
             - secretRef:
                 name: portfolio-webhooks
+                optional: true
+            # Lets the site check Cloudflare Access itself (infra/scripts/create-access-secret.sh).
+            - secretRef:
+                name: portfolio-access
                 optional: true
           # Next.js needs somewhere to write temporary files; give it throwaway folders.
           volumeMounts:

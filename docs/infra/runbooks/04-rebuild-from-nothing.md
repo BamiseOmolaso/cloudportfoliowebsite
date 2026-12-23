@@ -266,6 +266,7 @@ anything.
 bash infra/scripts/create-portfolio-secrets.sh
 bash infra/scripts/create-media-secret.sh
 bash infra/scripts/create-webhook-secret.sh
+bash infra/scripts/create-access-secret.sh
 kubectl -n portfolio rollout restart deployment/portfolio
 kubectl -n portfolio get pods
 kubectl -n portfolio get certificate

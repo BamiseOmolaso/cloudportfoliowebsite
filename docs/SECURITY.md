@@ -13,8 +13,8 @@ you found, how to see it happen and what it could allow.
 | Area | Protection |
 |---|---|
 | Reaching the server | Web traffic is accepted from Cloudflare only. Server access is by SSH key, through a private tunnel (WireGuard) or an allowed address |
-| Admin pages | A Cloudflare Access login in front, then the site's own sign-in: one admin account, a signed cookie that scripts cannot read, valid for 7 days |
-| Guessing passwords and spam | Limits on how often one visitor can try sign-in, admin actions and public forms. The newsletter form can also block listed addresses and ask for a "not a robot" check |
+| Admin pages | A Cloudflare Access login in front, then the site's own sign-in: one admin account, a signed cookie that scripts cannot read, valid for 7 days. The site can also check Cloudflare's signed note itself, on sign-in and on every admin request. The owner gets an email at each sign-in |
+| Guessing passwords and spam | Limits on how often one visitor can try sign-in, and on sign-in tries for the account from all addresses together. Limits on admin actions and public forms. The newsletter form can also block listed addresses and ask for a "not a robot" check |
 | Forged requests to the admin | Changes are refused when the browser says they came from another website |
 | Text people send | Checked on arrival; HTML is cleaned before it is shown; names are escaped in emails |
 | Browser rules | Security headers, including a Content-Security-Policy that limits where the page may load things from |

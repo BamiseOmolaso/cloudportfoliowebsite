@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import * as jwt from "jsonwebtoken";
+import { passedAccessGate } from "./access-gate";
 import { db } from "./db";
 import type { JwtPayload } from "@/types/prisma";
 
@@ -39,6 +40,10 @@ export async function requireAuth(_request?: NextRequest): Promise<AuthResult> {
         authenticated: false,
         error: "No authentication token provided",
       };
+    }
+
+    if (!(await passedAccessGate())) {
+      return { authenticated: false, error: "Cloudflare Access is required" };
     }
 
     // Verify JWT token
