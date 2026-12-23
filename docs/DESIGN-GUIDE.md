@@ -339,9 +339,12 @@ placeholders (`<record-id>`, `example.com`).
 
 - All user HTML is sanitised on the server (`sanitizeHtmlServer`, DOMPurify) before it is
   stored, and again when shown. Page text from the admin is shown as **text**, never as HTML.
-- Admin API routes are wrapped in `secureAdminRoute` (session, rate limit, request-origin
-  check on writes) and validate input with `zod`. Database errors go through
+- Admin API routes are wrapped in `secureAdminRoute` (Cloudflare Access check, session, rate
+  limit, request-origin check on writes) and validate input with `zod`. Database errors go through
   `mapPrismaError`; unknown errors through `handleError` (no internals leaked).
+- Never read the `auth-token` cookie yourself to decide who may do something: use `requireAuth`,
+  which also checks Cloudflare Access (`src/lib/access-gate.ts`; doc 10, section 8). If you add an
+  admin address outside `/admin` and `/api/admin`, add it to the Access application as well.
 - Public endpoints that must stay public (`/api/analytics/collect`, `/api/webhooks/resend`)
   say why, validate everything, and fail closed. The webhook is gated by its **signature**.
 - **Every public form has layers**: a per-visitor rate limit, a per-address limit (`perEmailLimiter`),
