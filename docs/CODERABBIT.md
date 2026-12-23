@@ -19,16 +19,16 @@ To ask, open the pull request and either tick **Trigger review** in that comment
 @coderabbitai review
 ```
 
-| Pull request | Ask for a review? |
-|---|---|
-| A change to code, into `staging` | Yes, before merging |
-| Small wording changes | Not needed |
+| Pull request                                     | Ask for a review?                                          |
+| ------------------------------------------------ | ---------------------------------------------------------- |
+| A change to code, into `staging`                 | Yes, before merging                                        |
+| Small wording changes                            | Not needed                                                 |
 | Release pull requests, and `staging` into `main` | No. The changes were looked at on their way into `staging` |
-| Dependabot updates | Not usually. The tests and security checks run on them |
+| Dependabot updates                               | Not usually. The tests and security checks run on them     |
 
 The file [`.coderabbit.yaml`](../.coderabbit.yaml) adds `staging` to the branches CodeRabbit
-covers, because by default it only covers `main`. If the project reaches 10 stars, or moves to
-a paid plan, automatic reviews into `staging` should start without another change.
+covers, because by default it only covers `main`. If the project reaches 10 stars,
+automatic reviews into `staging` should start without another change.
 
 ## What to do with a comment
 
@@ -44,23 +44,23 @@ Never paste a password, key or token into a comment. This repository is public.
 
 Write one of these as a comment on the pull request:
 
-| Comment | What it does |
-|---|---|
-| `@coderabbitai review` | Reviews what changed since its last review |
-| `@coderabbitai full review` | Reviews everything again from the start |
-| `@coderabbitai resolve` | Closes the comment thread you write it in |
+| Comment                     | What it does                               |
+| --------------------------- | ------------------------------------------ |
+| `@coderabbitai review`      | Reviews what changed since its last review |
+| `@coderabbitai full review` | Reviews everything again from the start    |
+| `@coderabbitai resolve`     | Closes the comment thread you write it in  |
 
 ## Is it working?
 
 Open a pull request into `staging` and look at the **CodeRabbit** line in the checks list.
 
-| You see | Meaning |
-|---|---|
-| Review completed | It has reviewed the pull request |
-| `Review skipped: manual review required for this OSS repository` | Normal here. Ask for the review yourself |
-| `Review skipped: reviews are disabled for this base branch` | The target branch is missing from `base_branches` |
-| `Review skipped: bot user not eligible for review` | Normal for release and Dependabot pull requests |
-| Nothing at all | Check that the CodeRabbit app still has access: GitHub, **Settings**, **Applications** |
+| You see                                                          | Meaning                                                                                |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Review completed                                                 | It has reviewed the pull request                                                       |
+| `Review skipped: manual review required for this OSS repository` | Normal here. Ask for the review yourself                                               |
+| `Review skipped: reviews are disabled for this base branch`      | The target branch is missing from `base_branches`                                      |
+| `Review skipped: bot user not eligible for review`               | Normal for release and Dependabot pull requests                                        |
+| Nothing at all                                                   | Check that the CodeRabbit app still has access: GitHub, **Settings**, **Applications** |
 
 A skipped review does not turn the checks red, so it is easy to miss.
 
