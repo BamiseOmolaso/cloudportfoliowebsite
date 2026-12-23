@@ -1,6 +1,6 @@
 # What Prometheus collects, and when it raises an alert. Targets are listed by name, so
 # Prometheus needs no permission to read the cluster's API.
-# After changing this file: kubectl -n monitoring rollout restart deployment/prometheus
+# After changing this file, raise `config-version` in 20-prometheus.yaml so the pod restarts.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -13,6 +13,10 @@ data:
       evaluation_interval: 30s
     rule_files:
       - /etc/prometheus/rules.yml
+    alerting:
+      alertmanagers:
+        - static_configs:
+            - targets: ['alertmanager:9093']
     scrape_configs:
       - job_name: prometheus
         static_configs:
@@ -23,6 +27,9 @@ data:
       - job_name: grafana
         static_configs:
           - targets: ['grafana:3000']
+      - job_name: alertmanager
+        static_configs:
+          - targets: ['alertmanager:9093']
       - job_name: argocd-applications
         static_configs:
           - targets: ['argocd-metrics.argocd.svc:8082']
@@ -54,3 +61,17 @@ data:
             labels: { severity: warning }
             annotations:
               summary: 'ArgoCD application {{ $labels.name }} is {{ $labels.health_status }}'
+          - alert: ServerDiskFilling
+            expr: node_filesystem_avail_bytes{mountpoint="/server-disk"} / node_filesystem_size_bytes{mountpoint="/server-disk"} < 0.15
+            for: 10m
+            labels: { severity: warning }
+            annotations:
+              summary: 'Server disk is more than 85% full'
+          # Always on, on purpose. It pings an outside service every 5 minutes. When the pings
+          # stop, that service sends the email: a dead server cannot send its own. It also goes
+          # quiet for an hour after a warning email fails, so broken email is noticed too.
+          - alert: Watchdog
+            expr: vector(1) unless on() increase(alertmanager_notifications_failed_total{integration="email"}[1h]) > 0
+            labels: { severity: none }
+            annotations:
+              summary: 'Heartbeat: warnings are working'

@@ -207,10 +207,11 @@ New passwords (only when the disk is new): `openssl rand -hex 24`.
 **Why:** it installs the database, website and monitoring from `main`. Detail:
 [doc 06, sections 5 to 7](../06-argocd-gitops.md).
 
-Create the Grafana login first, then install:
+Create the Grafana login and the email settings for warnings first, then install:
 
 ```bash
 bash infra/scripts/create-grafana-secret.sh
+bash infra/scripts/create-alert-secret.sh
 kubectl create namespace argocd
 kubectl apply -n argocd --server-side --force-conflicts \
   -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.5.3/manifests/install.yaml
