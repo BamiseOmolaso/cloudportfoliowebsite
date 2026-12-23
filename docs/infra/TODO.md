@@ -24,8 +24,8 @@ is broken or a check is red, follow [docs/troubleshooting/](../troubleshooting/R
 - **Releases:** feature branch, `staging`, `main`. The release app builds the image, merges its
   own release pull request into `staging` and opens the promote pull request. The owner approves
   and merges that one into `main`, which deploys ([runbook 03](runbooks/03-release-and-rollback.md)).
-- **Monitoring:** Prometheus and Grafana are live ([doc 13](13-monitoring.md)). No alert is
-  sent by email yet.
+- **Monitoring:** Prometheus and Grafana are live ([doc 13](13-monitoring.md)). Email
+  warnings are built and need their Secret first ([how](13-monitoring.md#turn-on-the-emails-once)).
 - **Access:** WireGuard tunnel ([doc 12](12-wireguard.md)). Use the Hetzner kubectl context.
 
 ### To do

@@ -1,6 +1,7 @@
-# Reports the server's CPU, memory and load. It mounts nothing from the server, so it can
-# run fully locked down. Disk and network figures would need access to the server's
-# filesystem and network, so those collectors are left off.
+# Reports the server's CPU, memory, load and free disk space. It mounts nothing from the
+# server, so it can run fully locked down. Its own empty scratch folder sits on the server's
+# main disk, so the free space seen there is the server's. The database's separate disk and
+# network figures would need more access, so they are not reported.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -31,6 +32,8 @@ spec:
             - --collector.cpu
             - --collector.loadavg
             - --collector.meminfo
+            - --collector.filesystem
+            - --collector.filesystem.mount-points-include=^/server-disk$
           ports:
             - name: metrics
               containerPort: 9100
@@ -39,11 +42,16 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
+          volumeMounts:
+            - { name: server-disk, mountPath: /server-disk, readOnly: true }
           readinessProbe:
             httpGet: { path: /, port: metrics }
           resources:
             requests: { cpu: 10m, memory: 16Mi }
             limits: { memory: 64Mi }
+      volumes:
+        - name: server-disk
+          emptyDir: {} # stays empty: only its free space is read
 ---
 apiVersion: v1
 kind: Service
