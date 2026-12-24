@@ -377,6 +377,8 @@ placeholders (`<record-id>`, `example.com`).
 - Schema changes are **a new migration folder** in `prisma/migrations/` named
   `YYYYMMDDHHMMSS_what_it_does`, with plain SQL. **Never edit a migration that has been
   applied.** Existing rows must be backfilled in the same migration.
+- A migration must also work for the website version that is live now. Removing or renaming takes
+  several releases (`docs/infra/17-safe-releases.md`), and the **Migration safety** check enforces it.
 - Add the model to `schema.prisma` first, `npx prisma generate`, then the migration SQL. Run
   `npx prisma migrate deploy` locally to prove it applies.
 - For AI helpers: the `database-change` skill (`.claude/skills/`) holds the full steps. A
