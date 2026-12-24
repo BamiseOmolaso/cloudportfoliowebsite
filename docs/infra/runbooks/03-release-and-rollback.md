@@ -73,7 +73,16 @@ Because everything flows forward, `staging` and `main` never disagree about the 
    `bash scripts/release.sh prepare` inside it, then `git worktree remove <dir>`. In a
    detached checkout the script ends with `fatal: a branch is expected`; that is harmless,
    because the pull request was already opened.
-3. **Step 2, promote.** The **Open the promote pull request** workflow opens the pull request
+3. **Does this release change the database?** Look for new folders in `prisma/migrations/` in the
+   promote pull request. If there are none, go on. If there is one:
+
+   - The **Migration safety** check is green.
+   - If a statement carries an `old-version-ok` comment, its reason is true **for the version that is
+     live now**, not only for the code on `staging`.
+   - If it is one step of a staged change, the step before it is already live
+     ([doc 17](../17-safe-releases.md)).
+   - If it removes data, last night's backup worked ([doc 07](../07-postgres.md)).
+4. **Step 2, promote.** The **Open the promote pull request** workflow opens the pull request
    **staging to main** by itself after a push to `staging`. It waits while website changes have
    no image in the manifests yet (until the release pull request is merged). Review the changed
    files, wait for checks, **approve**, and **merge with a merge commit, never squash**. To open
@@ -89,7 +98,7 @@ Because everything flows forward, `staging` and `main` never disagree about the 
    Approving: GitHub does not let anyone approve their own pull request. The app opens this one,
    so the owner can approve it. A pull request into `main` that the owner opened by hand needs
    the owner's bypass to merge.
-4. Watch it roll out (needs the WireGuard tunnel, doc 12, and the Hetzner kubectl context):
+5. Watch it roll out (needs the WireGuard tunnel, doc 12, and the Hetzner kubectl context):
 
    ```bash
    kubectl -n portfolio get pods -w
@@ -115,8 +124,9 @@ ArgoCD returns the cluster to the previous digest within a few minutes. (ArgoCD'
 **The database caveat.** Migrations only go forward. If the bad release included a database
 migration, the old app now runs against the newer schema. That works when the migration only
 *added* things (a new column or table). It can break when the migration removed or renamed
-something. So: **write migrations in two steps** (add first; remove in a later release once
-nothing uses it). If a release did remove something, restore from the backup (doc 07)
+something. So: **change the database in steps** (add first; remove in a later release once
+nothing uses it, [doc 17](../17-safe-releases.md)). Then going back **one** release is safe. Going back
+two may not be. If a release did remove something, restore from the backup (doc 07)
 instead of relying on a revert.
 
 **Not rehearsed yet.** Do one rehearsal when nothing important is happening: release, then

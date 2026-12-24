@@ -235,6 +235,31 @@ jobs:
           flags: unittests
 
   # ============================================
+  # Database changes
+  # ============================================
+  # The old website runs on the new tables until it is replaced, and again after a rollback. This
+  # stops a new migration that would break it. Guide: docs/infra/17-safe-releases.md
+
+  migration-safety:
+    name: Migration safety
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.app == 'true'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          fetch-depth: 0 # to compare with the branch this will be merged into
+          persist-credentials: false
+
+      - name: Check new migrations
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/check-migrations.js "$BASE"
+
+  # ============================================
   # Build and image
   # ============================================
   # There is no build or Docker job here any more. The website image is built, published and
@@ -248,7 +273,7 @@ jobs:
   ci-summary:
     name: CI Summary
     runs-on: ubuntu-latest
-    needs: [changes, lint-and-typecheck, security-scan, test]
+    needs: [changes, lint-and-typecheck, security-scan, test, migration-safety]
     if: always()
     
     steps:
@@ -261,6 +286,7 @@ jobs:
           echo "| Lint & Type Check | ${{ needs.lint-and-typecheck.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Security Scan | ${{ needs.security-scan.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Tests | ${{ needs.test.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Migration safety | ${{ needs.migration-safety.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "Website changed: ${{ needs.changes.outputs.app }}. A skipped job means nothing it checks was changed." >> $GITHUB_STEP_SUMMARY
 
