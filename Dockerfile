@@ -37,7 +37,11 @@ ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
 
 # Build Next.js
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN npm run build
+# The cache mount is a folder Docker keeps between builds but never puts in the image. Next.js
+# finds its earlier work there and only compiles what changed. Saved answers from `fetch` calls
+# are deleted first, so a build never ships old data. (docs/infra/02-docker.md)
+RUN --mount=type=cache,target=/app/.next/cache \
+    rm -rf .next/cache/fetch-cache && npm run build
 
 # Migrator: a small, separate image used ONLY to create or upgrade the database tables
 # (`prisma migrate deploy`). The production image below has the database library but not
