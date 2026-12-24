@@ -49,6 +49,7 @@ Pick by what you are doing right now. Every guide says its **kind** at the top.
 | [13](infra/13-monitoring.md) | Monitoring |
 | [14](infra/14-helm.md) | Packaging the website (Helm) |
 | [15](infra/15-kyverno.md) | Checking images before they run (Kyverno) |
+| [16](infra/16-sealed-secrets.md) | Keeping secrets in git, encrypted (Sealed Secrets) |
 
 ## How to study one guide
 

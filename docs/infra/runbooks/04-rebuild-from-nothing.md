@@ -38,6 +38,9 @@ Git holds the recipe. It does not hold these. Find them before you start.
 | Admin login email and password, Resend key and sender address, contact email, Redis URL, reCAPTCHA secret key | 10 |
 | Media bucket key, Resend webhook secret, a Grafana password | 10 |
 
+**If secrets are sealed** ([doc 16](../16-sealed-secrets.md)), you also need the backup of the sealing
+key. Put it back before step 8. Every secret with a sealed file in git then returns by itself.
+
 A lost token can be replaced by making a new one in that service. **If the data disk survived, the
 database passwords must be the same as before**, because the database keeps them on that disk.
 
