@@ -6,6 +6,8 @@ name: Validate Kubernetes manifests
 #   checkov      checks the manifests against security best practice. It REPORTS and does
 #                not block: some findings are deliberate (see infra/k8s comments), so the
 #                list is for review, not a gate. Make it blocking when the list is clean.
+# The website is a Helm chart, which is not valid YAML until its gaps are filled in. Both jobs
+# render it first, with the same Helm version ArgoCD uses, and check the result.
 # Both run from official images pinned by digest (a fingerprint that cannot be moved).
 #
 # Terraform is not scanned here on purpose: Checkov and similar scanners have no rules for
@@ -16,16 +18,22 @@ on:
     branches: [main, staging]
     paths:
       - 'infra/k8s/**'
+      - 'infra/charts/**'
       - '.github/workflows/k8s-validate.yml'
   push:
     branches: [main, staging]
     paths:
       - 'infra/k8s/**'
+      - 'infra/charts/**'
       - '.github/workflows/k8s-validate.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
+
+env:
+  # alpine/helm 4.2.1
+  HELM_IMAGE: alpine/helm@sha256:8647f126de3578d74f947ba735e4cfa0ea6aea7d6e2f36bceb86f31415944dca
 
 jobs:
   kubeconform:
@@ -37,16 +45,23 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Render the Helm chart
+        run: |
+          mkdir -p rendered
+          docker run --rm -v "$PWD/infra/charts:/charts:ro" "$HELM_IMAGE" lint --strict /charts/portfolio
+          docker run --rm -v "$PWD/infra/charts:/charts:ro" "$HELM_IMAGE" \
+            template portfolio /charts/portfolio --namespace portfolio > rendered/portfolio.yaml
+
       # -strict rejects unknown fields. The second schema location knows the custom
       # resources we use (ArgoCD Application, cert-manager ClusterIssuer).
       - name: Validate every manifest
         run: |
-          docker run --rm -v "$PWD/infra/k8s:/k8s:ro" \
+          docker run --rm -v "$PWD/infra/k8s:/k8s:ro" -v "$PWD/rendered:/rendered:ro" \
             ghcr.io/yannh/kubeconform@sha256:6b90a5f23d846140ce0194fe050b1995e546eba938f3a6bf10c039dd5e24588f \
             -strict -summary \
             -schema-location default \
             -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
-            /k8s
+            /k8s /rendered
 
   checkov:
     name: Security best practice (checkov, report only)
@@ -57,14 +72,21 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Render the Helm chart
+        run: |
+          mkdir -p rendered
+          docker run --rm -v "$PWD/infra/charts:/charts:ro" "$HELM_IMAGE" lint --strict /charts/portfolio
+          docker run --rm -v "$PWD/infra/charts:/charts:ro" "$HELM_IMAGE" \
+            template portfolio /charts/portfolio --namespace portfolio > rendered/portfolio.yaml
+
       # --soft-fail keeps the exit code at 0 whatever is found.
       - name: Scan the manifests
         run: |
           {
             echo '### Checkov findings (report only)'
             echo '```'
-            docker run --rm -v "$PWD/infra/k8s:/k8s:ro" \
+            docker run --rm -v "$PWD/infra/k8s:/k8s:ro" -v "$PWD/rendered:/rendered:ro" \
               bridgecrew/checkov@sha256:395ab21f8dc5d457f05001598638a98d142a98e264d610650c084d0ef2e1b4a5 \
-              -d /k8s --framework kubernetes --compact --quiet --soft-fail
+              -d /k8s -d /rendered --framework kubernetes --compact --quiet --soft-fail
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"

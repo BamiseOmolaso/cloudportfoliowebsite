@@ -161,7 +161,7 @@ Each Application has a `targetRevision`: the branch ArgoCD follows. **Ours says 
 2. When a website change is merged to `staging`, GitHub builds two images tagged with that
    commit (`sha-<7 letters>`). Docs-only and infrastructure-only merges build nothing.
 3. The build then opens, and merges once its checks pass, a small **release pull request into `staging`** that changes the image
-   in `infra/k8s/apps/portfolio/30-deployment.yaml` and `20-migrate-job.yaml`.
+   lines in `infra/charts/portfolio/values.yaml` ([Helm](14-helm.md)).
 4. A **promote pull request** takes `staging` to `main`. Merging it is the deployment.
    Details: [release and rollback](runbooks/03-release-and-rollback.md).
 

@@ -224,7 +224,7 @@ Postgres runs inside the cluster (doc 07).
 
 ## 7. Problems and fixes
 
-**Code to review:** [Trivy gate](../../.github/workflows/build-image.yml#L138) · [Dockerfile](../../Dockerfile) · [pod health checks and read-only filesystem](../../infra/k8s/apps/portfolio/30-deployment.yaml#L26)
+**Code to review:** [Trivy gate](../../.github/workflows/build-image.yml#L138) · [Dockerfile](../../Dockerfile) · [pod health checks and read-only filesystem](../../infra/charts/portfolio/templates/30-deployment.yaml#L26)
 
 ### 7.1 `Cannot connect to the Docker daemon` or `docker info` fails
 
@@ -337,7 +337,7 @@ volumes**. Do not run it while you have local data you need.
 | Topic | Read |
 |---|---|
 | The two images and the release flow | `08-the-application.md` |
-| The manifests that run the images | [30-deployment.yaml](../../infra/k8s/apps/portfolio/30-deployment.yaml), [20-migrate-job.yaml](../../infra/k8s/apps/portfolio/20-migrate-job.yaml) |
+| The manifests that run the images | [30-deployment.yaml](../../infra/charts/portfolio/templates/30-deployment.yaml), [20-migrate-job.yaml](../../infra/charts/portfolio/templates/20-migrate-job.yaml) |
 | Release and rollback | `runbooks/03-release-and-rollback.md` |
 | The live database | `07-postgres.md` |
 | Local development setup | `../README-LOCAL-DEV.md` |

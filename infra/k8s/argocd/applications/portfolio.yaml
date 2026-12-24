@@ -10,7 +10,7 @@ spec:
   source:
     repoURL: https://github.com/BamiseOmolaso/cloudportfoliowebsite.git
     targetRevision: main
-    path: infra/k8s/apps/portfolio
+    path: infra/charts/portfolio # a Helm chart: ArgoCD renders it with values.yaml
   destination:
     server: https://kubernetes.default.svc
     namespace: portfolio
