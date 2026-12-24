@@ -11,18 +11,24 @@ release brings back the old website, not the old tables.
 
 So every change must work with **both** the old and the new version of the website.
 
-## 1. Decide: one release or two
+## 1. Decide: how many releases
 
 | Change | How |
 |---|---|
 | New table, new optional column, new column with a default, new index | One release |
 | New required column on a table with rows | Add it with a default, or add it, backfill it and then require it, in the same migration. Check the old website can still insert rows |
-| Rename a column or table | Two releases: add the new one and copy the data, then remove the old one later |
+| Rename only in the code | One release, no migration: `@map` (or `@@map` for a table) in `schema.prisma`. Prefer this |
+| Rename a column or table in the database | Three releases: add the new one and write both, then stop using the old one, then remove it. Worked example: `docs/infra/17-safe-releases.md` |
 | Remove a column or table | Two releases: stop using it, release, then remove it in a later change |
-| Change a column's type | Two releases, like a rename |
+| Change a column's type | Three releases, like a rename |
 
-For a two-release change, tell the owner, do only the first half now and note the second
-half in `docs/infra/TODO.md`.
+For a change in several releases, tell the owner, do only the first step now and note the
+other steps in `docs/infra/TODO.md`. Each step must be live on `main` before the next one is
+merged into `staging`.
+
+CI runs `node scripts/check-migrations.js` and fails on a removal, a rename, a type change or a
+newly required column. Only when the live version truly does not need it, add
+`-- old-version-ok: <reason>` just above that statement.
 
 ## 2. Write it
 
