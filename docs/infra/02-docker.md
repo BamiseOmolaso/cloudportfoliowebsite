@@ -140,7 +140,7 @@ docker build --target runner \
 
 ## 4. The pipeline: from a commit to a signed image
 
-**Code to review:** [build-image.yml](../../.github/workflows/build-image.yml): [image matrix](../../.github/workflows/build-image.yml#L57) · [build and push](../../.github/workflows/build-image.yml#L97) · [cosign signing](../../.github/workflows/build-image.yml#L129) · [Trivy gate on pull requests](../../.github/workflows/build-image.yml#L138) · [save the image reference](../../.github/workflows/build-image.yml#L173) · [Trivy report after publish](../../.github/workflows/build-image.yml#L189) · [release-pr job](../../.github/workflows/build-image.yml#L218) · [scripts/release.sh](../../scripts/release.sh)
+**Code to review:** [build-image.yml](../../.github/workflows/build-image.yml): [image matrix](../../.github/workflows/build-image.yml#L57) · [build and push](../../.github/workflows/build-image.yml#L124) · [cosign signing](../../.github/workflows/build-image.yml#L156) · [Trivy gate on pull requests](../../.github/workflows/build-image.yml#L165) · [save the image reference](../../.github/workflows/build-image.yml#L200) · [Trivy report after publish](../../.github/workflows/build-image.yml#L216) · [release-pr job](../../.github/workflows/build-image.yml#L245) · [scripts/release.sh](../../scripts/release.sh)
 
 `.github/workflows/build-image.yml` runs for each of the two images (a **matrix**: `app`
 builds `runner`, `migrator` builds `migrator`).
@@ -165,6 +165,44 @@ system inside the base image, which a pull request to our code cannot fix. They 
 reported to Security, Code scanning after merge. Raise the gate to `CRITICAL,HIGH` once the
 base image is clean.
 
+### The three caches
+
+A **cache** is saved work that is used again. Each GitHub run starts on an empty machine, so every
+cache has to be stored somewhere and fetched back.
+
+| Cache | Where | What it saves | When it is no use |
+|---|---|---|---|
+| **npm** | `ci.yml` (`cache: 'npm'`) | Downloading packages | `package-lock.json` changed |
+| **Docker layers** | `build-image.yml` (`cache-from`, `cache-to`) | Whole Dockerfile steps whose inputs did not change | Something earlier in the same stage changed |
+| **Next.js** | `Dockerfile` and `build-image.yml` | Work **inside** `npm run build`: only what changed is compiled again | `package-lock.json` changed, or a large change |
+
+The layer cache is all or nothing: one changed line of code means the whole `npm run build` step runs
+again. The Next.js cache makes that run shorter. It has two parts:
+
+1. **In the `Dockerfile`,** `RUN --mount=type=cache,target=/app/.next/cache` gives the step a folder that
+   Docker keeps between builds and never puts in the image. On a laptop this is all you need.
+2. **In `build-image.yml`,** two steps carry the folder between runs, because `type=gha` saves layers and
+   not cache mounts:
+
+```mermaid
+flowchart LR
+  A["actions/cache<br/>fetches the folder"] --> B["cache-dance<br/>puts it into Docker"] --> C["Build"] --> D["cache-dance<br/>copies it out"] --> E["actions/cache<br/>saves it"]
+```
+
+The last two happen by themselves when the job ends. Steps clean up in **reverse order**, so
+`actions/cache` must come first in the file to be the last to finish.
+
+Three details that matter:
+
+- **The key** ends in the commit, so it is always new and always saved. `restore-keys` is the same
+  without the commit, and finds the newest earlier copy.
+- **`.dockerignore` lists the folder.** Otherwise `COPY . .` would copy it into the build, and the layer
+  cache would never match again.
+- **Saved `fetch` answers are deleted before each build,** so old data cannot end up in a new image.
+
+To build without any of it, on your laptop: `docker builder prune` empties the layer cache and the cache
+mounts. On GitHub: delete the entries under Actions, Caches.
+
 To verify a published image was really built by this repository:
 
 ```bash
@@ -177,7 +215,7 @@ The run's **Summary** page prints this line with the real values filled in.
 
 ## 5. `NEXT_PUBLIC_*` values (the one trap)
 
-**Code to review:** [ARG lines in the Dockerfile](../../Dockerfile#L29) · [build-args in build-image.yml](../../.github/workflows/build-image.yml#L97)
+**Code to review:** [ARG lines in the Dockerfile](../../Dockerfile#L29) · [build-args in build-image.yml](../../.github/workflows/build-image.yml#L124)
 
 Browsers cannot read the cluster's settings, so these four values are written into the
 JavaScript **when the image is built**: `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_BASE_URL`,
@@ -224,7 +262,7 @@ Postgres runs inside the cluster (doc 07).
 
 ## 7. Problems and fixes
 
-**Code to review:** [Trivy gate](../../.github/workflows/build-image.yml#L138) · [Dockerfile](../../Dockerfile) · [pod health checks and read-only filesystem](../../infra/charts/portfolio/templates/30-deployment.yaml#L26)
+**Code to review:** [Trivy gate](../../.github/workflows/build-image.yml#L165) · [Dockerfile](../../Dockerfile) · [pod health checks and read-only filesystem](../../infra/charts/portfolio/templates/30-deployment.yaml#L26)
 
 ### 7.1 `Cannot connect to the Docker daemon` or `docker info` fails
 

@@ -34,3 +34,7 @@ src/test-utils/jest.setup.js
 .github
 scripts/test-db-connection.js
 
+# The restored Next.js build cache, and the work folder of the step that restores it
+# (build-image.yml). They reach the build as a cache mount, never as files.
+next-build-cache
+scratch
