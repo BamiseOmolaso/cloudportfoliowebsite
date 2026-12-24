@@ -64,7 +64,8 @@ If a change only touches documents or settings, there is nothing to build, so st
 | **GitHub Actions** | Robots that run checks on my changes | Catches mistakes before visitors see them |
 | **Argo CD** | Keeps the server matching `main` | I never change the server by hand |
 | **WireGuard** | A private tunnel from my laptop to the server | Only my devices can manage it |
-| **Prometheus and Grafana** | A meter and a dashboard | Show whether the server is healthy |
+| **Prometheus and Grafana** | A meter and a dashboard (the dashboard is off, to save memory) | Show whether the server is healthy |
+| **Kyverno** | A guard who checks papers and writes a report | Shows whether new images were signed by my pipeline |
 
 ## Words you will meet
 

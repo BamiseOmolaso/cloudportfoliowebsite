@@ -17,7 +17,7 @@ spec:
       labels:
         app: prometheus
       annotations:
-        config-version: "2" # raise after changing 10-prometheus-config.yaml
+        config-version: "3" # raise after changing 10-prometheus-config.yaml
     spec:
       automountServiceAccountToken: false
       securityContext:

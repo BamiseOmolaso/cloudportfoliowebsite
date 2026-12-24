@@ -1,0 +1,42 @@
+# The website's images must be signed by our own build pipeline, on the staging branch.
+#
+# AUDIT: this only reports. Nothing is refused. To make it refuse unsigned images, change `Audit`
+# to `Deny`, but only after the reports are clean (docs/infra/15-kyverno.md).
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: signed-website-images
+spec:
+  validationActions: [Audit]
+  failurePolicy: Ignore # if the check itself cannot run, let the pod start
+  webhookConfiguration:
+    timeoutSeconds: 15 # the check asks the image registry, over the internet
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: portfolio
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["pods"]
+  # Both images: the website and the `-migrator` one. Other images are not checked.
+  matchImageReferences:
+    - glob: "ghcr.io/bamiseomolaso/cloudportfoliowebsite*"
+  validationConfigurations:
+    mutateDigest: false # only look, never change a pod
+    verifyDigest: true # the image must be named by digest, which cannot be moved
+    required: true
+  attestors:
+    - name: ourpipeline
+      cosign:
+        keyless:
+          identities:
+            - issuer: https://token.actions.githubusercontent.com
+              subject: https://github.com/BamiseOmolaso/cloudportfoliowebsite/.github/workflows/build-image.yml@refs/heads/staging
+        ctlog:
+          url: https://rekor.sigstore.dev # the public log of signatures
+  validations:
+    - expression: >-
+        images.containers.map(image, verifyImageSignatures(image, [attestors.ourpipeline])).all(e, e > 0)
+      message: This image is not signed by the website's build pipeline on the staging branch.

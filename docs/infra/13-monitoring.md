@@ -17,7 +17,7 @@ look at them.
 |---|---|
 | **Prometheus** | The meter reader: collects numbers every 30 seconds and checks them against warning rules |
 | **node-exporter** | The meter: reports the server's processor, memory, load and free disk space |
-| **Grafana** | The dashboard: draws the numbers as graphs |
+| **Grafana** | The dashboard: draws the numbers as graphs. **Switched off now**, see below |
 | **Alertmanager** | The messenger: turns a Prometheus warning into an email |
 
 Prometheus and Grafana alone never contact anyone: they only show a warning to a person who is
@@ -36,6 +36,30 @@ flowchart LR
   B["Nightly backup"] -->|"ping when it worked"| H
   H -->|"email when pings stop"| Y
 ```
+
+## Grafana is off
+
+Grafana was the hungriest program on the server (268 MB, more than the website and the database
+together), and it only draws. Since 24 December 2026 it is set to zero copies, to leave room for
+[Kyverno](15-kyverno.md). **Warnings still work:** Prometheus and Alertmanager send them.
+
+Prometheus' own page still shows numbers and simple graphs (see "Look at it").
+
+To use Grafana again, in one pull request:
+
+1. `50-grafana.yaml`: `replicas: 1`.
+2. `10-prometheus-config.yaml`: put the job back under `scrape_configs`:
+
+   ```yaml
+      - job_name: grafana
+        static_configs:
+          - targets: ['grafana:3000']
+   ```
+
+3. `20-prometheus.yaml`: raise `config-version`.
+
+Do not use `kubectl scale`: Argo CD sets it back to what git says. The job was removed because
+Prometheus would otherwise warn for ever that Grafana does not answer.
 
 ## What is watched
 
@@ -104,7 +128,7 @@ Numbers are kept for **3 days** and start again if Prometheus restarts.
 
 ## Look at it
 
-The dashboards are not on the public internet. Make a temporary link from the laptop (tunnel up,
+**The first command needs Grafana switched on** (see "Grafana is off"). The dashboards are not on the public internet. Make a temporary link from the laptop (tunnel up,
 `hetzner` run):
 
 ```bash
