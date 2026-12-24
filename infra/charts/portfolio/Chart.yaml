@@ -1,0 +1,7 @@
+# The website, packaged as a Helm chart. ArgoCD finds this file, fills in the templates with
+# values.yaml and applies the result (docs/infra/14-helm.md).
+apiVersion: v2
+name: portfolio
+description: The portfolio website, its database migration job and its web address
+type: application
+version: 0.1.0 # the version of the chart, not of the website

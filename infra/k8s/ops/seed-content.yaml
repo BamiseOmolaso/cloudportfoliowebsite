@@ -8,8 +8,8 @@
 # The migrator image already contains the prisma folder (and so the SQL file), the
 # Prisma command line, and the database address comes from the same Secret as the app.
 #
-# Run it (from the repo root), using the SAME image tag as infra/k8s/apps/portfolio/20-migrate-job.yaml:
-#   TAG=$(grep -o 'migrator:sha-[0-9a-f]*' infra/k8s/apps/portfolio/20-migrate-job.yaml | head -1 | cut -d: -f2)
+# Run it (from the repo root), using the SAME image tag as infra/charts/portfolio/values.yaml:
+#   TAG=$(grep -o 'migrator:sha-[0-9a-f]*' infra/charts/portfolio/values.yaml | head -1 | cut -d: -f2)
 #   sed "s/sha-REPLACE_ME/$TAG/" infra/k8s/ops/seed-content.yaml | kubectl apply -f -
 #   kubectl -n portfolio logs -f job/seed-content -c seed-posts
 #   kubectl -n portfolio delete job seed-content

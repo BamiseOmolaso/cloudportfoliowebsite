@@ -30,7 +30,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: migrate
-          image: ghcr.io/bamiseomolaso/cloudportfoliowebsite-migrator:sha-07ae96e@sha256:8b88c1059805c141a965b80d9c3d3eca4140af16b3260a8e7631b09416a7488f
+          image: {{ required "images.migrator is missing in values.yaml" .Values.images.migrator }}
           securityContext:
             runAsUser: 1000 # the image's built-in "node" user
             allowPrivilegeEscalation: false
@@ -43,5 +43,4 @@ spec:
                   name: portfolio-secrets
                   key: DATABASE_URL
           resources:
-            requests: { cpu: 50m, memory: 128Mi }
-            limits: { memory: 512Mi }
+            {{- toYaml .Values.resources.migrator | nindent 12 }}

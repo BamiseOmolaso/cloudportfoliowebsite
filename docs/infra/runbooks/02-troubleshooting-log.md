@@ -176,7 +176,7 @@ kubectl config current-context                         # must print hetzner-port
 
 ### A9. Run a script from the repository root
 
-**Symptom:** `error: the path "infra/k8s/apps/portfolio/00-namespace.yaml" does not exist`.
+**Symptom:** `error: the path "infra/charts/portfolio/templates/00-namespace.yaml" does not exist`.
 
 **Cause:** our scripts use paths relative to the **top folder of the repository** (the one that
 contains `infra/`). Running them from inside `infra/scripts` breaks those paths.

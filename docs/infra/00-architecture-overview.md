@@ -7,7 +7,7 @@
 - Terraform: [envs/prod/main.tf](../../infra/terraform/envs/prod/main.tf)
 - Ansible: [01-bootstrap.yml](../../infra/ansible/playbooks/01-bootstrap.yml) · [03-k3s.yml](../../infra/ansible/playbooks/03-k3s.yml)
 - Delivery: [root-app.yaml](../../infra/k8s/argocd/root-app.yaml) · [portfolio.yaml](../../infra/k8s/argocd/applications/portfolio.yaml) · [build-image.yml](../../.github/workflows/build-image.yml) · [release.sh](../../scripts/release.sh)
-- Apps: [30-deployment.yaml](../../infra/k8s/apps/portfolio/30-deployment.yaml) · [40-statefulset.yaml](../../infra/k8s/apps/postgres/40-statefulset.yaml) · [Dockerfile](../../Dockerfile)
+- Apps: [30-deployment.yaml](../../infra/charts/portfolio/templates/30-deployment.yaml) · [40-statefulset.yaml](../../infra/k8s/apps/postgres/40-statefulset.yaml) · [Dockerfile](../../Dockerfile)
 - Diagram source: [architecture.mmd](../diagrams/architecture.mmd)
 
 Read this after [Start here](../START-HERE.md). It shows the whole system in pictures. Pages 01

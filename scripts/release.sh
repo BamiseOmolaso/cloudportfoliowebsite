@@ -17,8 +17,8 @@
 set -euo pipefail
 
 REPO="BamiseOmolaso/cloudportfoliowebsite"
-APP_FILE="infra/k8s/apps/portfolio/30-deployment.yaml"
-MIGRATE_FILE="infra/k8s/apps/portfolio/20-migrate-job.yaml"
+# The two image lines live in the Helm chart's settings.
+VALUES_FILE="infra/charts/portfolio/values.yaml"
 # The files a website image is built from. Keep in step with the paths in build-image.yml.
 WEBSITE_PATHS=(Dockerfile .dockerignore package.json package-lock.json prisma src public
   ':(glob)next.config.*' .github/workflows/build-image.yml)
@@ -79,8 +79,11 @@ prepare)
     git merge -q --no-edit -X ours origin/main || { echo "Merge of main failed; resolve by hand." >&2; exit 1; }
   fi
   # "@" must be escaped, or perl would read "@sha256" as an array.
-  perl -pi -e "s#image: ghcr\.io/[^/]+/cloudportfoliowebsite:\S+#image: ${APP_REF//@/\\@}#" "$APP_FILE"
-  perl -pi -e "s#image: ghcr\.io/[^/]+/cloudportfoliowebsite-migrator:\S+#image: ${MIG_REF//@/\\@}#" "$MIGRATE_FILE"
+  perl -pi -e "s#^  web: ghcr\.io/\S+#  web: ${APP_REF//@/\\@}#" "$VALUES_FILE"
+  perl -pi -e "s#^  migrator: ghcr\.io/\S+#  migrator: ${MIG_REF//@/\\@}#" "$VALUES_FILE"
+  # A line that was not found would otherwise go unnoticed and release the old image.
+  grep -qxF "  web: ${APP_REF}" "$VALUES_FILE" && grep -qxF "  migrator: ${MIG_REF}" "$VALUES_FILE" ||
+    { echo "Could not write the image lines in ${VALUES_FILE}." >&2; exit 1; }
 
   if git diff --quiet && [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/staging)" ]; then
     echo "staging already points at ${TAG}. Nothing to do; run: scripts/release.sh promote"
@@ -126,11 +129,11 @@ merge)
   IMAGE_COMMIT="${BASH_REMATCH[1]}"
   [ "$(field .author.login)" = "app/${APP_SLUG}" ] || keep_open "the release app did not open it."
   [ "$(field .headRefOid)" = "$HEAD_SHA" ] || keep_open "it has commits this run did not push."
-  [ "$(field '[.files[].path] | sort | join(" ")')" = "${MIGRATE_FILE} ${APP_FILE}" ] ||
-    keep_open "it changes files other than the two image manifests."
+  [ "$(field '[.files[].path] | sort | join(" ")')" = "$VALUES_FILE" ] ||
+    keep_open "it changes files other than the chart's values.yaml."
   CHANGED="$(GH_TOKEN="${CHECKS_TOKEN:-${GH_TOKEN:-}}" gh pr diff "$PR" --repo "$REPO" | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' || true)"
   [ -n "$CHANGED" ] || keep_open "no changed lines were found."
-  IMAGE_LINE="^[-+] +image: ghcr\.io/[a-z0-9-]+/cloudportfoliowebsite(-migrator)?:sha-[0-9a-f]+@sha256:[0-9a-f]{64}$"
+  IMAGE_LINE="^[-+]  (web: ghcr\.io/[a-z0-9-]+/cloudportfoliowebsite|migrator: ghcr\.io/[a-z0-9-]+/cloudportfoliowebsite-migrator):sha-[0-9a-f]+@sha256:[0-9a-f]{64}$"
   if grep -qvE "$IMAGE_LINE" <<<"$CHANGED"; then keep_open "it changes more than the image lines."; fi
 
   git fetch -q origin staging
@@ -197,9 +200,9 @@ promote)
     exit 1
   fi
   # Do not offer to deploy website changes whose image is not in the manifests yet.
-  IMAGE_COMMIT="$(git show "origin/staging:${APP_FILE}" |
-    sed -nE 's#.*image: ghcr\.io/[^ ]+/cloudportfoliowebsite:sha-([0-9a-f]+)@.*#\1#p' | head -n1)"
-  [ -n "$IMAGE_COMMIT" ] || { echo "No image reference found in ${APP_FILE} on staging." >&2; exit 1; }
+  IMAGE_COMMIT="$(git show "origin/staging:${VALUES_FILE}" |
+    sed -nE 's#^  web: ghcr\.io/[^ ]+/cloudportfoliowebsite:sha-([0-9a-f]+)@.*#\1#p' | head -n1)"
+  [ -n "$IMAGE_COMMIT" ] || { echo "No image reference found in ${VALUES_FILE} on staging." >&2; exit 1; }
   if ! git diff --quiet "$IMAGE_COMMIT" origin/staging -- "${WEBSITE_PATHS[@]}"; then
     echo "staging has website changes newer than image sha-${IMAGE_COMMIT}. Waiting: merge the release pull request first."
     exit 0

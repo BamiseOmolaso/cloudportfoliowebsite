@@ -1,0 +1,18 @@
+# The settings of the website that change. The templates hold everything else.
+# The repository is public: never put a secret here.
+
+# The exact images to run: a fixed tag `sha-<commit>` (never `latest`) plus the digest, which
+# cannot be moved. scripts/release.sh writes these two lines, so keep each one on a single line.
+images:
+  web: ghcr.io/bamiseomolaso/cloudportfoliowebsite:sha-07ae96e@sha256:813d853d10bfba4db321773c193c57c37c59fc600d3d829cd44ab9673c196906
+  migrator: ghcr.io/bamiseomolaso/cloudportfoliowebsite-migrator:sha-07ae96e@sha256:8b88c1059805c141a965b80d9c3d3eca4140af16b3260a8e7631b09416a7488f
+
+replicas: 1 # one node with 4 GB: a second copy would only add memory pressure
+
+resources:
+  web:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 512Mi }
+  migrator:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 512Mi }
