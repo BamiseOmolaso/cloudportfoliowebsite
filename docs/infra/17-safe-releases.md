@@ -60,15 +60,37 @@ So the rule is: **every migration must also work for the version that is live no
 | Change | Releases needed |
 |---|---|
 | Add a table, an optional column, a column with a default, or an index | One |
+| A nicer name in the code only | One, and no migration: use `@map`, see below |
 | Remove a column or table | Two: stop using it, then remove it |
-| Rename a column, or change its type | Three, as below |
+| Make an optional column required | Two: always fill it, then require it |
+| Rename a column, change its type, or split it in two | Three, as below |
+
+**To remember:** adding is safe, a rename can usually be avoided, and removing needs an extra release.
+One release is one full trip: pull request, `staging`, image, `main`, live.
 
 Removing needs its own release because Prisma asks for every column by name. The old website fails on a
 missing column even if no page shows it.
 
+## Often you do not need to rename
+
+Prisma is an **ORM**: the library that connects our code to the database. It can use one name in the
+code and another in the database:
+
+```prisma
+body String @map("message")
+```
+
+The code says `body`, and the database still says `message`. Nothing changes in the database, so there is
+no migration, and going back is safe. We already do this: `createdAt` in the code is `created_at` in the
+database.
+
+`@map` only helps with **names**. Removing a column, changing its type, splitting it or making it
+required changes the database itself, and then the old website meets the new tables again.
+
 ## Worked example: rename `message` to `body`
 
-The contact form saves its text in `contact_messages.message`, and we want to call it `body`.
+The contact form saves its text in `contact_messages.message`, and we want to call it `body`
+in the database too. (If only the code should say `body`, use `@map`.)
 
 **The tempting way** is one line: `RENAME COLUMN message TO body`. The old website then stops saving
 contact messages at once, because `message` does not exist any more.
@@ -117,7 +139,7 @@ ALTER TABLE "contact_messages" ALTER COLUMN "body" SET NOT NULL;
 ## Going back
 
 **One release back is always safe. Two is not.** After release 2 new messages have no `message`, so the
-website from before release 1 cannot read them.
+website from before release 1 cannot read them. For a problem from two releases ago, fix it with a new release instead.
 
 Dropping a column deletes its data. If you need it again, only a [backup](07-postgres.md) has it.
 
@@ -165,6 +187,8 @@ program saved and read messages in each situation, with a simplified table:
 | Going back one release, from each of the three | Works |
 | Going back two releases, from release 2 and from release 3 | **Breaks** |
 
+The `@map` shortcut was checked on our own `schema.prisma`: Prisma found no difference to migrate.
+
 Not tested: the live server. The example is not planned for the real site.
 
 ## Links
@@ -186,4 +210,5 @@ a migration that skips a step."
 2. Why does undoing a release not undo its migration?
 3. In release 1, why does the website write both columns?
 4. What goes wrong if releases 1 and 2 are on `staging` together?
-5. When would you choose canary, and what would you need first?
+5. When is `@map` enough, and when is it not?
+6. When would you choose canary, and what would you need first?

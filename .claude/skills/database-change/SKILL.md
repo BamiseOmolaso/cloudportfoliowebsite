@@ -17,7 +17,8 @@ So every change must work with **both** the old and the new version of the websi
 |---|---|
 | New table, new optional column, new column with a default, new index | One release |
 | New required column on a table with rows | Add it with a default, or add it, backfill it and then require it, in the same migration. Check the old website can still insert rows |
-| Rename a column or table | Three releases: add the new one and write both, then stop using the old one, then remove it. Worked example: `docs/infra/17-safe-releases.md` |
+| Rename only in the code | One release, no migration: `@map` (or `@@map` for a table) in `schema.prisma`. Prefer this |
+| Rename a column or table in the database | Three releases: add the new one and write both, then stop using the old one, then remove it. Worked example: `docs/infra/17-safe-releases.md` |
 | Remove a column or table | Two releases: stop using it, release, then remove it in a later change |
 | Change a column's type | Three releases, like a rename |
 
