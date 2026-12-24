@@ -7,7 +7,9 @@ metadata:
   name: grafana
   namespace: monitoring
 spec:
-  replicas: 1
+  # Off, to leave memory for Kyverno (about 270 MB). Alerts do not need it: Prometheus and
+  # Alertmanager send those. To use it again: docs/infra/13-monitoring.md, "Grafana is off".
+  replicas: 0
   strategy:
     type: Recreate
   selector:

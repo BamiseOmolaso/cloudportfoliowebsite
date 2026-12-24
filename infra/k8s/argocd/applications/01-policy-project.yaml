@@ -1,0 +1,29 @@
+# A second fence, only for Kyverno. Kyverno has to create cluster-wide things (new object types,
+# permissions, policies), which the `portfolio` project deliberately may not do. Keeping it
+# separate means the website and the database gain no extra rights.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: policy
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  description: Kyverno and the rules it checks
+  sourceRepos:
+    - https://kyverno.github.io/kyverno/ # the Helm chart
+    - https://github.com/BamiseOmolaso/cloudportfoliowebsite.git # our settings and rules
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: kyverno
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+    - group: policies.kyverno.io
+      kind: ImageValidatingPolicy

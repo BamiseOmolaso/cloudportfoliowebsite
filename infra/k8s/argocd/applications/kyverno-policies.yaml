@@ -1,0 +1,25 @@
+# Our rules, apart from Kyverno itself, so a rule can be changed or removed on its own.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kyverno-policies
+  namespace: argocd
+spec:
+  project: policy
+  source:
+    repoURL: https://github.com/BamiseOmolaso/cloudportfoliowebsite.git
+    targetRevision: main
+    path: infra/k8s/apps/kyverno-policies
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kyverno
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      # The first time, Kyverno may not have added its object types yet. Skip and try again.
+      - SkipDryRunOnMissingResource=true
+    retry:
+      limit: 10
+      backoff: { duration: 30s, factor: 2, maxDuration: 5m }
