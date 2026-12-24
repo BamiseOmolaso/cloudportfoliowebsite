@@ -48,6 +48,7 @@ Pick by what you are doing right now. Every guide says its **kind** at the top.
 | [12](infra/12-wireguard.md) | Private tunnel |
 | [13](infra/13-monitoring.md) | Monitoring |
 | [14](infra/14-helm.md) | Packaging the website (Helm) |
+| [17](infra/17-safe-releases.md) | Safe releases: deployment styles and database changes in steps |
 
 ## How to study one guide
 
