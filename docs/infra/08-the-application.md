@@ -5,7 +5,7 @@
 **Code to review** (click to open the real files):
 
 - Images: [Dockerfile](../../Dockerfile) · [build-image.yml](../../.github/workflows/build-image.yml) · [02-docker.md](02-docker.md)
-- Manifests: [10-configmap.yaml](../../infra/k8s/apps/portfolio/10-configmap.yaml) · [20-migrate-job.yaml](../../infra/k8s/apps/portfolio/20-migrate-job.yaml) · [30-deployment.yaml](../../infra/k8s/apps/portfolio/30-deployment.yaml) · [40-service.yaml](../../infra/k8s/apps/portfolio/40-service.yaml) · [50-ingress.yaml](../../infra/k8s/apps/portfolio/50-ingress.yaml) · [60-networkpolicy.yaml](../../infra/k8s/apps/portfolio/60-networkpolicy.yaml)
+- Manifests: [10-configmap.yaml](../../infra/charts/portfolio/templates/10-configmap.yaml) · [20-migrate-job.yaml](../../infra/charts/portfolio/templates/20-migrate-job.yaml) · [30-deployment.yaml](../../infra/charts/portfolio/templates/30-deployment.yaml) · [40-service.yaml](../../infra/charts/portfolio/templates/40-service.yaml) · [50-ingress.yaml](../../infra/charts/portfolio/templates/50-ingress.yaml) · [60-networkpolicy.yaml](../../infra/charts/portfolio/templates/60-networkpolicy.yaml)
 - Secrets: [create-portfolio-secrets.sh](../../infra/scripts/create-portfolio-secrets.sh)
 - Visitor IP: [client-ip.ts](../../src/lib/client-ip.ts) · [middleware.ts](../../src/middleware.ts)
 - Health check and database: [health/route.ts](../../src/app/api/health/route.ts) · [schema.prisma](../../prisma/schema.prisma) · [migration_lock.toml](../../prisma/migrations/migration_lock.toml)
@@ -47,7 +47,7 @@ Two separate things happen, and it helps to keep them apart:
 | **Deploy** | ArgoCD | The cluster running the version named in git |
 
 Building does **not** deploy. A release changes the image named in
-`infra/k8s/apps/portfolio/`. The release app (a bot) writes that change for you, and you
+`infra/charts/portfolio/values.yaml`. The release app (a bot) writes that change for you, and you
 approve it into `main` ([release runbook](runbooks/03-release-and-rollback.md)). That makes
 every release a reviewed, reversible git change (a rollback is a revert).
 
@@ -98,7 +98,9 @@ That guarantees the database is migrated **before** the new website version star
 
 ## 4. The files, explained
 
-All in `infra/k8s/apps/portfolio/`. Numbers are just reading order.
+All in `infra/charts/portfolio/templates/`. Numbers are just reading order. The images, replicas and
+resources are filled in from [values.yaml](../../infra/charts/portfolio/values.yaml): the folder is a
+Helm chart ([guide 14](14-helm.md)).
 
 | File | What it is | Key idea |
 |---|---|---|

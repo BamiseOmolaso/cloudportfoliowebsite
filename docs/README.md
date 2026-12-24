@@ -47,7 +47,7 @@ Pick by what you are doing right now. Every guide says its **kind** at the top.
 | [11](infra/11-images-and-media.md) | Pictures and CVs |
 | [12](infra/12-wireguard.md) | Private tunnel |
 | [13](infra/13-monitoring.md) | Monitoring |
-| [14](infra/14-helm.md) | Packaging the website with Helm (practice, not live) |
+| [14](infra/14-helm.md) | Packaging the website (Helm) |
 
 ## How to study one guide
 

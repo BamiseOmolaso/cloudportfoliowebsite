@@ -169,6 +169,7 @@ Sample data for the admin screens (local only): `scripts/dev-seed-subscribers.sq
 | `infra/terraform/` | Hetzner server, network, firewall and DNS as code |
 | `infra/ansible/` | Server hardening, k3s, WireGuard |
 | `infra/k8s/` | What runs on the cluster, applied by ArgoCD |
+| `infra/charts/` | The website's Helm chart, rendered and applied by ArgoCD |
 | `infra/scripts/` | Helper scripts (secrets, the laptop's WireGuard setup) |
 | `docs/` | The documentation above, diagrams (`docs/diagrams`) and images |
 | `archive/` | The earlier AWS version of this site (does not run; kept as a record) |

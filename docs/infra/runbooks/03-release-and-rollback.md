@@ -61,8 +61,8 @@ Because everything flows forward, `staging` and `main` never disagree about the 
    ```
 
    It takes the newest successful staging build, checks the signatures if `cosign` is
-   installed, writes `tag@digest` into both manifests (`30-deployment.yaml` and
-   `20-migrate-job.yaml`) and opens a pull request **into `staging`**, which you then merge. (To use
+   installed, writes `tag@digest` for both images into the chart's settings
+   (`infra/charts/portfolio/values.yaml`) and opens a pull request **into `staging`**, which you then merge. (To use
    an older build, pass its run number: `scripts/release.sh prepare 37239706932`. If `main` ever has
    commits `staging` lacks, this step brings them in first.) It touches only infrastructure files,
    so it does not trigger another image build.

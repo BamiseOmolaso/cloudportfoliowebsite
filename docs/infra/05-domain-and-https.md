@@ -6,7 +6,7 @@
 
 - DNS: [dns/main.tf](../../infra/terraform/modules/dns/main.tf) · [envs/prod/main.tf](../../infra/terraform/envs/prod/main.tf)
 - Certificates: [cluster-issuers.yaml](../../infra/k8s/cert-manager/cluster-issuers.yaml) · [hello-https.yaml](../../infra/k8s/hello/hello-https.yaml)
-- Ingress: [50-ingress.yaml](../../infra/k8s/apps/portfolio/50-ingress.yaml) · [55-www-redirect.yaml](../../infra/k8s/apps/portfolio/55-www-redirect.yaml)
+- Ingress: [50-ingress.yaml](../../infra/charts/portfolio/templates/50-ingress.yaml) · [55-www-redirect.yaml](../../infra/charts/portfolio/templates/55-www-redirect.yaml)
 - Firewall (Cloudflare addresses): [firewall/main.tf](../../infra/terraform/modules/firewall/main.tf)
 
 In doc 03 a test page answered on the server's raw IP address over plain HTTP.
