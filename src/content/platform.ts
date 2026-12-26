@@ -94,8 +94,8 @@ export const platformLayers: {
     },
     {
       title: "Monitoring and alerting",
-      body: "Prometheus checks the server and every application against alert rules, and Alertmanager sends the warnings. A heartbeat raises the alarm if the whole server goes quiet.",
-      tools: ["Prometheus", "Alertmanager"],
+      body: "Prometheus checks the server and every application against alert rules, and Alertmanager sends the warnings. UptimeRobot checks the site from outside, so it can still notice when the whole server is down. Grafana draws the graphs when I need them.",
+      tools: ["Prometheus", "Alertmanager", "Grafana", "UptimeRobot"],
       href: guide("13-monitoring.md"),
     },
   ],

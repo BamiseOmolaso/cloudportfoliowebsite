@@ -579,6 +579,7 @@ export const projects: Project[] = [
       "Argo CD",
       "PostgreSQL",
       "Prometheus",
+      "UptimeRobot",
       "WireGuard",
       "Cloudflare",
       "GitHub Actions",
