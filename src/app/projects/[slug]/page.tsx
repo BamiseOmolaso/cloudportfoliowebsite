@@ -4,6 +4,7 @@ import FlowStrip from "@/components/portfolio/FlowStrip";
 import BrandIcon from "@/components/portfolio/BrandIcon";
 import { projectSlug, projects } from "@/content/portfolio";
 import { notFound } from "next/navigation";
+import { guardItem } from "@/lib/focus";
 import Link from "next/link";
 import Image from "next/image";
 import { format } from "date-fns";
@@ -136,6 +137,7 @@ export default async function ProjectPage({
   if (!project) {
     notFound();
   }
+  await guardItem("project", slug);
 
   // Handle content - check if it's a JSON string or HTML/Markdown
   let content = project.content;

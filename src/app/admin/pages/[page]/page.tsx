@@ -13,6 +13,8 @@ import {
   button,
   inputClass,
 } from "@/components/admin/ui";
+import type { Audience } from "@/content/focus";
+import { VERSIONS } from "@/components/admin/versions";
 import ListEditor, {
   type FlatItem,
   type PageList,
@@ -43,6 +45,9 @@ interface Section {
   description: string;
   pinned: boolean;
   visible: boolean;
+  audience: Audience;
+  /** Shown only when the site shows both sides. */
+  onlyInFull: boolean;
 }
 
 export default function AdminPageEditor() {
@@ -101,7 +106,10 @@ export default function AdminPageEditor() {
     return (
       before.length === layout.length &&
       before.some(
-        (b, i) => b.id !== layout[i].id || b.visible !== layout[i].visible,
+        (b, i) =>
+          b.id !== layout[i].id ||
+          b.visible !== layout[i].visible ||
+          b.audience !== layout[i].audience,
       )
     );
   }, [data, layout]);
@@ -128,8 +136,8 @@ export default function AdminPageEditor() {
       [next[index], next[to]] = [next[to], next[index]];
       return next;
     });
-  const setVisible = (id: string, visible: boolean) =>
-    setLayout((prev) => prev.map((s) => (s.id === id ? { ...s, visible } : s)));
+  const change = (id: string, to: Partial<Section>) =>
+    setLayout((prev) => prev.map((s) => (s.id === id ? { ...s, ...to } : s)));
 
   const save = async (
     values: Record<string, string>,
@@ -147,7 +155,13 @@ export default function AdminPageEditor() {
           values,
           lists: listEdits,
           ...(withLayout && data?.sections
-            ? { layout: layout.map((s) => ({ id: s.id, visible: s.visible })) }
+            ? {
+                layout: layout.map(({ id, visible, audience }) => ({
+                  id,
+                  visible,
+                  audience,
+                })),
+              }
             : {}),
         }),
       });
@@ -250,7 +264,10 @@ export default function AdminPageEditor() {
             </p>
             <ol className="divide-y divide-gray-800 rounded-lg border border-gray-800">
               {layout.map((s, i) => (
-                <li key={s.id} className="flex items-center gap-3 px-3 py-3">
+                <li
+                  key={s.id}
+                  className="flex flex-wrap items-center gap-3 px-3 py-3"
+                >
                   <div className="flex shrink-0 flex-col">
                     <button
                       type="button"
@@ -271,7 +288,7 @@ export default function AdminPageEditor() {
                       <ArrowDown className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 basis-40">
                     <p
                       className={`text-sm font-medium ${s.visible ? "text-white" : "text-gray-500 line-through"}`}
                     >
@@ -282,17 +299,31 @@ export default function AdminPageEditor() {
                         </span>
                       )}
                     </p>
-                    <p className="truncate text-xs text-gray-500">
+                    <p className="text-xs text-gray-500">
                       {s.description}
+                      {s.onlyInFull && " Hidden when the site shows one side."}
                     </p>
                   </div>
-                  <span className="hidden text-xs text-gray-500 sm:block">
-                    {s.visible ? "Shown" : "Hidden"}
-                  </span>
+                  {!s.pinned && !s.onlyInFull && (
+                    <select
+                      className={`${inputClass} !w-auto`}
+                      aria-label={`Show ${s.label} in`}
+                      value={s.audience}
+                      onChange={(e) =>
+                        change(s.id, { audience: e.target.value as Audience })
+                      }
+                    >
+                      {VERSIONS.map((v) => (
+                        <option key={v.value} value={v.value}>
+                          {v.label}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                   <Switch
                     checked={s.visible}
                     disabled={s.pinned}
-                    onChange={(v) => setVisible(s.id, v)}
+                    onChange={(visible) => change(s.id, { visible })}
                     label={`Show ${s.label}`}
                   />
                 </li>

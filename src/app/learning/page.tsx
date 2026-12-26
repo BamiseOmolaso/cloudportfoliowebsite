@@ -19,6 +19,7 @@ import {
 import { platformProof } from "@/content/platform";
 import { withEdits } from "@/content/lists";
 import { isShown } from "@/content/sections";
+import { guardPage } from "@/lib/focus";
 import { getOverrides, layoutFor, footerLocation } from "@/lib/site-content";
 import { Fragment } from "react";
 import { fontVars } from "../fonts";
@@ -34,6 +35,7 @@ export const metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function LearningPage() {
+  await guardPage("/learning");
   const o = await getOverrides();
   const layout = layoutFor("learning", o);
   const homeContact = isShown(layoutFor("home", o), "contact");

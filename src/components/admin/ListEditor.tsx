@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { Card, StatusBadge, Switch, button, inputClass } from "./ui";
+import { VERSIONS } from "./versions";
 
 export interface ListField {
   key: string;
@@ -22,6 +23,8 @@ export interface PageList {
   fields: ListField[];
   items: FlatItem[];
   edited: boolean;
+  /** What an item follows when no version is chosen for it; null means both. */
+  autoLabel: string | null;
 }
 
 /**
@@ -235,6 +238,39 @@ export default function ListEditor({
                       </div>
                     );
                   })}
+                  <div>
+                    <label
+                      htmlFor={`${panel}-audience`}
+                      className="mb-1.5 block text-sm font-medium text-gray-200"
+                    >
+                      Show it in
+                    </label>
+                    <select
+                      id={`${panel}-audience`}
+                      className={inputClass}
+                      value={
+                        typeof item.audience === "string" ? item.audience : ""
+                      }
+                      onChange={(e) => set(i, "audience", e.target.value)}
+                    >
+                      {list.autoLabel && (
+                        <option value="">{list.autoLabel} (default)</option>
+                      )}
+                      {VERSIONS.map((v) => (
+                        <option
+                          key={v.value}
+                          value={
+                            v.value === "both" && !list.autoLabel ? "" : v.value
+                          }
+                        >
+                          {v.label}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="mt-1 text-xs text-gray-500">
+                      Used when the site shows only one side. See Site focus.
+                    </p>
+                  </div>
                 </div>
               )}
             </li>

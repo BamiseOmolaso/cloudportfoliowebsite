@@ -1,10 +1,23 @@
-import Link from "next/link";
-import { projects, seeAll, work } from "@/content/portfolio";
-import { ToolChip } from "./BrandIcon";
-import FlowStrip from "./FlowStrip";
+import { projectCards, seeAll, work, type Project } from "@/content/portfolio";
+import ActionLink from "./ActionLink";
+import ProjectCard from "./ProjectCard";
 
-/** Selected work: the featured projects; the rest are on /projects. */
-export default function Work({ content = work }: { content?: typeof work }) {
+/** How many to show when none of the projects is switched on for Home. */
+const FALLBACK = 3;
+
+/** Selected work: the projects switched on for Home; the rest are on their own pages. */
+export default function Work({
+  content = work,
+  items = projectCards,
+  more = seeAll.projects,
+}: {
+  content?: typeof work;
+  items?: Project[];
+  more?: { label: string; href: string };
+}) {
+  const featured = items.filter((p) => p.featured);
+  const shown = featured.length > 0 ? featured : items.slice(0, FALLBACK);
+  if (shown.length === 0) return null;
   return (
     <section className="block" id="work">
       <div className="sec-head rise">
@@ -12,46 +25,12 @@ export default function Work({ content = work }: { content?: typeof work }) {
         {content.intro && <p>{content.intro}</p>}
       </div>
       <div className="projects">
-        {projects
-          .filter((p) => p.featured)
-          .map((p) => (
-            <article className="proj rise" key={p.title}>
-              <div className="proj-top">
-                <h3>{p.title}</h3>
-                <span
-                  className={`status ${p.status.toLowerCase().replace(/\s+/g, "-")}`}
-                >
-                  {p.status}
-                </span>
-              </div>
-              <p>{p.blurb ?? p.body}</p>
-              {p.flow && <FlowStrip steps={p.flow} />}
-              <div className="chips">
-                {p.stack.map((t) => (
-                  <ToolChip key={t} label={t} />
-                ))}
-              </div>
-              <div className="proj-links">
-                {p.links.map((l) => (
-                  <a
-                    className="btn primary"
-                    key={l.href}
-                    href={l.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {l.label} →
-                  </a>
-                ))}
-                {p.note && <span className="proj-note">{p.note}</span>}
-              </div>
-            </article>
-          ))}
+        {shown.map((p, i) => (
+          <ProjectCard project={p} key={i} />
+        ))}
       </div>
       <p className="more">
-        <Link className="btn primary" href={seeAll.projects.href}>
-          {seeAll.projects.label} →
-        </Link>
+        <ActionLink link={more} primary />
       </p>
     </section>
   );

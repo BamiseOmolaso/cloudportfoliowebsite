@@ -165,6 +165,8 @@ export interface ActiveProject {
 export interface Certification {
   name: string;
   year: string;
+  /** The version of the site it belongs to; both when left out. */
+  audience?: "both" | "cloud" | "data";
 }
 
 export interface ClinicalMapping {
@@ -210,7 +212,7 @@ export const hero = {
 /** The home page's calm hero: who, what, and one way into the detail. */
 export const homeHero = {
   intro:
-    "I'm a former doctor. I build cloud infrastructure and data models, and run them in production.",
+    "I'm a former doctor. I work architecture first, then build cloud infrastructure and data models and run them in production.",
   primaryCta: "See my work",
   secondaryCta: "View CV",
 } as const;
@@ -468,11 +470,23 @@ export const experience: Experience[] = [
 ];
 
 export const certifications: Certification[] = [
-  { name: "HashiCorp Certified: Terraform Associate", year: "2026" },
-  { name: "AWS Certified Solutions Architect, Associate", year: "2025" },
-  { name: "ALX Cloud Computing Professional", year: "2025" },
-  { name: "AWS Certified Cloud Practitioner", year: "2024" },
-  { name: "Google Data Analytics Professional", year: "2023" },
+  {
+    name: "HashiCorp Certified: Terraform Associate",
+    year: "2026",
+    audience: "cloud",
+  },
+  {
+    name: "AWS Certified Solutions Architect, Associate",
+    year: "2025",
+    audience: "cloud",
+  },
+  { name: "ALX Cloud Computing Professional", year: "2025", audience: "cloud" },
+  { name: "AWS Certified Cloud Practitioner", year: "2024", audience: "cloud" },
+  {
+    name: "Google Data Analytics Professional",
+    year: "2023",
+    audience: "data",
+  },
 ];
 
 export const clinical = {
@@ -803,6 +817,14 @@ export const projectsByTrack: Record<TrackId, Project[]> = {
   data: dataProjects,
   cloud: projects,
 };
+
+/** The same projects as short cards, which is what Admin > Pages > Home edits. */
+const asCard = ({ blurb, body, ...rest }: Project): Project => ({
+  ...rest,
+  body: blurb ?? body,
+});
+export const projectCards = projects.map(asCard);
+export const dataProjectCards = dataProjects.map(asCard);
 
 export const terraformJourney = {
   label: "Terraform, week by week",

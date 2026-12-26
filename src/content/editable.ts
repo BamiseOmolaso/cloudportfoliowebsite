@@ -28,6 +28,7 @@ import {
   timeline,
   work,
 } from "./portfolio";
+import { focusCopy } from "./focus";
 import {
   platformDecisions,
   platformIncidents,
@@ -37,7 +38,7 @@ import {
 } from "./platform";
 
 export type PageId =
-  "home" | "about" | "learning" | "platform" | "contact" | "footer";
+  "home" | "about" | "learning" | "platform" | "contact" | "focus" | "footer";
 
 export interface EditableField {
   path: string;
@@ -73,6 +74,7 @@ const SKIP = new Set([
   "status",
   "image",
   "flow",
+  "audience",
 ]);
 
 /** The rows of a pattern's access-policy drawing are part of the picture, not wording. */
@@ -239,6 +241,17 @@ export const EDITABLE_PAGES: EditablePage[] = [
     description:
       "The closing section shown on the home page and the About page.",
     groups: [group("Contact section", "contact", contact)],
+  },
+  {
+    id: "focus",
+    title: "DevOps and data versions",
+    href: "/",
+    description:
+      "The wording that changes when the site shows only one side. Choose the side at Site focus.",
+    groups: [
+      group("DevOps version", "focusCopy.cloud", focusCopy.cloud),
+      group("Data version", "focusCopy.data", focusCopy.data),
+    ],
   },
   {
     id: "footer",

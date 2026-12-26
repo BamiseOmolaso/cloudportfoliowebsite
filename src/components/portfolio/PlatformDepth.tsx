@@ -15,22 +15,17 @@ import MapRows from "./MapRows";
 import PipelineDemo from "./PipelineDemo";
 import StatGrid from "./StatGrid";
 
-/**
- * Under the platform's diagram: the figures, how a change goes live, every layer, the Kubernetes
- * reasoning and the incidents. `edits` is what was changed at Admin > Pages > Production platform.
- */
-export default function PlatformDepth({
-  edits = {},
-}: {
-  edits?: Record<string, string>;
-}) {
+/** Every section of the platform page by id, so Home can show one too. */
+export function platformParts(
+  edits: Record<string, string>,
+): Record<string, ReactNode> {
   const proof = withEdits("platformProof", platformProof, edits);
   const release = withEdits("platformRelease", platformRelease, edits);
   const layers = withEdits("platformLayers", platformLayers, edits);
   const decisions = withEdits("platformDecisions", platformDecisions, edits);
   const incidents = withEdits("platformIncidents", platformIncidents, edits);
 
-  const parts: Record<string, ReactNode> = {
+  return {
     proof: (
       <section aria-label="Proof in numbers">
         <StatGrid stats={proof.stats} />
@@ -112,7 +107,18 @@ export default function PlatformDepth({
       </section>
     ),
   };
+}
 
+/**
+ * Under the platform's diagram: the figures, how a change goes live, every layer, the Kubernetes
+ * reasoning and the incidents. `edits` is what was changed at Admin > Pages > Production platform.
+ */
+export default function PlatformDepth({
+  edits = {},
+}: {
+  edits?: Record<string, string>;
+}) {
+  const parts = platformParts(edits);
   return (
     <div className="depth">
       {resolveSections("platform", edits[layoutKey("platform")])

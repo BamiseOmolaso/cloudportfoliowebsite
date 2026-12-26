@@ -1,10 +1,18 @@
 import Link from "next/link";
-import { projectsByTrack, tracks, type TrackId } from "@/content/portfolio";
-import { ToolChip } from "./BrandIcon";
-import FlowStrip from "./FlowStrip";
+import { tracks, type Project, type TrackId } from "@/content/portfolio";
+import ProjectCard from "./ProjectCard";
 
 /** The projects of one track (data or cloud), drawn like the home page's selected work. */
-export default function TrackPage({ track }: { track: TrackId }) {
+export default function TrackPage({
+  track,
+  items,
+  both,
+}: {
+  track: TrackId;
+  items: Project[];
+  /** The site is showing both sides, so link to the other one. */
+  both: boolean;
+}) {
   const t = tracks[track];
   const other = tracks[track === "data" ? "cloud" : "data"];
   return (
@@ -20,45 +28,17 @@ export default function TrackPage({ track }: { track: TrackId }) {
         </p>
       </div>
       <div className="projects">
-        {projectsByTrack[track].map((p) => (
-          <article className="proj rise" key={p.title}>
-            <div className="proj-top">
-              <h3>{p.title}</h3>
-              <span
-                className={`status ${p.status.toLowerCase().replace(/\s+/g, "-")}`}
-              >
-                {p.status}
-              </span>
-            </div>
-            <p>{p.blurb ?? p.body}</p>
-            {p.flow && <FlowStrip steps={p.flow} />}
-            <div className="chips">
-              {p.stack.map((s) => (
-                <ToolChip key={s} label={s} />
-              ))}
-            </div>
-            <div className="proj-links">
-              {p.links.map((l) => (
-                <a
-                  className="btn primary"
-                  key={l.href}
-                  href={l.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {l.label} →
-                </a>
-              ))}
-              {p.note && <span className="proj-note">{p.note}</span>}
-            </div>
-          </article>
+        {items.map((p, i) => (
+          <ProjectCard project={p} key={i} />
         ))}
       </div>
-      <p className="more">
-        <Link className="btn" href={other.href}>
-          {other.cardTitle} →
-        </Link>
-      </p>
+      {both && (
+        <p className="more">
+          <Link className="btn" href={other.href}>
+            {other.cardTitle} →
+          </Link>
+        </p>
+      )}
     </section>
   );
 }

@@ -9,6 +9,14 @@
  */
 import { withOverrides, type PageId } from "./editable";
 import {
+  COPY_PLACES,
+  fits,
+  focusCopy,
+  focusOf,
+  isFocus,
+  type Audience,
+} from "./focus";
+import {
   platformDecisions,
   platformIncidents,
   platformLayers,
@@ -18,9 +26,11 @@ import {
 import {
   activeProjects,
   certifications,
+  dataProjectCards,
   experience,
   hostingStory,
   labsStory,
+  projectCards,
   timeline,
 } from "./portfolio";
 
@@ -49,6 +59,8 @@ export interface ListDef {
   fields: ListField[];
   /** Kept oldest first in storage, but shown newest first in the admin. */
   newestFirst?: boolean;
+  /** The version of the site an item belongs to until the admin chooses, and how the admin names that. */
+  auto?: { label: string; of: (item: FlatItem) => Audience };
 }
 
 /** An item as the admin edits it: one flat record, plus whether it is hidden. */
@@ -72,7 +84,71 @@ const button: ListField[] = [
 const stat = [text("value", "Figure"), text("label", "What it means")];
 const pair = [text("from", "Left side"), long("to", "Right side")];
 
+/** A project card's status tag. */
+const STATUS = ["Live", "Built", "In progress", "Learning lab"];
+const card: ListField[] = [
+  text("title", "Title"),
+  { key: "status", label: "Tag", kind: "select", options: STATUS },
+  {
+    key: "featured",
+    label: "Show on Home",
+    kind: "switch",
+    optional: true,
+    help: "Every card is on the Data or Cloud page. Home shows only the ones switched on here.",
+  },
+  long("body", "Description"),
+  {
+    key: "flow",
+    label: "Steps",
+    kind: "words",
+    optional: true,
+    help: "Separate with commas: Visitor, Cloudflare, Next.js.",
+  },
+  {
+    key: "stack",
+    label: "Tools",
+    kind: "words",
+    help: "Separate with commas.",
+  },
+  text("links.0.label", "Button text", { optional: true }),
+  {
+    key: "links.0.href",
+    label: "Button link",
+    kind: "link",
+    optional: true,
+    help: "A page of this site (/projects/...) or a full https:// address.",
+  },
+  text("note", "Small note", {
+    optional: true,
+    help: "For example: Private repository.",
+  }),
+];
+
 export const LISTS: ListDef[] = [
+  {
+    id: "cloudCards",
+    page: "home",
+    title: "Project cards: DevOps",
+    noun: "project",
+    root: "projectCards",
+    prop: "",
+    defaults: projectCards,
+    name: "title",
+    fields: card,
+    auto: { label: "DevOps version", of: () => "cloud" },
+  },
+  {
+    id: "dataCards",
+    page: "home",
+    title: "Project cards: data",
+    noun: "project",
+    root: "dataProjectCards",
+    prop: "",
+    defaults: dataProjectCards,
+    name: "title",
+    fields: card,
+    auto: { label: "Data version", of: () => "data" },
+  },
   {
     id: "timeline",
     page: "learning",
@@ -83,6 +159,11 @@ export const LISTS: ListDef[] = [
     defaults: timeline.entries,
     name: "title",
     newestFirst: true,
+    auto: {
+      label: "Automatic, from the tag",
+      of: ({ tag }) =>
+        tag === "Cloud" ? "cloud" : tag === "Data" ? "data" : "both",
+    },
     fields: [
       text("title", "Title"),
       text("when", "Dates", { help: "For example: Oct 2026 to now." }),
@@ -112,7 +193,7 @@ export const LISTS: ListDef[] = [
         key: "status",
         label: "Status",
         kind: "select",
-        options: ["Live", "Built", "In progress", "Learning lab"],
+        options: STATUS,
       },
       long("body", "Description"),
       {
@@ -295,9 +376,10 @@ const LINK = /^(\/(?![/\\])[^\s\\]*|https:\/\/[^\s\\/]+[^\s\\]*)$/;
 const PICTURE =
   /^(\/(?!\/)|https:\/\/media\.oluwabamiseomolaso\.com\.ng\/)[\w./%-]+$/;
 
+/** Commas separate words, except inside a number such as 183,412. */
 const splitWords = (s: string) =>
   s
-    .split(",")
+    .split(/(?<!\d),|,(?!\d)/)
     .map((w) => w.trim())
     .filter(Boolean);
 
@@ -354,6 +436,7 @@ export function checkItem(
   for (const [a, b] of [
     ["link.label", "link.href"],
     ["image.src", "image.alt"],
+    ["links.0.label", "links.0.href"],
   ]) {
     if (Boolean(item[a]) === Boolean(item[b])) continue;
     const label = (k: string) => def.fields.find((f) => f.key === k)?.label;
@@ -362,6 +445,11 @@ export function checkItem(
     };
   }
   if (input.hidden === true) item.hidden = true;
+  if (input.audience) {
+    if (!isFocus(input.audience))
+      return { error: "Choose which version of the site it belongs to" };
+    item.audience = input.audience;
+  }
   return { item };
 }
 
@@ -379,6 +467,8 @@ export function toFlat(def: ListDef, item: unknown): FlatItem {
     else if (value === true) flat[f.key] = true;
     else if (typeof value === "string" && value) flat[f.key] = value;
   }
+  const audience = (item as { audience?: unknown } | null)?.audience;
+  if (isFocus(audience)) flat.audience = audience;
   return flat;
 }
 
@@ -388,11 +478,17 @@ function toItem(def: ListDef, flat: FlatItem): unknown {
   for (const f of def.fields) {
     const value = flat[f.key];
     if (value === undefined) continue;
-    const [head, tail] = f.key.split(".");
-    const v = f.kind === "words" ? splitWords(String(value)) : value;
-    if (tail) item[head] = { ...(item[head] as object | undefined), [tail]: v };
-    else item[head] = v;
+    const parts = f.key.split(".");
+    const last = parts.pop() as string;
+    // "link.href" is the href inside link; "links.0.href" the href of the first of a list.
+    let node = item;
+    parts.forEach((part, i) => {
+      node[part] ??= /^\d+$/.test(parts[i + 1] ?? "") ? [] : {};
+      node = node[part] as Record<string, unknown>;
+    });
+    node[last] = f.kind === "words" ? splitWords(String(value)) : value;
   }
+  if (flat.audience) item.audience = flat.audience;
   return item;
 }
 
@@ -454,18 +550,38 @@ export function checkList(
   return { items: def.newestFirst ? items.reverse() : items };
 }
 
-/** The content at `root` with the admin's text edits and saved lists laid over it. */
+const audienceFor = (def: ListDef, item: FlatItem): Audience =>
+  isFocus(item.audience) ? item.audience : (def.auto?.of(item) ?? "both");
+
+/**
+ * The content at `root` with the admin's text edits and saved lists laid over it, and only what
+ * belongs to the version of the site being shown.
+ */
 export function withEdits<T>(
   root: string,
   defaults: T,
   overrides: Record<string, string>,
 ): T {
   let content: unknown = withOverrides(root, defaults, overrides);
+  const focus = focusOf(overrides);
+  if (focus !== "both" && COPY_PLACES[root]) {
+    const copy = withOverrides("focusCopy", focusCopy, overrides)[focus];
+    const texts = Object.entries(COPY_PLACES[root])
+      .filter(([prop]) => prop in (content as object))
+      .map(([prop, key]) => [prop, copy[key]]);
+    content = { ...(content as object), ...Object.fromEntries(texts) };
+  }
   for (const def of LISTS) {
     if (def.root !== root) continue;
     const saved = savedList(def, overrides);
-    if (!saved) continue;
-    const items = saved.filter((i) => !i.hidden).map((i) => toItem(def, i));
+    if (!saved && focus === "both") continue;
+    const shown = (i: FlatItem) => fits(audienceFor(def, i), focus);
+    const current = (
+      def.prop ? (content as Record<string, unknown>)[def.prop] : content
+    ) as unknown[];
+    const items = saved
+      ? saved.filter((i) => !i.hidden && shown(i)).map((i) => toItem(def, i))
+      : current.filter((i) => shown(toFlat(def, i)));
     content = def.prop ? { ...(content as object), [def.prop]: items } : items;
   }
   return content as T;

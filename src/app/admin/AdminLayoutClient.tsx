@@ -14,6 +14,7 @@ import {
   Menu,
   MessageSquare,
   PenLine,
+  Target,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -26,6 +27,7 @@ const GROUPS: {
     label: "Content",
     items: [
       { name: "Overview", href: "/admin", exact: true, icon: LayoutDashboard },
+      { name: "Site focus", href: "/admin/focus", icon: Target },
       { name: "Pages", href: "/admin/pages", icon: FileText },
       { name: "CVs", href: "/admin/cvs", icon: FileUser },
       { name: "Blog", href: "/admin/blog", icon: PenLine },

@@ -85,6 +85,12 @@ export default function PrivacyPolicy() {
             banner for {COOKIE_DAYS} days.
           </li>
           <li>
+            <strong>site_view:</strong> set only if you open a link such as
+            /for/devops. It holds the word &quot;cloud&quot; or
+            &quot;data&quot;, so the site keeps showing that side of my work,
+            and goes when you close the browser.
+          </li>
+          <li>
             <strong>auth-token:</strong> keeps the site&apos;s owner signed in.
             Visitors never get it.
           </li>

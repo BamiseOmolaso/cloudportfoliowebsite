@@ -23,6 +23,7 @@ describe("editable pages", () => {
       "learning",
       "platform",
       "contact",
+      "focus",
       "footer",
     ]);
     expect(pageById("home")?.title).toBe("Home");

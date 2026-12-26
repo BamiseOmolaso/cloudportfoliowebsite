@@ -6,6 +6,7 @@ import { MAX_TEXT_LENGTH, pageById, pagePaths } from "@/content/editable";
 import { checkList, listForAdmin, listKey, listsOf } from "@/content/lists";
 import {
   SECTIONS,
+  audienceOf,
   isDefaultLayout,
   isPageKey,
   layoutKey,
@@ -19,7 +20,13 @@ const putSchema = z.object({
   values: z.record(z.string(), z.string().max(MAX_TEXT_LENGTH)).default({}),
   // The page's sections in the order to show them, each shown or hidden.
   layout: z
-    .array(z.object({ id: z.string().max(40), visible: z.boolean() }))
+    .array(
+      z.object({
+        id: z.string().max(40),
+        visible: z.boolean(),
+        audience: z.enum(["both", "cloud", "data"]).optional(),
+      }),
+    )
     .max(40)
     .optional(),
   // list id -> all its items in the order shown, or null to go back to the list in the code.
@@ -72,6 +79,8 @@ async function getHandler(pageId: string) {
                 description: def?.description ?? "",
                 pinned: Boolean(def?.pinned),
                 visible: s.visible,
+                audience: s.audience ?? audienceOf(sectionPage, s.id),
+                onlyInFull: Boolean(def?.onlyInFull),
               };
             },
           )
@@ -83,6 +92,7 @@ async function getHandler(pageId: string) {
         name: d.name,
         newestFirst: Boolean(d.newestFirst),
         fields: d.fields,
+        autoLabel: d.auto?.label ?? null,
         ...listForAdmin(d, Object.fromEntries(edits)),
       })),
       groups: page.groups.map((g) => ({

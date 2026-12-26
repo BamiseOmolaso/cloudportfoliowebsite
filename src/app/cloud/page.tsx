@@ -1,9 +1,11 @@
 import PortfolioShell from "@/components/portfolio/PortfolioShell";
 import SiteFooter from "@/components/portfolio/SiteFooter";
 import TrackPage from "@/components/portfolio/TrackPage";
-import { newsletter } from "@/content/portfolio";
-import { withOverrides } from "@/content/editable";
+import { projectCards, newsletter } from "@/content/portfolio";
+import { focusOf } from "@/content/focus";
+import { withEdits } from "@/content/lists";
 import { isShown } from "@/content/sections";
+import { guardPage } from "@/lib/focus";
 import { getOverrides, layoutFor, footerLocation } from "@/lib/site-content";
 import { fontVars } from "../fonts";
 
@@ -17,6 +19,7 @@ export const metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function CloudPage() {
+  await guardPage("/cloud");
   const o = await getOverrides();
   const homeContact = isShown(layoutFor("home", o), "contact");
 
@@ -27,9 +30,13 @@ export default async function CloudPage() {
       contactHref={homeContact ? undefined : "/contact"}
     >
       <div className="wrap page-top" id="main">
-        <TrackPage track="cloud" />
+        <TrackPage
+          track="cloud"
+          items={withEdits("projectCards", projectCards, o)}
+          both={focusOf(o) === "both"}
+        />
         <SiteFooter
-          newsletter={withOverrides("newsletter", newsletter, o)}
+          newsletter={withEdits("newsletter", newsletter, o)}
           location={footerLocation(o)}
         />
       </div>
