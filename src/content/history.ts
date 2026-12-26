@@ -93,7 +93,11 @@ function listLines(def: ListDef, items: FlatItem[], others: FlatItem[]) {
   });
 }
 
-export function describeChange({ key, before, after }: Change): ReadableChange {
+/** `stored` is what is saved now: a list's first save replaced the edits made one text at a time. */
+export function describeChange(
+  { key, before, after }: Change,
+  stored: Record<string, string> = {},
+): ReadableChange {
   const field = fields.get(key);
   if (field)
     return {
@@ -104,7 +108,8 @@ export function describeChange({ key, before, after }: Change): ReadableChange {
   const def = listOf(key);
   if (def) {
     const items = (v: string | null) =>
-      listForAdmin(def, v === null ? {} : { [key]: v }).items;
+      listForAdmin(def, v === null ? { ...stored, [key]: "" } : { [key]: v })
+        .items;
     const [a, b] = [items(before), items(after)];
     return {
       label: def.title,

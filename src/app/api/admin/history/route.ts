@@ -30,6 +30,7 @@ export const GET = secureAdminRoute(async (request: NextRequest) => {
       db.siteContent.findMany(),
     ]);
     const now = new Map(rows.map((r) => [r.key, r.value]));
+    const stored = Object.fromEntries(now);
     return NextResponse.json(
       saves.map((s) => {
         const changes = changesOf(s.changes);
@@ -38,7 +39,7 @@ export const GET = secureAdminRoute(async (request: NextRequest) => {
           id: s.id,
           page: PLACES.find((p) => p.id === s.page)?.title ?? s.page,
           at: s.createdAt,
-          changes: changes.map(describeChange),
+          changes: changes.map((c) => describeChange(c, stored)),
           /** The site already shows what was there before this save. */
           undone: changes.every((c) => current(c) === c.before),
           changedSince: changes.some((c) => current(c) !== c.after),

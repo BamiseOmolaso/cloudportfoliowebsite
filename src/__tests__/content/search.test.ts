@@ -120,6 +120,21 @@ describe("texts that became cards", () => {
     expect(replacedBy("terraformJourney.title")).toBeUndefined();
     expect(EARLIER.every((g) => g.fields.length > 0)).toBe(true);
   });
+  it("shows such an edit as what the list's first save replaced", () => {
+    const after = listForAdmin(def("patterns"), edits).items.map((i, n) =>
+      n === 0 ? { ...i, title: "New" } : i,
+    );
+    expect(
+      describeChange(
+        {
+          key: listKey("patterns"),
+          before: null,
+          after: JSON.stringify(after),
+        },
+        edits,
+      ),
+    ).toEqual({ label: "Patterns", before: ["My title"], after: ["New"] });
+  });
   it("accepts a new pattern with no drawing and a step with no link", () => {
     const pattern = { title: "A", body: "B", usedIn: "C", visual: "none" };
     expect(checkList(def("patterns"), [pattern])).toHaveProperty("items");

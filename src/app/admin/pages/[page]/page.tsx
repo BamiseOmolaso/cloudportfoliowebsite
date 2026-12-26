@@ -98,7 +98,7 @@ export default function AdminPageEditor() {
     found.current = true;
     const box = document.getElementById(find);
     box?.focus({ preventScroll: true });
-    box?.scrollIntoView({ block: "center" });
+    box?.scrollIntoView({ block: "center", behavior: "instant" });
   }, [data, find]);
 
   const fields = useMemo(
