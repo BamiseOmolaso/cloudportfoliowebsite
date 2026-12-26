@@ -250,7 +250,8 @@ service (shorter waiting times than the real ones):
 - With a wrong email key, the warning could not be sent and the heartbeat stopped, as intended.
 
 Not tested yet: a real email through Resend, and Healthchecks.io itself. The uptime monitors: the two
-addresses were checked by hand on 24 December 2026, the UptimeRobot alarm was not.
+addresses were checked by hand on 24 December 2026. The owner has uptime monitoring running (26 December
+2026); its alarm email has not been tested yet (step 5 of "Set it up").
 
 ## Check yourself
 

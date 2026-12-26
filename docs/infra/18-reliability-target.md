@@ -151,7 +151,8 @@ On 26 December 2026:
 - A pod that is not Prometheus was refused by `blackbox-exporter`.
 - Measurements from before a restart of Prometheus were still there afterwards.
 
-Not tested yet: memory and disk on the real server, a real warning email, and UptimeRobot's own alarm.
+Not tested yet: memory and disk on the real server, a real warning email, and
+the alarm email of UptimeRobot, which is running.
 
 ## Check yourself
 
