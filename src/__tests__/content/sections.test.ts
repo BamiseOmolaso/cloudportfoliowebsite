@@ -80,7 +80,7 @@ describe("resolveSections", () => {
       { id: "nope", visible: true },
       { id: "clinical", visible: false },
     ]);
-    expect(ids(l)).toEqual(["clinical", "record", "contact"]);
+    expect(ids(l)).toEqual(["clinical", "record", "contact", "registration"]);
     expect(l[0].visible).toBe(true);
   });
 

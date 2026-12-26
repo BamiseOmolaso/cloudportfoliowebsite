@@ -6,7 +6,12 @@ import { isInFocus } from "@/content/focus";
 import { withEdits } from "@/content/lists";
 import { isShown } from "@/content/sections";
 import { getVisibleCvs } from "@/lib/public-cvs";
-import { footerLocation, getOverrides, layoutFor } from "@/lib/site-content";
+import {
+  footerLocation,
+  getOverrides,
+  layoutFor,
+  recordFor,
+} from "@/lib/site-content";
 import { fontVars } from "../fonts";
 
 export const metadata = {
@@ -32,6 +37,7 @@ export default async function CvPage() {
         <CvList
           cvs={cvs.filter((c) => isInFocus(o, "cv", c.id, c.name))}
           certifications={withEdits("certifications", certifications, o)}
+          registration={recordFor(o).registration}
           contactHref={homeContact ? "/#contact" : "/contact"}
         />
         <SiteFooter

@@ -35,7 +35,6 @@ import {
   platformFeature,
   profile,
   projectCards,
-  record,
   seeAll,
   terraformJourney,
   timeline,
@@ -51,6 +50,7 @@ import {
   footerLocation,
   getOverrides,
   layoutFor,
+  recordFor,
 } from "@/lib/site-content";
 import { hiddenPages } from "@/lib/focus";
 import { Fragment } from "react";
@@ -159,7 +159,7 @@ export default async function HomePage() {
     // From the About page.
     record: (
       <WorkRecord
-        content={withEdits("record", record, o)}
+        content={recordFor(o)}
         jobs={withEdits("experience", experience, o)}
         certs={withEdits("certifications", certifications, o)}
       />

@@ -444,6 +444,8 @@ export const record = {
   title: "Experience and certifications.",
   experienceHeading: "Experience",
   certificationsHeading: "Certifications",
+  // Hidden unless switched on at Admin > Pages > About.
+  registration: "GMC-registered doctor (UK)",
 };
 
 export const experience: Experience[] = [

@@ -42,6 +42,11 @@ export function Record({
         <div>
           <p className="sub">{content.certificationsHeading}</p>
           <div>
+            {content.registration && (
+              <div className="item">
+                <span>{content.registration}</span>
+              </div>
+            )}
             {certs.map((c, i) => (
               <div className="item" key={i}>
                 <span>{c.name}</span>

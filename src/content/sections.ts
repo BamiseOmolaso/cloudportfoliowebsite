@@ -191,6 +191,13 @@ export const SECTIONS: Record<PageKey, SectionDef[]> = {
       label: "Contact",
       description: "The closing call to action.",
     },
+    {
+      id: "registration",
+      label: "GMC registration line",
+      description:
+        "One line above the certifications, here, on the CV page and on Home if that section is shown there.",
+      hiddenByDefault: true,
+    },
   ],
   learning: [
     {

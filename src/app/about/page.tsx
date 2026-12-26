@@ -7,7 +7,6 @@ import {
   clinical,
   experience,
   newsletter,
-  record,
 } from "@/content/portfolio";
 import { withEdits } from "@/content/lists";
 import { isShown } from "@/content/sections";
@@ -16,6 +15,7 @@ import {
   footerLocation,
   getOverrides,
   layoutFor,
+  recordFor,
 } from "@/lib/site-content";
 import { Fragment } from "react";
 import { fontVars } from "../fonts";
@@ -37,7 +37,7 @@ export default async function AboutPage() {
   const parts: Record<string, React.ReactNode> = {
     record: (
       <Record
-        content={withEdits("record", record, o)}
+        content={recordFor(o)}
         jobs={withEdits("experience", experience, o)}
         certs={withEdits("certifications", certifications, o)}
       />

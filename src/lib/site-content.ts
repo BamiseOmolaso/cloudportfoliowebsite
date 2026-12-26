@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { withOverrides } from "@/content/editable";
 import { FOCUS_KEY, VIEW_COOKIE, focusOf, isFocus } from "@/content/focus";
 import { withEdits } from "@/content/lists";
-import { contact, profile } from "@/content/portfolio";
+import { contact, profile, record } from "@/content/portfolio";
 
 /** The version chosen by a /for/devops or /for/data link, if the visitor opened one. */
 async function linkedView(): Promise<Record<string, string>> {
@@ -69,6 +69,14 @@ export function contactFor(overrides: Record<string, string>): typeof contact {
   return isShown(layoutFor("contact", overrides), "clientWork")
     ? content
     : { ...content, clientWork: "" };
+}
+
+/** The record's headings, with the GMC line left out unless it is switched on. */
+export function recordFor(overrides: Record<string, string>): typeof record {
+  const content = withEdits("record", record, overrides);
+  return isShown(layoutFor("about", overrides), "registration")
+    ? content
+    : { ...content, registration: "" };
 }
 
 /** The location shown in every footer: the one saved in the admin, or the default. */
