@@ -1,11 +1,11 @@
-'use client';
+"use client";
 
-import { useEffect, useState, useCallback } from 'react';
-import { motion } from 'framer-motion';
-import Link from 'next/link';
-import Image from 'next/image';
-import { format } from 'date-fns';
-import Lessons from '@/components/portfolio/Lessons';
+import { useEffect, useState, useCallback } from "react";
+import { motion } from "framer-motion";
+import Link from "next/link";
+import Image from "next/image";
+import { format } from "date-fns";
+import Lessons from "@/components/portfolio/Lessons";
 
 interface BlogPost {
   id: string;
@@ -18,7 +18,7 @@ interface BlogPost {
   author: string;
   created_at: string;
   updated_at: string;
-  status: 'draft' | 'published' | 'scheduled';
+  status: "draft" | "published" | "scheduled";
 }
 
 const ITEMS_PER_PAGE = 9;
@@ -29,7 +29,7 @@ const BlogPage = () => {
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [availableTags, setAvailableTags] = useState<string[]>([]);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
@@ -38,19 +38,20 @@ const BlogPage = () => {
     try {
       setLoading(true);
       setError(null);
-      
-      const response = await fetch('/api/blog?status=published');
-      if (!response.ok) throw new Error('Failed to fetch posts');
-      
+
+      const response = await fetch("/api/blog?status=published");
+      if (!response.ok) throw new Error("Failed to fetch posts");
+
       const data = await response.json();
 
       setPosts(data || []);
       setTotalPages(Math.ceil((data?.length || 0) / ITEMS_PER_PAGE));
       updateAvailableTags(data || []);
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to fetch posts';
+      const errorMessage =
+        err instanceof Error ? err.message : "Failed to fetch posts";
       setError(errorMessage);
-      console.error('Error fetching blog posts:', err);
+      console.error("Error fetching blog posts:", err);
     } finally {
       setLoading(false);
     }
@@ -58,7 +59,7 @@ const BlogPage = () => {
 
   const updateAvailableTags = useCallback((posts: BlogPost[]) => {
     const tags = new Set<string>();
-    posts.forEach(post => {
+    posts.forEach((post) => {
       post.tags.forEach((tag: string) => tags.add(tag));
     });
     setAvailableTags(Array.from(tags).sort());
@@ -68,34 +69,43 @@ const BlogPage = () => {
     fetchPosts();
   }, [fetchPosts]);
 
-  const handleSearchKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Escape') {
-      setSearchTerm('');
-      e.currentTarget.blur();
-    }
-  }, []);
-
-  const handleTagKeyDown = useCallback((e: React.KeyboardEvent<HTMLButtonElement>, tag: string) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      if (selectedTags.includes(tag)) {
-        setSelectedTags(selectedTags.filter(t => t !== tag));
-      } else {
-        setSelectedTags([...selectedTags, tag]);
+  const handleSearchKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (e.key === "Escape") {
+        setSearchTerm("");
+        e.currentTarget.blur();
       }
-    }
-  }, [selectedTags]);
+    },
+    [],
+  );
 
-  const filteredPosts = posts.filter(post => {
-    const matchesSearch = post.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+  const handleTagKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLButtonElement>, tag: string) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        if (selectedTags.includes(tag)) {
+          setSelectedTags(selectedTags.filter((t) => t !== tag));
+        } else {
+          setSelectedTags([...selectedTags, tag]);
+        }
+      }
+    },
+    [selectedTags],
+  );
+
+  const filteredPosts = posts.filter((post) => {
+    const matchesSearch =
+      post.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       post.excerpt.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesTags = selectedTags.length === 0 || selectedTags.every(tag => post.tags.includes(tag));
+    const matchesTags =
+      selectedTags.length === 0 ||
+      selectedTags.every((tag) => post.tags.includes(tag));
     return matchesSearch && matchesTags;
   });
 
   const paginatedPosts = filteredPosts.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
+    currentPage * ITEMS_PER_PAGE,
   );
 
   if (loading) {
@@ -109,7 +119,10 @@ const BlogPage = () => {
               <div className="h-4 bg-gray-800 rounded w-1/3 mx-auto"></div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mt-8">
                 {[...Array(6)].map((_, i) => (
-                  <div key={i} className="bg-gray-900 rounded-lg overflow-hidden shadow-xl">
+                  <div
+                    key={i}
+                    className="bg-gray-900 rounded-lg overflow-hidden shadow-xl"
+                  >
                     <div className="h-48 bg-gray-800"></div>
                     <div className="p-6">
                       <div className="h-4 bg-gray-800 rounded w-3/4 mb-4"></div>
@@ -131,8 +144,18 @@ const BlogPage = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="bg-red-500/10 border border-red-500 text-red-500 px-4 py-3 rounded-lg">
             <div className="flex items-center">
-              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              <svg
+                className="w-5 h-5 mr-2"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
               </svg>
               <span>{error}</span>
             </div>
@@ -159,7 +182,7 @@ const BlogPage = () => {
         >
           <h1 className="text-4xl font-bold mb-4">Blog</h1>
           <p className="text-gray-400 text-lg">
-            Write-ups on cloud, DevSecOps and what broke in production, and how I fixed it.
+            Cloud, DevSecOps and production incidents.
           </p>
         </motion.div>
 
@@ -175,17 +198,27 @@ const BlogPage = () => {
                 onFocus={() => setIsSearchFocused(true)}
                 onBlur={() => setIsSearchFocused(false)}
                 className={`w-full px-4 py-2 bg-gray-800 text-white rounded-lg border transition-colors ${
-                  isSearchFocused ? 'border-indigo-500' : 'border-gray-700'
+                  isSearchFocused ? "border-indigo-500" : "border-gray-700"
                 } focus:border-indigo-500 focus:ring-indigo-500`}
               />
               {searchTerm && (
                 <button
-                  onClick={() => setSearchTerm('')}
+                  onClick={() => setSearchTerm("")}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-300 transition-colors"
                   aria-label="Clear search"
                 >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  <svg
+                    className="w-5 h-5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
                   </svg>
                 </button>
               )}
@@ -193,12 +226,12 @@ const BlogPage = () => {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {availableTags.map(tag => (
+            {availableTags.map((tag) => (
               <button
                 key={tag}
                 onClick={() => {
                   if (selectedTags.includes(tag)) {
-                    setSelectedTags(selectedTags.filter(t => t !== tag));
+                    setSelectedTags(selectedTags.filter((t) => t !== tag));
                   } else {
                     setSelectedTags([...selectedTags, tag]);
                   }
@@ -206,8 +239,8 @@ const BlogPage = () => {
                 onKeyDown={(e) => handleTagKeyDown(e, tag)}
                 className={`px-3 py-1 rounded-full text-sm font-medium transition-colors ${
                   selectedTags.includes(tag)
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
+                    ? "bg-indigo-600 text-white"
+                    : "bg-gray-800 text-gray-300 hover:bg-gray-700"
                 }`}
                 aria-pressed={selectedTags.includes(tag)}
               >
@@ -218,7 +251,7 @@ const BlogPage = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {paginatedPosts.map(post => (
+          {paginatedPosts.map((post) => (
             <motion.article
               key={post.id}
               initial={{ opacity: 0, y: 20 }}
@@ -240,7 +273,9 @@ const BlogPage = () => {
                 <div className="relative h-48 bg-gray-800">
                   <div className="absolute inset-0 bg-purple-500/10" />
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="text-4xl text-purple-400 opacity-50">Blog</span>
+                    <span className="text-4xl text-purple-400 opacity-50">
+                      Blog
+                    </span>
                   </div>
                 </div>
               )}
@@ -248,14 +283,16 @@ const BlogPage = () => {
               <div className="p-6">
                 <div className="flex items-center justify-between mb-4">
                   <span className="text-sm text-purple-400">
-                    {format(new Date(post.created_at), 'MMMM d, yyyy')}
+                    {format(new Date(post.created_at), "MMMM d, yyyy")}
                   </span>
                 </div>
-                <h2 className="text-xl font-semibold mb-2 text-white">{post.title}</h2>
+                <h2 className="text-xl font-semibold mb-2 text-white">
+                  {post.title}
+                </h2>
                 <p className="text-gray-400 mb-4">{post.excerpt}</p>
                 {post.tags.length > 0 && (
                   <div className="flex flex-wrap gap-2 mb-4">
-                    {post.tags.map(tag => (
+                    {post.tags.map((tag) => (
                       <span
                         key={tag}
                         className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800"
@@ -292,7 +329,7 @@ const BlogPage = () => {
         {totalPages > 1 && (
           <div className="mt-8 flex justify-center gap-2">
             <button
-              onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+              onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
               disabled={currentPage === 1}
               className="px-4 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
@@ -302,7 +339,9 @@ const BlogPage = () => {
               Page {currentPage} of {totalPages}
             </span>
             <button
-              onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+              onClick={() =>
+                setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+              }
               disabled={currentPage === totalPages}
               className="px-4 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >

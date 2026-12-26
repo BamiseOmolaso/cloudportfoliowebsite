@@ -83,6 +83,7 @@ function walk(
   noun = "Item",
 ): void {
   if (SKIP_PATH.test(path)) return;
+  if (value === "") return; // left out of the page on purpose
   if (typeof value === "string") {
     out.push({
       path,

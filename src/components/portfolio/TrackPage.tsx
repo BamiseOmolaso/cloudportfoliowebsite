@@ -12,7 +12,7 @@ export default function TrackPage({ track }: { track: TrackId }) {
       <div className="sec-head rise">
         <span className="label">{t.label}</span>
         <h2 id="track-title">{t.title}</h2>
-        <p>{t.intro}</p>
+        {t.intro && <p>{t.intro}</p>}
         <p>
           <Link className="btn primary" href={t.cv.href}>
             {t.cv.label} →

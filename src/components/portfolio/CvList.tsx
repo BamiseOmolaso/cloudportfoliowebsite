@@ -28,7 +28,9 @@ export default function CvList({
       <div className="sec-head rise">
         <span className="label">{cvPage.label}</span>
         <h2 id="cv-title">{empty ? cvPage.emptyTitle : cvPage.title}</h2>
-        <p>{empty ? cvPage.emptyBody : cvPage.intro}</p>
+        {(empty || cvPage.intro) && (
+          <p>{empty ? cvPage.emptyBody : cvPage.intro}</p>
+        )}
         {empty && (
           <p>
             <Link className="btn primary" href={contactHref}>

@@ -23,7 +23,9 @@ export default function PlatformDepth() {
         <h2 className="embed-title" id="release">
           {platformRelease.title}
         </h2>
-        <p className="lead">{platformRelease.intro}</p>
+        {platformRelease.intro && (
+          <p className="lead">{platformRelease.intro}</p>
+        )}
         <MapRows rows={platformRelease.rows} />
       </section>
 
@@ -31,7 +33,7 @@ export default function PlatformDepth() {
         <h2 className="embed-title" id="layers">
           {platformLayers.title}
         </h2>
-        <p className="lead">{platformLayers.intro}</p>
+        {platformLayers.intro && <p className="lead">{platformLayers.intro}</p>}
         <div className="projects">
           {platformLayers.items.map((l) => (
             <article className="proj" key={l.title}>

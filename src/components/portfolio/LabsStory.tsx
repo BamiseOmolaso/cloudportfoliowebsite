@@ -13,7 +13,7 @@ export default function LabsStory({
       <div className="sec-head rise">
         <span className="label">{content.label}</span>
         <h2>{content.title}</h2>
-        <p>{content.intro}</p>
+        {content.intro && <p>{content.intro}</p>}
       </div>
       <div className="rise">
         <MapRows rows={content.steps} />

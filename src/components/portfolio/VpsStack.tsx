@@ -11,7 +11,7 @@ export default function VpsStack() {
       <div className="sec-head rise">
         <span className="label">{vps.label}</span>
         <h2>{vps.title}</h2>
-        <p>{vps.intro}</p>
+        {vps.intro && <p>{vps.intro}</p>}
       </div>
       <div className="rise">
         <StackTabs view={vpsView} idPrefix="vps" />

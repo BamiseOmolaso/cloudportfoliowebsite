@@ -25,13 +25,12 @@ export interface StackView {
 
 export const hetznerView: StackView = {
   heading: "What it runs on today",
-  intro:
-    "This site runs on one server that I set up with code and look after myself. The AWS version is paused.",
+  intro: "A single server that I build and operate with code.",
   diagram: hetznerStack,
   tabs: [
     {
       name: "1. A visitor arrives",
-      title: "Web traffic goes through Cloudflare.",
+      title: "All web traffic comes through Cloudflare.",
       body: "Visitors reach Cloudflare, which forwards to the server. The cloud firewall accepts web traffic from Cloudflare's published addresses only, so the server cannot be reached directly. Traefik, the entry point of the Kubernetes cluster, ends HTTPS with a certificate that renews itself.",
       points: [
         "The firewall is code: SSH and the Kubernetes API accept only my own addresses, and the web ports accept only Cloudflare's.",
@@ -41,7 +40,7 @@ export const hetznerView: StackView = {
     },
     {
       name: "2. I ship a change",
-      title: "Changes go through git.",
+      title: "GitOps: every release goes through git.",
       body: "Every change is a pull request. When it merges, GitHub Actions builds the app image; a second pull request names that image; I approve the release, and ArgoCD rolls it out, keeping the old version running until the new one is ready. Terraform builds the server, firewall and DNS, and Ansible hardens the server.",
       points: [
         "ArgoCD pulls from git, so nothing outside the cluster holds a key to it.",
@@ -51,7 +50,7 @@ export const hetznerView: StackView = {
     },
     {
       name: "3. The data stays safe",
-      title: "The database is backed up every night.",
+      title: "Nightly backups, with a tested restore.",
       body: "PostgreSQL runs on its own data volume. Every night at 02:17 UTC a job dumps it to object storage, and a lifecycle rule deletes dumps after 30 days. I restored a dump into a scratch database and checked its contents.",
       points: [
         "A network policy lets only the app and the backup job connect to the database.",
@@ -64,8 +63,7 @@ export const hetznerView: StackView = {
 
 export const awsView: StackView = {
   heading: "The AWS design",
-  intro:
-    "The AWS version of this site. It is paused, so some services are shown as stopped.",
+  intro: "The AWS version of this site, now paused to save cost.",
   diagram: awsStack,
   paused: true,
   tabs: [

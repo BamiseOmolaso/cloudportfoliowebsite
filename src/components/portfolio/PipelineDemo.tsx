@@ -110,7 +110,7 @@ export default function PipelineDemo() {
       <div className="sec-head">
         <span className="label">{pipeline.label}</span>
         <h2>{pipeline.title}</h2>
-        <p>{pipeline.intro}</p>
+        {pipeline.intro && <p>{pipeline.intro}</p>}
       </div>
       <div className="pipe">
         <div className="pipe-ctl">

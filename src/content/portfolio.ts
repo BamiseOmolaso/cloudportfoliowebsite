@@ -202,7 +202,7 @@ export const hero = {
   headlineEmphasis: "secure",
   headlineEnd: ", repeatable cloud and data systems.",
   intro:
-    "This is the AWS setup I built for this portfolio. It is paused now, because the site has moved to a Hetzner server. Scroll to follow one request through it.",
+    "This is the AWS setup I built for this portfolio. It is paused now, because the site has moved to a Hetzner server.",
   primaryCta: "Work with me",
   secondaryCta: "View CV",
 } as const;
@@ -210,7 +210,7 @@ export const hero = {
 /** The home page's calm hero: who, what, and one way into the detail. */
 export const homeHero = {
   intro:
-    "I'm a former doctor working in cloud, DevOps and data. Here is what I've built and how it works.",
+    "I'm a former doctor. I build cloud infrastructure and data models, and run them in production.",
   primaryCta: "See my work",
   secondaryCta: "View CV",
 } as const;
@@ -276,9 +276,9 @@ export const seeAll = {
 
 /** The home page's showcase of the platform this site runs on. */
 export const platformFeature = {
-  title: "How this site runs.",
+  title: "This site runs on a platform I built.",
   intro:
-    "This site runs on Kubernetes, on a server I set up myself. The three steps below show how a visitor reaches it, how I release a change and how I back up the data.",
+    "A hardened server, Kubernetes (k3s), GitOps deploys with Argo CD, and database backups with a tested restore.",
 } as const;
 
 /** The five scroll steps that follow the hero (edge → app → data → security → cost). */
@@ -300,21 +300,21 @@ export const story: StoryStep[] = [
   {
     label: "Step 3 of 5 · Data",
     rail: "Data",
-    title: "All the data is kept in the database.",
+    title: "All state is kept in the database.",
     body: "PostgreSQL on RDS holds the content, reached through Prisma, with encrypted storage and seven days of backups. Redis Cloud handles rate limiting. Credentials are injected from Secrets Manager when the container starts.",
     why: "Because the data is only here, I can delete and rebuild everything else.",
   },
   {
     label: "Step 4 of 5 · Security",
     rail: "Security",
-    title: "Who can access what.",
-    body: "Three security groups form a chain: the internet can reach only the load balancer, the load balancer is the only way in to the app, and the database firewall allows the app and nothing else by default. GitHub Actions deploys through OIDC, so I don't store any AWS keys.",
+    title: "Least-privilege access.",
+    body: "Three security groups form a chain: the internet can reach only the load balancer, the load balancer is the only way in to the app, and the database firewall allows the app and nothing else by default. GitHub Actions deploys through OIDC, so there are no long-lived AWS keys to store.",
     why: "Each hop is allowed only from the one before it, and the pipeline proves who it is with a short-lived token tied to this repository.",
   },
   {
     label: "Step 5 of 5 · Cost",
     rail: "Cost",
-    title: "Pausing it to save money.",
+    title: "Pause and resume, to cut the idle cost.",
     body: "A pause and resume mechanism stops the parts that cost money. Terraform keeps the definition of everything else, so the full stack returns with one command.",
   },
 ];
@@ -340,7 +340,7 @@ export const cost = {
 
 export const results = {
   label: "Results",
-  title: "Some numbers.",
+  title: "Key figures.",
 };
 
 export const stats: Stat[] = [
@@ -363,7 +363,7 @@ export const stats: Stat[] = [
 
 export const pipeline = {
   label: "Delivery",
-  title: "How a change goes live.",
+  title: "From commit to production.",
   intro:
     "Run the pipeline to see the steps. If you break a test, the release stops and the live site stays as it was.",
   stages: [
@@ -389,8 +389,8 @@ export const pipeline = {
 
 export const patternsSection = {
   label: "Patterns I use",
-  title: "Infrastructure patterns.",
-  intro: "I used each of these when I built this site on AWS.",
+  title: "Infrastructure patterns from the AWS build.",
+  intro: "",
 };
 
 export const patterns: Pattern[] = [
@@ -431,7 +431,7 @@ export const patterns: Pattern[] = [
   },
   {
     visual: "defence",
-    title: "Rate limits and input checks",
+    title: "Rate limiting and input validation",
     body: "Abusive traffic is stopped by rate limits and reCAPTCHA. What gets through is validated and sanitised before any handler sees it.",
     usedIn: "contact and newsletter APIs",
   },
@@ -450,20 +450,20 @@ export const experience: Experience[] = [
     title: "Data Science Consultant",
     org: "AMDARI · Alberta, Canada",
     description:
-      "I built predictive models and customer segments to help improve retention, and dashboards the business teams could use.",
+      "Predictive models and customer segmentation to improve retention, and dashboards for cohort and conversion data.",
   },
   {
     when: "Dec 2024 to Sep 2026",
     title: "Cloud Community Lead",
     org: "NextWork",
     description:
-      "I ran AWS demos and workshops on ECS, networking and IAM, mentored learners, and looked after the project guides.",
+      "AWS demos, mentoring and workshops on ECS, networking and IAM. I also maintained the community's project guides.",
   },
   {
     when: "2014 to 2021",
     title: "Doctor of Medicine (MBChB)",
     org: "Obafemi Awolowo University, Ile-Ife",
-    description: "I worked as a doctor in Lagos after this.",
+    description: "Medical degree, followed by clinical practice in Lagos.",
   },
 ];
 
@@ -477,23 +477,23 @@ export const certifications: Certification[] = [
 
 export const clinical = {
   label: "Why a doctor",
-  title: "What I still use from medicine.",
+  title: "Clinical habits I use in operations.",
   rows: [
     {
       from: "Triage",
-      to: "Deciding which alert to deal with first, and when to call for help.",
+      to: "Alert severity, escalation and deciding what to fix first.",
     },
     {
       from: "The patient chart",
-      to: "Keeping a written record of the system and what was changed.",
+      to: "Terraform state and runbooks, as a record of the system and its changes.",
     },
     {
       from: "Handover",
-      to: "Writing pull requests so the next person knows what I did.",
+      to: "Pull requests and change logs, so the next person can pick it up.",
     },
     {
       from: "Differential diagnosis",
-      to: "Ruling out causes one at a time to find the real one.",
+      to: "Root-cause analysis, ruling out causes one at a time.",
     },
   ] as ClinicalMapping[],
 };
@@ -522,7 +522,7 @@ export const writing = {
 export const contact = {
   label: "Contact",
   title: "Get in touch.",
-  body: "I'm looking for platform and DevOps roles. I also take on client work, including healthcare data projects.",
+  body: "Open to platform and DevOps engineering roles, and to client work on secure systems or healthcare data science.",
   copyLabel: "Copy email",
   copiedLabel: "Copied",
   // The full contact form lives on its own page.
@@ -545,8 +545,7 @@ const repo = (name: string) => `https://github.com/BamiseOmolaso/${name}`;
 export const work = {
   label: "Selected work",
   title: "Projects.",
-  intro:
-    "Real systems, with the architecture and the trade-offs written down. Where a repository is private, I say so.",
+  intro: "",
 };
 
 export const projects: Project[] = [
@@ -555,8 +554,8 @@ export const projects: Project[] = [
     flow: ["Visitor", "Cloudflare", "Traefik", "Next.js", "PostgreSQL"],
     status: "Live",
     blurb:
-      "The server and Kubernetes setup this site runs on, built with Terraform, Ansible and Argo CD.",
-    body: "This is the platform my website runs on. I create the server with Terraform and set it up with Ansible. It runs Kubernetes (k3s), and Argo CD deploys from git. PostgreSQL runs on the same server and is backed up every night, and I have tested a restore. I wrote a guide for each part.",
+      "A hardened server, Kubernetes, GitOps deploys and a tested database restore, all built from code.",
+    body: "The platform this site runs on. Terraform and Ansible build and harden the server, and Argo CD deploys to Kubernetes (k3s) from git. PostgreSQL is self-hosted, with nightly backups and a tested restore. Web traffic is accepted from Cloudflare only.",
     stack: [
       "Terraform",
       "Ansible",
@@ -580,7 +579,7 @@ export const projects: Project[] = [
     blurb:
       "Containers on ECS Fargate behind a load balancer, PostgreSQL on RDS, and GitHub OIDC instead of access keys.",
     status: "Built",
-    body: "This is the AWS version of my website. It ran in containers on ECS Fargate behind a load balancer, with PostgreSQL on RDS. I used the same Terraform modules for three environments, and GitHub OIDC instead of access keys. I also wrote a script to pause it, which cut the cost from about $250 a month to under $5.",
+    body: "The AWS version of this site: containers on ECS Fargate behind a load balancer, with PostgreSQL on RDS. Three environments share the same Terraform modules, and GitHub Actions uses OIDC instead of access keys. A pause script cuts the cost from about $250 a month to under $5.",
     stack: [
       "AWS",
       "ECS Fargate",
@@ -643,7 +642,7 @@ export const projects: Project[] = [
     title: "Kubernetes and GitOps labs",
     flow: ["Docker", "Kubernetes", "Argo CD"],
     status: "Learning lab",
-    body: "I moved an application from Docker Compose to a local Kubernetes cluster (kind), and practised GitOps with Argo CD, Kustomize and Helm.",
+    body: "A real application moved from Docker Compose to a local Kubernetes cluster (kind) in stages, plus GitOps practice with Argo CD, Kustomize and Helm.",
     stack: ["Kubernetes", "kind", "Argo CD", "Helm", "Kustomize"],
     links: [{ label: "Argo CD practice repo", href: repo("argo-examples") }],
   },
@@ -683,14 +682,13 @@ export const tracks: Record<TrackId, Track> = {
     },
     label: "Data and analytics",
     title: "Data projects.",
-    intro:
-      "Cleaning, modelling and dashboards for people who are not data specialists. Where a project is live or public, it links straight to it.",
+    intro: "Data cleaning, modelling, forecasting and dashboards.",
   },
   cloud: {
     id: "cloud",
     href: "/cloud",
     cardTitle: "See my cloud projects",
-    cardBody: "Terraform, Kubernetes, AWS and CI/CD.",
+    cardBody: "Infrastructure as code, Kubernetes, GitOps and CI/CD.",
     tools: ["Terraform", "Kubernetes", "AWS", "Argo CD"],
     cv: {
       label: "View DevOps CV",
@@ -698,8 +696,7 @@ export const tracks: Record<TrackId, Track> = {
     },
     label: "Cloud and DevOps",
     title: "Cloud projects.",
-    intro:
-      "Real systems, with the architecture and the trade-offs written down. Where a repository is private, I say so.",
+    intro: "Infrastructure as code, Kubernetes, GitOps and CI/CD.",
   },
 };
 
@@ -707,7 +704,7 @@ export const tracks: Record<TrackId, Track> = {
 export const cvPage = {
   label: "CV",
   title: "My CVs.",
-  intro: "Cloud, DevOps and data, from a former medical doctor.",
+  intro: "",
   view: "View PDF",
   contact: "Get in touch",
   emptyTitle: "CVs are available on request.",
@@ -757,7 +754,7 @@ export const dataProjects: Project[] = [
     body: "Cleaned the data (missing values, date, revenue and cost formats, currency conversion) and built calculated fields such as profit margin and month-on-month change. The dashboard showed a 10.8% sales decline despite $34M in revenue and a 19.3% cost improvement, so I recommended actions for underperforming products, shipment efficiency and low-demand periods.",
     stack: ["Power BI", "DAX", "Power Query"],
     links: [],
-    note: "Screenshots coming soon",
+    note: "Not published yet",
   },
   {
     title: "FordGo bike data exploration",
@@ -783,7 +780,7 @@ export const dataProjects: Project[] = [
     body: "Eight data science projects covering extraction (files, SQL and NoSQL databases, APIs), cleaning, ETL pipelines and machine-learning models: apartment price prediction, air quality modelling, bankruptcy prediction, customer segmentation, A/B testing and volatility forecasting. Each ended with visualisations or a dashboard that explained the result to a non-technical reader.",
     stack: ["Python", "SQL", "MongoDB", "scikit-learn"],
     links: [],
-    note: "Write-ups coming soon",
+    note: "Not published yet",
   },
   {
     title: "AI workflow automation",
@@ -806,9 +803,9 @@ export const projectsByTrack: Record<TrackId, Project[]> = {
 
 export const terraformJourney = {
   label: "Terraform, week by week",
-  title: "How I learned Terraform.",
+  title: "From one EC2 instance to a production stack.",
   intro:
-    "I started with the HUG Lagos/Ibadan challenge, then used it to build this site.",
+    "I learned Terraform through the HUG Lagos/Ibadan challenge, then kept building on it.",
   steps: [
     {
       when: "Challenge · Week 1",
@@ -844,14 +841,14 @@ export const terraformJourney = {
 /** What I am building now: the first thing on /learning. */
 export const activeProjects = {
   label: "Active projects",
-  title: "What I'm working on.",
-  intro: "Some of these are live and some aren't finished yet.",
+  title: "What I'm building now.",
+  intro: "",
   items: [
     {
       title: "Production platform",
       lead: true,
       status: "Live",
-      body: "The Kubernetes setup this site runs on. Recently I moved it to a Helm chart, added checks for signed images, and added a check that blocks database changes that would break the live version.",
+      body: "The Kubernetes platform this site runs on. Recent work: a Helm chart, signed-image checks, and a CI gate that blocks unsafe database migrations.",
       flow: ["Pull request", "GitHub Actions", "Argo CD", "Kubernetes"],
       link: {
         label: "See the platform",
@@ -861,7 +858,7 @@ export const activeProjects = {
     {
       title: "AI-native engineering labs",
       status: "In progress",
-      body: "Six labs on my laptop for Linux, DevOps, generative AI, security, coding and system design. I'm working through them now.",
+      body: "Six local labs for Linux, DevOps, generative AI, security, code and system design. I'm working through them now.",
       image: {
         src: "/images/learning/labs.webp",
         alt: "The labs' own page, showing an architecture diagram of the Linux lab, with a menu for all six labs.",
@@ -881,7 +878,7 @@ export const activeProjects = {
     {
       title: "infergate",
       status: "In progress",
-      body: "A gateway in Go that will let an app use several AI providers through one API. Streaming works. Rate limits and caching are next.",
+      body: "An AI inference gateway in Go, to put several model providers behind one API. Streaming works. Rate limiting, caching and fallback are next.",
       flow: ["Client", "Go", "OpenAI API"],
       link: { label: "Read about it", href: "/projects/infergate" },
     },
@@ -907,10 +904,9 @@ export const activeProjects = {
 
 /** Vercel, then AWS, then my own Kubernetes. Told once, on /learning. */
 export const hostingStory = {
-  label: "Where this site has been hosted",
-  title: "Vercel, then AWS, then Kubernetes.",
-  intro:
-    "I moved the site twice because I wanted to learn how to run more of it myself.",
+  label: "Hosting",
+  title: "From Vercel to AWS to my own Kubernetes.",
+  intro: "I moved this site twice, to take on more of the engineering myself.",
   steps: [
     {
       when: "Apr 2025",
@@ -927,7 +923,7 @@ export const hostingStory = {
     {
       when: "Oct 2026 to now",
       title: "My own Kubernetes",
-      body: "It now runs on one Hetzner server that I look after myself. I handle the releases, certificates, backups and monitoring.",
+      body: "One Hetzner server, built from code. I handle releases, rollback, certificates, backups, monitoring and recovery.",
       concept: "Reliability and operations",
     },
   ],
@@ -939,41 +935,42 @@ export const hostingStory = {
 
 export const labsStory = {
   label: "How the labs are built",
-  title: "How I build with AI.",
+  title: "AI-native engineering.",
   intro:
-    "AI coding agents write most of the lab code. I decide what to build, write the specification, and use automated tests to check the result.",
+    "I direct AI coding agents with a written specification, clear pass criteria and an automated quality gate.",
   steps: [
     {
       from: "Specify",
-      to: "I write down what the lab should do and how it will be tested.",
+      to: "I write the goal, the scope and the pass criteria first.",
     },
     {
       from: "Build",
-      to: "The agents build it in small steps that I can review.",
+      to: "Agents build to the specification in small, reviewable commits.",
     },
     {
       from: "Verify",
-      to: "Automated graders check the answers. I also test the graders with right and wrong answers.",
+      to: "Automated graders check the result. The graders are tested too, with correct answers and believable wrong ones.",
     },
     {
       from: "Practise",
-      to: "I do the exercises: something is broken, and I have to find and fix it in a set time.",
+      to: "I find the fault and fix it against the clock, as in an incident.",
     },
   ],
-  statsTitle: "What's in the DevOps lab",
+  statsTitle: "Inside the DevOps lab",
   stats: [
     {
       value: "16",
       label:
-        "modules, including Kubernetes troubleshooting, blue-green and canary releases, SLOs and disaster recovery",
+        "modules, including Kubernetes failure scenarios, blue-green and canary releases, SLOs and disaster recovery",
     },
     {
       value: "41",
-      label: "troubleshooting exercises where I have to find a hidden fault",
+      label: "game days, where a fault is injected and I have to find it",
     },
     {
       value: "57",
-      label: "timed drills for the CKAD, CKA and CKS Kubernetes exams",
+      label:
+        "timed drills in the style of the CKAD, CKA and CKS Kubernetes exams",
     },
   ] as Stat[],
 };
@@ -984,8 +981,8 @@ export const labsStory = {
  */
 export const timeline = {
   label: "Timeline",
-  title: "My path so far.",
-  intro: "From medical school to cloud and data.",
+  title: "From medicine to platform engineering.",
+  intro: "",
   earlier: "Earlier years",
   entries: [
     {
@@ -1015,7 +1012,7 @@ export const timeline = {
       when: "2024",
       tag: "Cloud",
       title: "AWS Certified Cloud Practitioner",
-      body: "My first cloud certification.",
+      body: "",
     },
     {
       year: "2024",
@@ -1059,7 +1056,7 @@ export const timeline = {
       when: "2025",
       tag: "Cloud",
       title: "AWS Certified Solutions Architect, Associate",
-      body: "My second AWS certification.",
+      body: "",
     },
     {
       year: "2025",
@@ -1077,14 +1074,14 @@ export const timeline = {
       when: "2026",
       tag: "Cloud",
       title: "HashiCorp Certified: Terraform Associate",
-      body: "My Terraform certification.",
+      body: "",
     },
     {
       year: "2026",
       when: "Mar 2026",
       tag: "Cloud",
       title: "DeployMentor",
-      body: "A tool that reads a failed GitHub Actions run and suggests the cause.",
+      body: "A serverless tool that reads a failed GitHub Actions run and explains the likely cause.",
       link: { label: "See the project", href: "/projects/deploymentor" },
     },
     {
@@ -1092,7 +1089,7 @@ export const timeline = {
       when: "May 2026 to now",
       tag: "Cloud",
       title: "A hotel booking platform, now live",
-      body: "I built it for a small hotel, and I look after the server.",
+      body: "Real guests and real bookings, with nightly backups.",
       link: {
         label: "See the project",
         href: "/projects/hotel-booking-platform",
@@ -1103,7 +1100,7 @@ export const timeline = {
       when: "Jul to Aug 2026",
       tag: "Cloud",
       title: "Terraform challenge, HashiCorp User Group Lagos and Ibadan",
-      body: "A three-week challenge covering modules, remote state and networking.",
+      body: "Reusable modules, remote state and an isolated two-tier network.",
       link: { label: "Follow it week by week", href: "/learning#terraform" },
     },
     {
@@ -1111,7 +1108,7 @@ export const timeline = {
       when: "Oct 2026",
       tag: "Cloud",
       title: "This site moved to my own Kubernetes platform",
-      body: "Built with Terraform, Ansible, k3s and Argo CD.",
+      body: "Terraform, Ansible, k3s and Argo CD, with a tested database restore.",
       link: {
         label: "See the platform",
         href: "/projects/production-platform-on-hetzner",
@@ -1137,9 +1134,9 @@ export const timeline = {
 
 export const vps = {
   label: "Running apps on one server",
-  title: "My VPS setup.",
+  title: "Production apps on one self-managed VPS.",
   intro:
-    "I also run apps on a single VPS. I set up the backups, HTTPS and updates myself.",
+    "There is no cloud provider handling backups, TLS or patching here, so I built each of those myself.",
   tabs: [
     {
       name: "Request path",
@@ -1153,7 +1150,7 @@ export const vps = {
     },
     {
       name: "Backups",
-      title: "Nightly backups.",
+      title: "Encrypted backups, with a tested restore.",
       body: "Each night the database is dumped to disk and kept for 14 days. A second job encrypts those files on the server and uploads them to object storage, which deletes them after 14 days.",
       points: [
         "Files are encrypted before they leave the server, so the storage provider only ever sees scrambled data.",
@@ -1163,7 +1160,7 @@ export const vps = {
     },
     {
       name: "Hardening",
-      title: "Securing the server.",
+      title: "Server hardening.",
       body: "SSH accepts keys only. In one week the logs showed tens of thousands of password guesses and no real password logins, so I turned passwords off.",
       points: [
         "Deploys pull an image tagged with the exact commit, so the server holds no source code and rollback is one command.",
@@ -1176,8 +1173,8 @@ export const vps = {
 
 export const incidents = {
   label: "Found and fixed",
-  title: "Problems I've fixed.",
-  intro: "Real problems from my own servers, all fixed now.",
+  title: "Incidents, root causes and fixes.",
+  intro: "",
   items: [
     {
       title: "A CAPTCHA that wasn't checking",
@@ -1237,7 +1234,7 @@ export const incidents = {
 export const skillsSection = {
   label: "The stack",
   title: "Tools I use.",
-  intro: "Solid ones I use in my projects. The others I'm still learning.",
+  intro: "",
   legend: {
     working: "Used in my projects",
     learning: "Learning, hands-on so far",

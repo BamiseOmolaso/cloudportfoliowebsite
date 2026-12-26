@@ -7,7 +7,7 @@ export default function Incidents() {
       <div className="sec-head rise">
         <span className="label">{incidents.label}</span>
         <h2>{incidents.title}</h2>
-        <p>{incidents.intro}</p>
+        {incidents.intro && <p>{incidents.intro}</p>}
       </div>
       <div className="fixes">
         {incidents.items.map((it) => (

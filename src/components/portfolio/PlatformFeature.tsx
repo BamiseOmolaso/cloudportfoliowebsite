@@ -18,7 +18,7 @@ export default function PlatformFeature({
     <section className="block" id="platform">
       <div className="sec-head rise">
         <h2>{content.title}</h2>
-        <p>{content.intro}</p>
+        {content.intro && <p>{content.intro}</p>}
       </div>
       <div className="rise">
         <StackTabs view={hetznerView} idPrefix="home-platform" />

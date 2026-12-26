@@ -9,7 +9,7 @@ export default function Work({ content = work }: { content?: typeof work }) {
     <section className="block" id="work">
       <div className="sec-head rise">
         <h2>{content.title}</h2>
-        <p>{content.intro}</p>
+        {content.intro && <p>{content.intro}</p>}
       </div>
       <div className="projects">
         {projects

@@ -26,7 +26,7 @@ function Years({ entries }: { entries: TimelineEntry[] }) {
                     <span className="chip">{e.tag}</span>
                   </p>
                   <h4>{e.title}</h4>
-                  <p>{e.body}</p>
+                  {e.body && <p>{e.body}</p>}
                   {e.link && <ActionLink link={e.link} about={e.title} />}
                 </li>
               ))}
@@ -57,7 +57,7 @@ export default function Timeline({
       <div className="sec-head rise">
         <span className="label">{content.label}</span>
         <h2>{content.title}</h2>
-        <p>{content.intro}</p>
+        {content.intro && <p>{content.intro}</p>}
       </div>
       <Years entries={newest.filter((e) => open.includes(e.year))} />
       {earlier.length > 0 && (
