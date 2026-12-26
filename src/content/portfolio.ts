@@ -1463,6 +1463,15 @@ export const newsletter = {
   captchaLink: "Open the newsletter page →",
 };
 
+/** Shown at any address that does not exist. */
+export const notFoundPage = {
+  title: "This page doesn't exist.",
+  body: "The address may be wrong, or the page may have moved.",
+  home: "Go to Home",
+  projects: "See my projects",
+  contact: "Contact me",
+};
+
 export const footerLinks: Link[] = [
   { label: "Blog", href: "/blog" },
   { label: "Projects", href: "/projects" },

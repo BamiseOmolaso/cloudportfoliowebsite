@@ -336,6 +336,12 @@ Public pages that read saved text or layout are `export const dynamic = "force-d
 
 ---
 
+**When something goes wrong.** `src/app/not-found.tsx` is the one "page not found" page (its words
+are at Admin → Pages), and `src/app/error.tsx` and `global-error.tsx` the one "something went wrong"
+page, with fixed words and never the error itself. Do not add a `loading.tsx` to `/projects/[slug]`
+or `/blog/[slug]`: the answer would start as 200 before the page knows that it does not exist, and
+search engines would keep it.
+
 ## 10. Accessibility and responsiveness (required)
 
 - **Keyboard:** everything reachable and operable. Visible focus (`:focus-visible` is styled

@@ -56,6 +56,7 @@ describe("GET /api/admin/pages", () => {
       "platform",
       "contact",
       "focus",
+      "notFound",
       "footer",
     ]);
     expect(body[0].edited).toBe(1);

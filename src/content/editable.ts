@@ -18,6 +18,7 @@ import {
   hostingStory,
   labsStory,
   newsletter,
+  notFoundPage,
   patterns,
   patternsSection,
   pipeline,
@@ -38,7 +39,14 @@ import {
 } from "./platform";
 
 export type PageId =
-  "home" | "about" | "learning" | "platform" | "contact" | "focus" | "footer";
+  | "home"
+  | "about"
+  | "learning"
+  | "platform"
+  | "contact"
+  | "focus"
+  | "notFound"
+  | "footer";
 
 export interface EditableField {
   path: string;
@@ -252,6 +260,14 @@ export const EDITABLE_PAGES: EditablePage[] = [
       group("DevOps version", "focusCopy.cloud", focusCopy.cloud),
       group("Data version", "focusCopy.data", focusCopy.data),
     ],
+  },
+  {
+    id: "notFound",
+    title: "Page not found",
+    href: "/page-not-found",
+    description:
+      "What people see at an address that doesn't exist. The page for a crash has fixed wording, so that it works even when the database is down.",
+    groups: [group("Page not found", "notFoundPage", notFoundPage)],
   },
   {
     id: "footer",

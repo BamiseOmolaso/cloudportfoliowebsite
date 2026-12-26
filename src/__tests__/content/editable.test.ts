@@ -24,6 +24,7 @@ describe("editable pages", () => {
       "platform",
       "contact",
       "focus",
+      "notFound",
       "footer",
     ]);
     expect(pageById("home")?.title).toBe("Home");

@@ -2570,6 +2570,22 @@
   background: none;
   margin-top: 3rem;
 }
+/* One message and what to do next: page not found, something went wrong. */
+.pf.pf-message {
+  margin-top: 0;
+  padding-block: clamp(4rem, 14vh, 9rem);
+}
+.pf.pf-message h1 {
+  font-size: clamp(2rem, 6vw, 3.4rem);
+  margin: 0.6rem 0 0.8rem;
+}
+.pf.pf-message p {
+  color: var(--ink-2);
+  max-width: 34rem;
+}
+.pf.pf-message .ctas {
+  margin-top: 1.8rem;
+}
 /* The cookie banner: a card at the bottom of every public page. */
 .pf.pf-cookies {
   position: fixed;
