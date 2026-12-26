@@ -61,7 +61,7 @@ export default function PlatformDepth() {
               <h3>{i.title}</h3>
               <p>{i.happened}</p>
               <p>
-                <strong>What I found:</strong> {i.found}
+                <strong>Cause:</strong> {i.found}
               </p>
               <p>
                 <strong>Fix:</strong> {i.fixed}

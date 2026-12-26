@@ -17,17 +17,16 @@ export const platformProof: { note: string; stats: Stat[] } = {
     },
     {
       value: "2 s",
-      label:
-        "to undo a change made by hand, so the cluster matches git (drift correction)",
+      label: "for Argo CD to undo a change made by hand (drift correction)",
     },
     {
       value: "13 s",
-      label: "to restore a night's database backup, all 19 tables",
+      label: "to restore the database from a backup (19 tables)",
     },
     {
       value: "24 h",
       label:
-        "the most data a disaster should cost, from nightly off-site backups (recovery point)",
+        "the most data I could lose, because backups run every night (recovery point)",
     },
   ],
 };
@@ -45,26 +44,25 @@ export const platformLayers: {
   cta: string;
   items: PlatformLayer[];
 } = {
-  title: "What I built, layer by layer",
-  intro:
-    "Each layer has a guide that explains why it is there and how to check it.",
+  title: "What I set up",
+  intro: "I wrote a guide for each part.",
   cta: "Read the guide",
   items: [
     {
       title: "Infrastructure as code",
-      body: "Network, firewall, server, disk and DNS in four Terraform modules. A pull request shows the plan, and nothing is applied until I approve it.",
+      body: "Terraform creates the network, firewall, server, disk and DNS. I see the plan in a pull request and approve it before anything changes.",
       tools: ["Terraform", "Hetzner", "Cloudflare"],
       href: guide("01-terraform-hetzner.md"),
     },
     {
       title: "Server hardening",
-      body: "Ansible playbooks set up the server the same way every time: key-only SSH, no root login, fail2ban against password guessing, then Kubernetes.",
+      body: "Ansible sets up SSH with keys only, blocks root login, adds fail2ban and installs Kubernetes.",
       tools: ["Ansible", "SSH", "Linux"],
       href: guide("03-ansible-harden-server.md"),
     },
     {
       title: "Private access",
-      body: "I manage the server through an encrypted WireGuard tunnel (a VPN) instead of the open internet.",
+      body: "I connect to the server through a WireGuard VPN.",
       tools: ["WireGuard"],
       href: guide("12-wireguard.md"),
     },
@@ -76,13 +74,13 @@ export const platformLayers: {
     },
     {
       title: "Kubernetes and Helm",
-      body: "The website is a Helm chart: one set of templates for its deployment, network rules, migration job and scheduled clean-up.",
+      body: "The website is packaged as a Helm chart, which includes its network rules, database migration job and clean-up job.",
       tools: ["k3s", "Helm", "Kyverno"],
       href: guide("14-helm.md"),
     },
     {
       title: "Release engineering",
-      body: "GitHub Actions builds, scans and signs an immutable image. Argo CD rolls it out from git, so a rollback is reverting a pull request.",
+      body: "GitHub Actions builds, scans and signs the image. Argo CD then deploys it from git. To roll back, I revert the pull request.",
       tools: ["GitHub Actions", "Argo CD", "cosign", "Trivy"],
       href: guide("06-argocd-gitops.md"),
     },
@@ -94,7 +92,7 @@ export const platformLayers: {
     },
     {
       title: "Monitoring and alerting",
-      body: "Prometheus checks the server and every application against alert rules, and Alertmanager sends the warnings. UptimeRobot checks the site from outside, so it can still notice when the whole server is down. Grafana draws the graphs when I need them.",
+      body: "Prometheus checks the server and every application against alert rules, and Alertmanager sends the warnings. UptimeRobot checks the site from outside, in case the whole server goes down. I turn on Grafana when I need graphs.",
       tools: ["Prometheus", "Alertmanager", "Grafana", "UptimeRobot"],
       href: guide("13-monitoring.md"),
     },
@@ -102,48 +100,48 @@ export const platformLayers: {
 };
 
 export const platformDecisions = {
-  title: "Kubernetes decisions, and why",
+  title: "Why I set up Kubernetes this way",
   rows: [
     {
       from: "Start the new copy before stopping the old one",
       to: "The old pod serves until the new one passes its readiness check, then waits 10 seconds so open requests can finish.",
     },
     {
-      from: "Migrate the database in its own job, first",
+      from: "Run database migrations first, in a separate job",
       to: "Argo CD runs releases in ordered waves, so the tables are ready before the new version starts. If the migration fails, the release stops.",
     },
     {
       from: "A StatefulSet with its own disk for PostgreSQL",
-      to: "The data outlives the pod. I deleted the pod on purpose, and the data was intact when it came back.",
+      to: "The data stays when the pod is replaced. I tested this by deleting the pod.",
     },
     {
-      from: "Closed network by default",
+      from: "Block network traffic by default",
       to: "Network policies let only the website and the backup jobs reach the database. Everything else is refused.",
     },
     {
       from: "Least privilege for the website",
-      to: "It runs without root, with a read-only file system and no extra powers, so a break-in can do less.",
+      to: "It doesn't run as root and its file system is read-only, which limits what an attacker could do.",
     },
     {
-      from: "Policy checks report before they block",
-      to: "Kyverno looks for unsigned images in audit mode. I can see what a rule would refuse before it can stop a release.",
+      from: "Kyverno only reports for now",
+      to: "It checks for unsigned images in audit mode. I want to see what it would block before I let it stop a release.",
     },
     {
       from: "One server, one copy",
-      to: "An honest trade-off: low cost, not highly available. With more nodes I would run several copies spread across them, and a replicated database.",
+      to: "This keeps the cost low, but it is not highly available. With more servers I would run several copies and a replicated database.",
     },
   ],
 };
 
 export const platformIncidents = {
-  title: "What broke, and how I found it",
+  title: "Problems I ran into",
   items: [
     {
       title: "The first backup was refused",
       happened:
         'It failed three times with "connection refused", though the database was healthy.',
       found:
-        "I tested one thing at a time. A brand-new pod is blocked for a second or two, until the network rules learn about it. A pod a few seconds old connected.",
+        "New pods are blocked for a second or two until the network rules update. A pod that was a few seconds old could connect.",
       fixed:
         "Backup and restore jobs now wait for the database, up to two minutes, before they start.",
       href: guide("07-postgres.md"),
@@ -154,7 +152,7 @@ export const platformIncidents = {
       found:
         "My own internet address had changed, and the firewall accepts administration from known addresses only.",
       fixed:
-        "I wrote a runbook, then added the WireGuard tunnel so access no longer depends on where I am.",
+        "I wrote a runbook, then set up WireGuard so I can connect from anywhere.",
       href: guide("runbooks/01-my-ip-changed.md"),
     },
     {
