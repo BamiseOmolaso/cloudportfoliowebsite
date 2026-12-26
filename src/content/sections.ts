@@ -49,7 +49,7 @@ export const SECTIONS: Record<PageKey, SectionDef[]> = {
     {
       id: "work",
       label: "Projects",
-      description: "The three featured projects.",
+      description: "The project cards switched on for Home.",
     },
     {
       id: "timeline",

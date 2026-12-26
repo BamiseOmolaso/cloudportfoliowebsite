@@ -307,6 +307,14 @@ until it can be managed there. No database change is needed: all of it is stored
 | One optional line | A section entry with `hiddenByDefault: true`, as for the client work line. When it is off, leave the text out of the page completely |
 | A new page | Add it to `SECTIONS` and `EDITABLE_PAGES` |
 
+| Something about only one side of the work | Give the section `audience: "cloud"` or `"data"` in `sections.ts`, or the list an `auto` rule in `lists.ts`. Wording that names one side goes in `focusCopy` (`src/content/focus.ts`) |
+
+**Site focus.** The site can show both sides, only DevOps or only data (Admin → Site focus), and
+`/for/devops` and `/for/data` show one side to whoever opens the link. `getOverrides()` carries the
+choice, so read sections with `layoutFor` and content with `withEdits` and they follow it. A new
+page that belongs to one side starts with `await guardPage("/its-path")` and is added to
+`hiddenPages()` in `src/lib/focus.ts`.
+
 Then try it in the local admin: add, edit, hide, move, remove, reset, and an unfinished item.
 
 ## 9. Pages and navigation

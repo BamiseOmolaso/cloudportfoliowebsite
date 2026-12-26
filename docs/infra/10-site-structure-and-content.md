@@ -448,7 +448,7 @@ not touched: only which ones appear and in what order. This follows the wedding 
 
 | Page | Sections you can arrange |
 |---|---|
-| Home | Shown: Choose a path, The platform, Projects, Timeline, Contact. **Off** unless you switch them on: Technical tools, Numbers, Commit to production, Infrastructure patterns, Latest posts, YouTube. The **Hero** is always first and always shown |
+| Home | Shown: Choose a path, The platform, Projects, Timeline, Contact. **Off** unless you switch them on: Technical tools, Numbers, Commit to production, Infrastructure patterns, Latest posts, YouTube, and sections of other pages (Active projects, Hosting, How the labs are built, Terraform journey, Experience and certifications, Why a doctor, How a change goes live, What I built, Kubernetes decisions, Incidents). The **Hero** is always first and always shown |
 | About | Experience and certifications, Why a doctor, Contact |
 | Learning | Active projects, Hosting, How the labs are built, Timeline, Terraform journey, Infrastructure patterns |
 | Production platform | Figures, How a change goes live, Run the pipeline, What I built, Kubernetes decisions, Incidents |
@@ -538,6 +538,26 @@ How the reports reach the site:
 
 Cloudflare Access protects `/api/admin` but not `/api/webhooks`, which is what lets Resend
 reach it. Check that no Access rule covers `/api/webhooks`.
+
+### Showing one side of the work (Site focus)
+
+At **Admin → Site focus**, choose what everyone sees:
+
+| Choice | What happens |
+|---|---|
+| Both | The whole site |
+| DevOps only | Data projects, the Data page, data certifications, data timeline entries and data CVs are hidden |
+| Data only | The Cloud, Learning, Projects and Blog pages and everything else about DevOps are hidden. Home shows the whole timeline |
+
+Nothing is deleted. A hidden page's address leads to Home, or to the Data page for the project list.
+
+**Links for a CV.** `/for/devops` and `/for/data` show one side to the person who opens them, until
+they close the browser, whatever the choice above is. `/for/all` goes back to the normal site. The
+link sets one cookie, `site_view`, that holds only the word "cloud" or "data".
+
+**Which side something is on** can be changed: projects, posts and CVs on the same screen; sections,
+project cards and list items under **Pages**. Jobs are shown in both versions unless you change
+them, so the work history has no gaps.
 
 ## 11. Analytics (replaces "Performance")
 

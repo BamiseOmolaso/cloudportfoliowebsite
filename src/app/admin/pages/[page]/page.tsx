@@ -304,28 +304,30 @@ export default function AdminPageEditor() {
                       {s.onlyInFull && " Hidden when the site shows one side."}
                     </p>
                   </div>
-                  {!s.pinned && !s.onlyInFull && (
-                    <select
-                      className={`${inputClass} !w-auto`}
-                      aria-label={`Show ${s.label} in`}
-                      value={s.audience}
-                      onChange={(e) =>
-                        change(s.id, { audience: e.target.value as Audience })
-                      }
-                    >
-                      {VERSIONS.map((v) => (
-                        <option key={v.value} value={v.value}>
-                          {v.label}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                  <Switch
-                    checked={s.visible}
-                    disabled={s.pinned}
-                    onChange={(visible) => change(s.id, { visible })}
-                    label={`Show ${s.label}`}
-                  />
+                  <div className="ml-auto flex items-center gap-3">
+                    {!s.pinned && !s.onlyInFull && (
+                      <select
+                        className={`${inputClass} !w-auto`}
+                        aria-label={`Show ${s.label} in`}
+                        value={s.audience}
+                        onChange={(e) =>
+                          change(s.id, { audience: e.target.value as Audience })
+                        }
+                      >
+                        {VERSIONS.map((v) => (
+                          <option key={v.value} value={v.value}>
+                            {v.label}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    <Switch
+                      checked={s.visible}
+                      disabled={s.pinned}
+                      onChange={(visible) => change(s.id, { visible })}
+                      label={`Show ${s.label}`}
+                    />
+                  </div>
                 </li>
               ))}
             </ol>
