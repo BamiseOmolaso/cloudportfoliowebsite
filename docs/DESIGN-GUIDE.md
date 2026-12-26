@@ -241,7 +241,7 @@ retry. Destructive actions ask `confirm()` and say what will happen. Lists are t
 Voice: first person, plain, specific, a little dry. A doctor's habits: triage, handover,
 rule things out.
 
-- **Hero:** headline fits on **two lines**; the text under it is **20 words or fewer**; one
+- **Hero:** headline fits on **two lines**; the text under it is **simple and focused** (no word limit); one
   main button. Proof (the tools row) sits *under* the hero, never inside it.
 - **One idea, once.** If a fact is on the home page, link to the detail; do not repeat it.
   Featured items show **three**, then a "See all" button.

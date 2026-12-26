@@ -67,7 +67,7 @@ changed this site:
 | Rule | What it changed |
 |---|---|
 | **AIDA**: Attention, Interest, Desire, Action | The home page order: hero and tools, then numbers and projects and posts, then the teaching channel, then one contact action. "Why a doctor" lives only on `/about` |
-| **The hero headline fits on two lines**, the text under it is 20 words or fewer, one main button | The hero was four lines of headline plus a long paragraph and three actions |
+| **The hero headline fits on two lines**, the text under it is simple and focused, one main button | The hero was four lines of headline plus a long paragraph and three actions |
 | **Say each idea once** (impeccable "distill") | Removed the "how it's built" teaser (it is a project now), the skills chips on the home page (the logo strip replaces them), the writing cards on `/about` (moved to the case study) and the repeated idle-cost claim |
 | **Few eyebrows** (the small uppercase label above a heading) | Removed from the home sections; kept on the career pages |
 | **One call to action per intent** | Hero: *See my work*. Contact: *Send a message*. Footer: the newsletter. No second "Work with me" |
