@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { saveEdits, type Edit } from "@/lib/content-history";
 import { secureAdminRoute, handleError } from "@/lib/api-security";
 import {
   FOCUS_KEY,
@@ -73,31 +74,22 @@ export const PUT = secureAdminRoute(async (request: NextRequest) => {
   try {
     const { focus, marks } = putSchema.parse(await request.json());
     // The default is stored as no row at all, like every other edit.
-    const write = (key: string, value: string | null) =>
-      value === null
-        ? db.siteContent.deleteMany({ where: { key } })
-        : db.siteContent.upsert({
-            where: { key },
-            update: { value },
-            create: { key, value },
-          });
-    const writes = [];
-    if (focus) writes.push(write(FOCUS_KEY, focus === "both" ? null : focus));
+    const edits: Edit[] = [];
+    if (focus)
+      edits.push({ key: FOCUS_KEY, value: focus === "both" ? null : focus });
     if (marks) {
-      const [items, edits] = await Promise.all([markable(), savedEdits()]);
-      const now = { ...marksOf(edits), ...marks };
+      const [items, saved] = await Promise.all([markable(), savedEdits()]);
+      const now = { ...marksOf(saved), ...marks };
       // Only things that exist, and only where the choice differs from the default.
       const keep = items.flatMap((i) =>
         now[i.key] && now[i.key] !== i.audience ? [[i.key, now[i.key]]] : [],
       );
-      writes.push(
-        write(
-          MARKS_KEY,
-          keep.length ? JSON.stringify(Object.fromEntries(keep)) : null,
-        ),
-      );
+      edits.push({
+        key: MARKS_KEY,
+        value: keep.length ? JSON.stringify(Object.fromEntries(keep)) : null,
+      });
     }
-    await db.$transaction(writes);
+    await saveEdits("focus", edits);
     return NextResponse.json({ saved: true });
   } catch (error) {
     if (error instanceof z.ZodError) {

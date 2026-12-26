@@ -81,7 +81,15 @@ Because everything flows forward, `staging` and `main` never disagree about the 
      live now**, not only for the code on `staging`.
    - If it is one step of a staged change, the step before it is already live
      ([doc 17](../17-safe-releases.md)).
-   - If it removes data, last night's backup worked ([doc 07](../07-postgres.md)).
+   - If it removes, renames or rewrites data, take an extra backup just before promoting, and check
+     that the job completed ([doc 07](../07-postgres.md), step F). Other releases don't need one: the
+     nightly backup is enough.
+
+     ```bash
+     JOB=db-backup-before-release-$(date +%Y%m%d%H%M)
+     kubectl -n postgres create job --from=cronjob/db-backup "$JOB"
+     kubectl -n postgres wait --for=condition=complete --timeout=5m "job/$JOB"
+     ```
 4. **Step 2, promote.** The **Open the promote pull request** workflow opens the pull request
    **staging to main** by itself after a push to `staging`. It waits while website changes have
    no image in the manifests yet (until the release pull request is merged). Review the changed

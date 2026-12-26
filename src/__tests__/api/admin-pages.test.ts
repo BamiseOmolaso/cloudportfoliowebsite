@@ -10,6 +10,7 @@ const transaction = jest.fn<(...a: unknown[]) => Promise<unknown>>(
 jest.mock("@/lib/db", () => ({
   db: {
     siteContent: { findMany, deleteMany, upsert },
+    siteContentHistory: { findMany: async () => [], create: () => "history" },
     $transaction: transaction,
   },
 }));
@@ -32,6 +33,7 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   jest.clearAllMocks();
+  findMany.mockResolvedValue([]);
 });
 
 const ctx = (page: string) => ({ params: Promise.resolve({ page }) });
@@ -96,14 +98,19 @@ describe("PUT /api/admin/pages/[page]", () => {
   });
 
   it("removes the edit when the text is empty or the same as the original", async () => {
+    findMany.mockResolvedValue([
+      { key: "homeHero.intro", value: "Edited" },
+      { key: "homeHero.primaryCta", value: "Edited" },
+    ]);
     const res = await put("home", {
       "homeHero.intro": "",
       "homeHero.primaryCta": "See my work",
     });
     expect(await res.json()).toEqual({ saved: 0, reset: 2, layout: false });
-    expect(deleteMany).toHaveBeenCalledWith({
-      where: { key: { in: ["homeHero.intro", "homeHero.primaryCta"] } },
-    });
+    expect(deleteMany.mock.calls).toEqual([
+      [{ where: { key: "homeHero.intro" } }],
+      [{ where: { key: "homeHero.primaryCta" } }],
+    ]);
     expect(upsert).not.toHaveBeenCalled();
   });
 
@@ -153,6 +160,7 @@ describe("PUT /api/admin/pages/[page]", () => {
   });
 
   it("removes the stored layout when it is the default again", async () => {
+    findMany.mockResolvedValue([{ key: "layout.home", value: "[]" }]);
     await PUT(
       new Request("http://x/api", {
         method: "PUT",
@@ -251,6 +259,7 @@ describe("lists on a page", () => {
   });
 
   it("goes back to the original list", async () => {
+    findMany.mockResolvedValue([{ key: "list.timeline", value: "[]" }]);
     await send("learning", { timeline: null });
     expect(deleteMany).toHaveBeenCalledWith({
       where: { key: "list.timeline" },

@@ -191,7 +191,7 @@ export default function AdminPageEditor() {
   const resetList = (l: PageList) => {
     if (
       confirm(
-        `Reset "${l.title}" to the original list? Everything you added or changed in it is lost.`,
+        `Reset "${l.title}" to the original list? You can put it back at History.`,
       )
     )
       save({}, false, { [l.id]: null });
@@ -226,6 +226,12 @@ export default function AdminPageEditor() {
           <>
             <Link href="/admin/pages" className={button("ghost")}>
               ← All pages
+            </Link>
+            <Link
+              href={`/admin/history?page=${data.id}`}
+              className={button("secondary")}
+            >
+              History
             </Link>
             <Link
               href={data.href}

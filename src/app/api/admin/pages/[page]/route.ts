@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { saveEdits, type Edit } from "@/lib/content-history";
 import { secureAdminRoute, handleError } from "@/lib/api-security";
 import { MAX_TEXT_LENGTH, pageById, pagePaths } from "@/content/editable";
 import { checkList, listForAdmin, listKey, listsOf } from "@/content/lists";
@@ -141,7 +142,7 @@ async function putHandler(request: NextRequest, pageId: string) {
     }
 
     // The order and visibility of sections: only for pages made of sections, only known ids.
-    const layoutWrites = [];
+    const layoutWrites: Edit[] = [];
     if (layout) {
       if (!isPageKey(page.id)) {
         return NextResponse.json(
@@ -162,20 +163,16 @@ async function putHandler(request: NextRequest, pageId: string) {
       }
       // Pinned sections stay on top and shown, whatever was sent.
       const resolved = resolveSections(page.id, layout);
-      const key = layoutKey(page.id);
-      layoutWrites.push(
-        isDefaultLayout(page.id, resolved)
-          ? db.siteContent.deleteMany({ where: { key } })
-          : db.siteContent.upsert({
-              where: { key },
-              update: { value: JSON.stringify(resolved) },
-              create: { key, value: JSON.stringify(resolved) },
-            }),
-      );
+      layoutWrites.push({
+        key: layoutKey(page.id),
+        value: isDefaultLayout(page.id, resolved)
+          ? null
+          : JSON.stringify(resolved),
+      });
     }
 
     // Lists: every item is checked, and nothing at all is saved if one is wrong.
-    const listWrites = [];
+    const listWrites: Edit[] = [];
     for (const [id, items] of Object.entries(lists)) {
       const def = listsOf(page.id).find((d) => d.id === id);
       if (!def) {
@@ -186,7 +183,7 @@ async function putHandler(request: NextRequest, pageId: string) {
       }
       const key = listKey(id);
       if (items === null) {
-        listWrites.push(db.siteContent.deleteMany({ where: { key } }));
+        listWrites.push({ key, value: null });
         continue;
       }
       const checked = checkList(def, items);
@@ -196,29 +193,14 @@ async function putHandler(request: NextRequest, pageId: string) {
           { status: 400 },
         );
       }
-      const value = JSON.stringify(checked.items);
-      listWrites.push(
-        db.siteContent.upsert({
-          where: { key },
-          update: { value },
-          create: { key, value },
-        }),
-      );
+      listWrites.push({ key, value: JSON.stringify(checked.items) });
     }
 
-    await db.$transaction([
+    await saveEdits(page.id, [
       ...layoutWrites,
       ...listWrites,
-      ...(drop.length
-        ? [db.siteContent.deleteMany({ where: { key: { in: drop } } })]
-        : []),
-      ...keep.map(({ key, value }) =>
-        db.siteContent.upsert({
-          where: { key },
-          update: { value },
-          create: { key, value },
-        }),
-      ),
+      ...drop.map((key) => ({ key, value: null })),
+      ...keep,
     ]);
     return NextResponse.json({
       saved: keep.length,

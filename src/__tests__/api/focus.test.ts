@@ -14,6 +14,7 @@ jest.mock("@/lib/db", () => ({
       upsert: (a: unknown) => siteContent.upsert(a),
       deleteMany: (a: unknown) => siteContent.deleteMany(a),
     },
+    siteContentHistory: { findMany: async () => [], create: jest.fn() },
     project: {
       findMany: async () => [
         { slug: "infergate", title: "infergate" },
@@ -78,6 +79,9 @@ describe("admin focus API", () => {
         create: { key: "site.focus", value: "data" },
       }),
     );
+    siteContent.findMany.mockResolvedValue([
+      { key: "site.focus", value: "data" },
+    ]);
     await put({ focus: "both" });
     expect(siteContent.deleteMany).toHaveBeenCalledWith({
       where: { key: "site.focus" },

@@ -539,6 +539,16 @@ How the reports reach the site:
 Cloudflare Access protects `/api/admin` but not `/api/webhooks`, which is what lets Resend
 reach it. Check that no Access rule covers `/api/webhooks`.
 
+### Undoing an edit (History)
+
+Each save at **Admin → Pages** and **Site focus** keeps what it replaced (`site_content_history`).
+**Admin → History**, or the **History** button on a page, lists the saves with the text before and
+after. **Restore** puts back what was there before that save, and is itself a save, so it can be
+undone too. The last 200 saves are kept.
+
+It does not cover projects, blog posts, CVs, media or newsletters: for those, use the nightly backup
+([doc 07](07-postgres.md)). It starts empty, because earlier saves were not recorded.
+
 ### Showing one side of the work (Site focus)
 
 At **Admin → Site focus**, choose what everyone sees:
