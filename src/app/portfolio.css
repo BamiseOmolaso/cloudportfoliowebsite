@@ -2573,10 +2573,11 @@
 /* One message and what to do next: page not found, something went wrong. */
 .pf.pf-message {
   margin-top: 0;
-  padding-block: clamp(4rem, 14vh, 9rem);
+  padding: clamp(4rem, 14vh, 9rem) 1rem;
 }
 .pf.pf-message h1 {
   font-size: clamp(2rem, 6vw, 3.4rem);
+  font-weight: 800;
   margin: 0.6rem 0 0.8rem;
 }
 .pf.pf-message p {
