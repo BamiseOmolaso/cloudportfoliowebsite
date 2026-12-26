@@ -1109,7 +1109,7 @@ export const timeline = {
       year: "2024",
       when: "Dec 2024",
       tag: "Data",
-      title: "Third place, 10Alytics Global DataHackathon",
+      title: "3rd runner-up, 10Alytics Global DataHackathon",
       body: "More than 1,000 people took part.",
     },
     {
