@@ -367,25 +367,24 @@ export const pipeline = {
   intro:
     "Run the pipeline to see the steps. If you break a test, the release stops and the live site stays as it was.",
   stages: [
-    { title: "Push to branch" },
+    { title: "Open a pull request" },
     { title: "Lint and type-check" },
     { title: "Run tests" },
     { title: "Build the image" },
     { title: "Security scans", reportOnly: true },
-    { title: "Assume AWS role via OIDC" },
-    { title: "Rolling deploy to ECS" },
+    { title: "Promote the same image to main" },
+    { title: "Argo CD deploys it" },
   ] as PipelineStage[],
   /** The stage (0-based) that fails when "Break a test" is ticked. */
   failAt: 2,
   notes: {
-    idle: "New tasks have to pass their health checks before the old ones stop.",
+    idle: "The new version has to pass its health check before the old one stops.",
     running: "Each stage must pass before the next one starts.",
-    failed:
-      "The image isn't built and nothing changes on AWS, so the live site stays as it was.",
+    failed: "The change doesn't reach main, so the live site stays as it was.",
   },
   /** Said plainly under the demo: scans report, tests and type checks gate. */
   footnote:
-    "Lint, type-checks and tests gate the build. Security scans (dependency audit, secret check, Snyk, Trivy on the image) run on every change and report to GitHub's Security tab.",
+    "Lint, type checks and tests have to pass before a change can go into main. A critical vulnerability in the image stops the build. Other scan results are only reported.",
 };
 
 export const patternsSection = {

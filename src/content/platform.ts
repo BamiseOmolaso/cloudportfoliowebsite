@@ -31,6 +31,34 @@ export const platformProof: { note: string; stats: Stat[] } = {
   ],
 };
 
+export const platformRelease = {
+  title: "How a change goes live",
+  intro:
+    "This is continuous delivery: the pipeline does the work, and I approve each release.",
+  rows: [
+    {
+      from: "Open a pull request",
+      to: "Lint, type checks, tests and a secret scan run on every change.",
+    },
+    {
+      from: "Build the image once",
+      to: "After the change is merged into staging, GitHub Actions builds, scans and signs one image.",
+    },
+    {
+      from: "Promote the same image",
+      to: "That image goes from staging to main. It isn't built again, so what I checked is what goes live.",
+    },
+    {
+      from: "Approve it for main",
+      to: "The main branch is protected. It needs a pull request, passing checks and an approval.",
+    },
+    {
+      from: "Deploy",
+      to: "Argo CD sees the change in main and does a rolling update.",
+    },
+  ],
+};
+
 export interface PlatformLayer {
   title: string;
   body: string;

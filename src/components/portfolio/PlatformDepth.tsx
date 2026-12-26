@@ -3,6 +3,7 @@ import {
   platformIncidents,
   platformLayers,
   platformProof,
+  platformRelease,
 } from "@/content/platform";
 import ActionLink from "./ActionLink";
 import { ToolChip } from "./BrandIcon";
@@ -16,6 +17,14 @@ export default function PlatformDepth() {
       <section aria-label="Proof in numbers">
         <StatGrid stats={platformProof.stats} />
         <p className="fine">{platformProof.note}</p>
+      </section>
+
+      <section aria-labelledby="release">
+        <h2 className="embed-title" id="release">
+          {platformRelease.title}
+        </h2>
+        <p className="lead">{platformRelease.intro}</p>
+        <MapRows rows={platformRelease.rows} />
       </section>
 
       <section aria-labelledby="layers">
