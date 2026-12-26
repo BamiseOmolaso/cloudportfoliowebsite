@@ -463,7 +463,7 @@ export const experience: Experience[] = [
     title: "Data Science Consultant",
     org: "AMDARI · Alberta, Canada",
     description:
-      "Predictive models and segmentation pipelines that improved retention by about 15% and lifted revenue about 20%. Dashboards turn cohort and conversion data into decisions.",
+      "Predictive models and segmentation pipelines to improve customer retention. Dashboards turn cohort and conversion data into decisions.",
   },
   {
     when: "Dec 2024 to Sep 2026",
