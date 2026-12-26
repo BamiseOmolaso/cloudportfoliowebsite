@@ -18,10 +18,13 @@ export interface PublicCv {
 export default function CvList({
   cvs,
   certifications,
+  registration = "",
   contactHref,
 }: {
   cvs: PublicCv[];
   certifications: Certification[];
+  /** The GMC line; empty when it is switched off. */
+  registration?: string;
   contactHref: string;
 }) {
   const empty = cvs.length === 0;
@@ -30,7 +33,9 @@ export default function CvList({
       <div className="sec-head rise">
         <span className="label">{cvPage.label}</span>
         <h2 id="cv-title">{empty ? cvPage.emptyTitle : cvPage.title}</h2>
-        <p>{empty ? cvPage.emptyBody : cvPage.intro}</p>
+        {(empty || cvPage.intro) && (
+          <p>{empty ? cvPage.emptyBody : cvPage.intro}</p>
+        )}
         {empty && (
           <p>
             <Link className="btn primary" href={contactHref}>
@@ -84,6 +89,7 @@ export default function CvList({
           </div>
           <div className="cv-strip rise">
             <ul>
+              {registration && <li>{registration}</li>}
               {certifications.map((c) => (
                 <li key={c.name}>
                   {c.name} ({c.year})

@@ -1,10 +1,11 @@
-import { db } from '@/lib/db';
-import { notFound } from 'next/navigation';
-import Link from 'next/link';
-import Image from 'next/image';
-import { format } from 'date-fns';
-import { sanitizeHtmlServer } from '@/lib/sanitize-server';
-import type { Metadata } from 'next';
+import { db } from "@/lib/db";
+import { notFound } from "next/navigation";
+import { guardItem } from "@/lib/focus";
+import Link from "next/link";
+import Image from "next/image";
+import { format } from "date-fns";
+import { sanitizeHtmlServer } from "@/lib/sanitize-server";
+import type { Metadata } from "next";
 
 interface BlogPost {
   id: string;
@@ -19,7 +20,7 @@ interface BlogPost {
   author: string;
   created_at: string;
   updated_at: string;
-  status: 'draft' | 'published' | 'scheduled';
+  status: "draft" | "published" | "scheduled";
 }
 
 async function getBlogPost(slug: string): Promise<BlogPost | null> {
@@ -27,7 +28,7 @@ async function getBlogPost(slug: string): Promise<BlogPost | null> {
     const post = await db.blogPost.findFirst({
       where: {
         slug,
-        status: 'published',
+        status: "published",
       },
       select: {
         id: true,
@@ -55,30 +56,34 @@ async function getBlogPost(slug: string): Promise<BlogPost | null> {
       id: post.id,
       title: post.title,
       slug: post.slug,
-      excerpt: post.excerpt || '',
+      excerpt: post.excerpt || "",
       content: post.content,
-      cover_image: post.coverImage || '',
-      meta_title: post.metaTitle || '',
-      meta_description: post.metaDescription || '',
+      cover_image: post.coverImage || "",
+      meta_title: post.metaTitle || "",
+      meta_description: post.metaDescription || "",
       tags: post.tags,
       author: post.author,
       created_at: post.createdAt.toISOString(),
       updated_at: post.updatedAt.toISOString(),
-      status: post.status as 'draft' | 'published' | 'scheduled',
+      status: post.status as "draft" | "published" | "scheduled",
     };
   } catch (error) {
-    console.error('Error fetching blog post:', error);
+    console.error("Error fetching blog post:", error);
     return null;
   }
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
   const { slug } = await params;
   const post = await getBlogPost(slug);
 
   if (!post) {
     return {
-      title: 'Post Not Found',
+      title: "Post Not Found",
     };
   }
 
@@ -90,14 +95,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       title: post.meta_title || post.title,
       description: post.meta_description || post.excerpt,
       images: post.cover_image ? [post.cover_image] : [],
-      type: 'article',
+      type: "article",
       publishedTime: post.created_at,
       modifiedTime: post.updated_at,
       authors: [post.author],
       tags: post.tags,
     },
     twitter: {
-      card: 'summary_large_image',
+      card: "summary_large_image",
       title: post.meta_title || post.title,
       description: post.meta_description || post.excerpt,
       images: post.cover_image ? [post.cover_image] : [],
@@ -105,19 +110,24 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function BlogPostPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
   const { slug } = await params;
   const post = await getBlogPost(slug);
 
   if (!post) {
     notFound();
   }
+  await guardItem("post", slug);
 
   // Handle content - check if it's a JSON string or HTML/Markdown
   let content = post.content;
-  
+
   // If content looks like a JSON object string, try to parse it
-  if (typeof content === 'string' && content.trim().startsWith('{')) {
+  if (typeof content === "string" && content.trim().startsWith("{")) {
     try {
       const parsed = JSON.parse(content);
       // If it's the entire post object, extract the content field
@@ -172,30 +182,31 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
                 </svg>
                 Back to Blog
               </Link>
-              
+
               <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-white mb-4 leading-tight">
                 {post.title}
               </h1>
-              
+
               <div className="flex flex-wrap items-center text-gray-400 text-sm mb-4 gap-2">
                 <span className="font-medium">{post.author}</span>
                 <span>•</span>
                 <time dateTime={post.created_at}>
-                  {format(new Date(post.created_at), 'MMMM d, yyyy')}
+                  {format(new Date(post.created_at), "MMMM d, yyyy")}
                 </time>
                 {post.updated_at !== post.created_at && (
                   <>
                     <span>•</span>
                     <span className="text-gray-500">
-                      Updated {format(new Date(post.updated_at), 'MMMM d, yyyy')}
+                      Updated{" "}
+                      {format(new Date(post.updated_at), "MMMM d, yyyy")}
                     </span>
                   </>
                 )}
               </div>
-              
+
               {post.tags.length > 0 && (
                 <div className="flex flex-wrap gap-2 mb-6">
-                  {post.tags.map(tag => (
+                  {post.tags.map((tag) => (
                     <span
                       key={tag}
                       className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-purple-500/10 text-purple-400 border border-purple-500/20 hover:bg-purple-500/20 transition-colors"
@@ -208,7 +219,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
             </div>
 
             {/* Blog Content */}
-            <div 
+            <div
               className="prose prose-invert prose-lg max-w-none 
                 prose-headings:text-white prose-headings:font-bold
                 prose-h1:text-3xl prose-h2:text-2xl prose-h3:text-xl
@@ -222,7 +233,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
                 prose-ul:text-gray-300 prose-ol:text-gray-300 prose-ul:my-4 prose-ol:my-4
                 prose-li:marker:text-purple-400 prose-li:my-2
                 prose-hr:border-gray-700 prose-hr:my-8"
-              dangerouslySetInnerHTML={{ __html: sanitizedContent }} 
+              dangerouslySetInnerHTML={{ __html: sanitizedContent }}
             />
           </div>
         </article>

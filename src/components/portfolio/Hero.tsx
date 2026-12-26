@@ -17,8 +17,8 @@ export default function Hero({
     <section className="home-hero" aria-labelledby="home-title">
       <span className="label">{role}</span>
       <h1 id="home-title">
-        {h.headlineStart}
-        <em>{h.headlineEmphasis}</em>
+        {h.headlineStart.trimEnd()} <em>{h.headlineEmphasis}</em>
+        {/^[\s,.;:!?]/.test(h.headlineEnd) ? "" : " "}
         {h.headlineEnd}
       </h1>
       <p>{hh.intro}</p>

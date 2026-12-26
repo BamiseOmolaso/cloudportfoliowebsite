@@ -10,7 +10,7 @@ export default function FlowStrip({ steps }: { steps: string[] }) {
   return (
     <ol className="flow" aria-label={`Flow: ${steps.join(", then ")}`}>
       {steps.map((s, i) => (
-        <Fragment key={s}>
+        <Fragment key={i}>
           {i > 0 && (
             <li className="arrow" aria-hidden="true">
               →

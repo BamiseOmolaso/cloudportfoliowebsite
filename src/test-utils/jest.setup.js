@@ -148,3 +148,9 @@ beforeAll(() => {
 afterAll(() => {
   console.error = originalError;
 });
+
+// `cache` only exists in React's server build. Without a request there is nothing to remember.
+jest.mock("react", () => {
+  const react = jest.requireActual("react");
+  return react.cache ? react : { ...react, cache: (fn) => fn };
+});

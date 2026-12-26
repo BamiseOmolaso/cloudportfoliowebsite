@@ -332,6 +332,18 @@ model SiteContent {
   @@map("site_content")
 }
 
+// What each save in Admin > Pages and Site focus replaced. "changes" is a list of
+// { key, before, after }; null means "no edit, the text in the code".
+model SiteContentHistory {
+  id        String   @id
+  page      String
+  changes   Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([createdAt])
+  @@map("site_content_history")
+}
+
 // ============================================
 // Images uploaded from the admin panel
 // ============================================

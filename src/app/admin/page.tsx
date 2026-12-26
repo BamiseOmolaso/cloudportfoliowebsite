@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { EDITABLE_PAGES } from "@/content/editable";
+import FocusPanel from "@/components/admin/FocusPanel";
 import { Card, PageHeader, button } from "@/components/admin/ui";
 
 export const dynamic = "force-dynamic";
@@ -95,6 +96,9 @@ export default async function AdminDashboard() {
           The numbers could not be loaded. The database may be unreachable.
         </p>
       )}
+      <div className="mb-6">
+        <FocusPanel />
+      </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {tiles.map((t) => (
           <Link key={t.label} href={t.href} className="group">

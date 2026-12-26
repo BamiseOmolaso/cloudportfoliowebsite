@@ -18,7 +18,7 @@ export default function Patterns({
       <div className="sec-head rise">
         <span className="label">{section.label}</span>
         <h2>{section.title}</h2>
-        <p>{section.intro}</p>
+        {section.intro && <p>{section.intro}</p>}
       </div>
       <div className={`patterns${limit === 2 ? " two" : ""}`}>
         {shown.map((p) => (

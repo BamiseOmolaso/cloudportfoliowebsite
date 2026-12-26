@@ -30,7 +30,7 @@ flowchart TD
   H -->|"3 latest, then All posts"| B["/blog<br/>the full list"]
   H -->|"Choose a path: data"| DT["/data<br/>data projects"]
   H -->|"Choose a path: cloud"| CL["/cloud<br/>cloud projects"]
-  H -->|"nav: Learning"| LR["/learning<br/>Terraform: one server to a production stack"]
+  H -->|"nav: Learning"| LR["/learning<br/>active projects, the timeline, Terraform"]
   H -->|"nav: About"| AB["/about<br/>record and why a doctor"]
   H -->|"Send a message"| CF["/contact<br/>the full form"]
   P --> PS["/projects/slug<br/>one project, with its diagram"]
@@ -51,7 +51,7 @@ permanent). What broke and what I learnt is a set of blog posts.
 | `/projects`, `/projects/slug` | Every project; a project page shows its architecture diagram | The **database**, plus the content file for the diagrams |
 | `/projects/production-platform-on-hetzner` | The platform in full: its diagram, explained in three steps | The content file, below the project's own text |
 | `/data`, `/cloud` | The two tracks. The home page's "Choose a path" section offers one door into each; each page lists that track's projects as cards (title, status, flow, tools, public links). `/cloud` shows the curated `projects`; `/data` shows `dataProjects`. They are static content, not database rows, so they do not appear on `/projects` yet | The content file (`dataProjects`, `tracks`). Each page has a button to the CV page, `/cv` (the CVs are managed at Admin > CVs, doc 11) |
-| `/learning` | Learning: the Terraform journey from one EC2 instance to a production stack, then every infrastructure pattern (the home page shows two) | The content file |
+| `/learning` | Learning: active projects, how this site moved from Vercel to AWS to Kubernetes, how the labs are built, the timeline (the home page shows its newest three entries), the Terraform journey, then every infrastructure pattern (the home page shows two) | The content file |
 | `/blog` | Every post, including the six "lessons learnt" write-ups (seeded as real posts so you can edit them); the long-form write-up cards sit at the foot | The **database**, plus the content file for the cards |
 | `/cv` | The current CVs, as a PDF or a Word file | The **database** and image storage; managed at Admin > CVs (doc 11) |
 | `/about` | Where I've worked, what I hold, why a doctor | The content file |
@@ -67,7 +67,7 @@ changed this site:
 | Rule | What it changed |
 |---|---|
 | **AIDA**: Attention, Interest, Desire, Action | The home page order: hero and tools, then numbers and projects and posts, then the teaching channel, then one contact action. "Why a doctor" lives only on `/about` |
-| **The hero headline fits on two lines**, the text under it is 20 words or fewer, one main button | The hero was four lines of headline plus a long paragraph and three actions |
+| **The hero headline fits on two lines**, the text under it is simple and focused, one main button | The hero was four lines of headline plus a long paragraph and three actions |
 | **Say each idea once** (impeccable "distill") | Removed the "how it's built" teaser (it is a project now), the skills chips on the home page (the logo strip replaces them), the writing cards on `/about` (moved to the case study) and the repeated idle-cost claim |
 | **Few eyebrows** (the small uppercase label above a heading) | Removed from the home sections; kept on the career pages |
 | **One call to action per intent** | Hero: *See my work*. Contact: *Send a message*. Footer: the newsletter. No second "Work with me" |
@@ -278,6 +278,21 @@ now an admin-only `GET /api/admin/projects` that returns every status.
 The four public pages are now rendered on each request (`dynamic = "force-dynamic"`), so a
 saved edit is live at once and the image build needs no database.
 
+**Lists** on a page (`src/content/lists.ts`) can be added to, edited, hidden, moved and trimmed:
+
+| Page in the admin | Lists |
+|---|---|
+| Learning | Timeline entries, Active projects, Hosting steps, How the labs are built, DevOps lab figures |
+| About | Jobs, Certifications |
+| Production platform | Figures, How a change goes live, What I built, Kubernetes decisions, Incidents |
+
+- Saving a list keeps the **whole list** in one row, `list.<id>`, and the page then uses it in place
+  of the list in the code. A later change to that list in the code does not show until
+  **Reset to original**.
+- Every item is checked when it is saved and again when it is read. Links must start with `/` or
+  `https://`; pictures must come from this site or Media. One wrong item stops the whole save.
+- At least one item must stay shown. To hide them all, turn the section off.
+
 **Messages** lists what the contact form saved: open one to read it (it is marked read),
 reply by email (marks it replied), or delete it.
 
@@ -425,7 +440,7 @@ Every newsletter and welcome email offers two ways out. Both end in the same cod
 
 ### Showing, hiding and moving sections
 
-On **Pages → Home / About / Learning**, the first card is **Sections on this page**: every
+On **Pages → Home / About / Learning / Production platform**, the first card is **Sections on this page**: every
 section in its current order, with a switch (shown / hidden) and up / down arrows. Change
 them and press **Save changes** (the same button as for text). The look of each section is
 not touched: only which ones appear and in what order. This follows the wedding site's
@@ -433,12 +448,14 @@ not touched: only which ones appear and in what order. This follows the wedding 
 
 | Page | Sections you can arrange |
 |---|---|
-| Home | Technical tools, Numbers, Projects, The platform, Commit to production, Infrastructure patterns, Latest posts, YouTube, Contact. The **Hero** is always first and always shown |
-| About | Experience and certifications, Why a doctor, Contact |
-| Learning | Terraform journey, Infrastructure patterns |
+| Home | Shown: Choose a path, The platform, Projects, Timeline, Contact. **Off** unless you switch them on: Technical tools, Numbers, Commit to production, Infrastructure patterns, Latest posts, YouTube, and sections of other pages (Active projects, Hosting, How the labs are built, Terraform journey, Experience and certifications, Why a doctor, How a change goes live, What I built, Kubernetes decisions, Incidents). The **Hero** is always first and always shown |
+| About | Experience and certifications, Why a doctor, Contact. The GMC registration line is **off** unless you switch it on; it then also shows on the CV page |
+| Learning | Active projects, Hosting, How the labs are built, Timeline, Terraform journey, Infrastructure patterns |
+| Production platform | Figures, How a change goes live, Run the pipeline, What I built, Kubernetes decisions, Incidents |
+| Contact | Client work line: **off** unless you switch it on |
 
-The newsletter box and footer stay at the bottom of every page, and the **Contact** page has
-no sections.
+The newsletter box and footer stay at the bottom of every page, and the footer has no
+sections.
 
 | Piece | Job |
 |---|---|
@@ -521,6 +538,36 @@ How the reports reach the site:
 
 Cloudflare Access protects `/api/admin` but not `/api/webhooks`, which is what lets Resend
 reach it. Check that no Access rule covers `/api/webhooks`.
+
+### Undoing an edit (History)
+
+Each save at **Admin → Pages** and **Site focus** keeps what it replaced (`site_content_history`).
+**Admin → History**, or the **History** button on a page, lists the saves with the text before and
+after. **Restore** puts back what was there before that save, and is itself a save, so it can be
+undone too. The last 200 saves are kept.
+
+It does not cover projects, blog posts, CVs, media or newsletters: for those, use the nightly backup
+([doc 07](07-postgres.md)). It starts empty, because earlier saves were not recorded.
+
+### Showing one side of the work (Site focus)
+
+At **Admin → Site focus**, choose what everyone sees:
+
+| Choice | What happens |
+|---|---|
+| Both | The whole site |
+| DevOps only | Data projects, the Data page, data certifications, data timeline entries and data CVs are hidden |
+| Data only | The Cloud, Learning, Projects and Blog pages and everything else about DevOps are hidden. Home shows the whole timeline |
+
+Nothing is deleted. A hidden page's address leads to Home, or to the Data page for the project list.
+
+**Links for a CV.** `/for/devops` and `/for/data` show one side to the person who opens them, until
+they close the browser, whatever the choice above is. `/for/all` goes back to the normal site. The
+link sets one cookie, `site_view`, that holds only the word "cloud" or "data".
+
+**Which side something is on** can be changed: projects, posts and CVs on the same screen; sections,
+project cards and list items under **Pages**. Jobs are shown in both versions unless you change
+them, so the work history has no gaps.
 
 ## 11. Analytics (replaces "Performance")
 

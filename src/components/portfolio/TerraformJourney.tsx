@@ -11,7 +11,7 @@ export default function TerraformJourney({
       <div className="sec-head rise">
         <span className="label">{content.label}</span>
         <h2>{content.title}</h2>
-        <p>{content.intro}</p>
+        {content.intro && <p>{content.intro}</p>}
       </div>
       <ol className="tf rise">
         {content.steps.map((s, i) => (

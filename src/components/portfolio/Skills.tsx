@@ -12,7 +12,7 @@ export default function Skills() {
       <div className="sec-head rise">
         <span className="label">{skillsSection.label}</span>
         <h2>{skillsSection.title}</h2>
-        <p>{skillsSection.intro}</p>
+        {skillsSection.intro && <p>{skillsSection.intro}</p>}
       </div>
       <div className="legend rise">
         <span>

@@ -10,10 +10,15 @@ import Skills from "@/components/portfolio/Skills";
 import Incidents from "@/components/portfolio/Incidents";
 import Patterns from "@/components/portfolio/Patterns";
 import TerraformJourney from "@/components/portfolio/TerraformJourney";
+import ActiveProjects from "@/components/portfolio/ActiveProjects";
+import HostingStory from "@/components/portfolio/HostingStory";
+import LabsStory from "@/components/portfolio/LabsStory";
+import PlatformDepth from "@/components/portfolio/PlatformDepth";
+import Timeline from "@/components/portfolio/Timeline";
 import PipelineDemo from "@/components/portfolio/PipelineDemo";
 import Contact from "@/components/portfolio/Contact";
 import PortfolioShell from "@/components/portfolio/PortfolioShell";
-import { pipeline } from "@/content/portfolio";
+import { pipeline, timeline } from "@/content/portfolio";
 
 beforeAll(() => {
   // jsdom has neither of these browser features; the components use them.
@@ -48,10 +53,48 @@ describe("portfolio sections render", () => {
     ["Incidents", Incidents],
     ["Patterns", Patterns],
     ["TerraformJourney", TerraformJourney],
+    ["ActiveProjects", ActiveProjects],
+    ["HostingStory", HostingStory],
+    ["LabsStory", LabsStory],
+    ["PlatformDepth", PlatformDepth],
+    ["Timeline", Timeline],
   ])("%s renders content", (_name, Component) => {
     const { container } = render(<Component />);
     expect(container.textContent?.length ?? 0).toBeGreaterThan(50);
     expect(container.querySelector("h2, h3")).not.toBeNull();
+  });
+});
+
+describe("Timeline", () => {
+  const titles = () =>
+    Array.from(document.querySelectorAll("h4"), (h) => h.textContent);
+  const newestFirst = timeline.entries.map((e) => e.title).reverse();
+
+  it("shows everything, newest first", () => {
+    render(<Timeline />);
+    expect(titles()).toEqual(newestFirst);
+    expect(screen.queryByText(/See the full timeline/)).toBeNull();
+  });
+
+  it("opens on the newest two years and folds the rest behind a button", () => {
+    render(<Timeline />);
+    const folded = document.querySelector("details.time-more")!;
+    expect(folded).not.toHaveAttribute("open");
+    expect(folded.querySelector("summary")).toHaveTextContent(
+      "Earlier years (2014 to 2024)",
+    );
+    const years = Array.from(folded.querySelectorAll("h3"), (h) =>
+      Number(h.textContent),
+    );
+    expect(Math.max(...years)).toBe(2024);
+  });
+
+  it("shows the newest three on Home, with a button to the rest", () => {
+    render(<Timeline limit={3} />);
+    expect(titles()).toEqual(newestFirst.slice(0, 3));
+    expect(
+      screen.getByRole("link", { name: /See the full timeline/ }),
+    ).toHaveAttribute("href", "/learning#timeline");
   });
 });
 

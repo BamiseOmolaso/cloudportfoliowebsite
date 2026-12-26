@@ -193,6 +193,7 @@ For the few older public pages that cannot import it, the equivalent classes are
 | `.proj`, `.post`, `.pat`, `.wcard` | Cards (12px radius, `--surface`, `--line` border, border turns violet on hover) |
 | `.chips` + `ToolChip` | Technology tags with their logo |
 | `BrandIcon` | A tool's logo in the surrounding text colour (section 6) |
+| `Timeline`, `MapRows`, `StatGrid`, `ActionLink` | Dated entries under a year, older years folded, a colour for each tag, older years folded, a colour for each tag · pairs such as decision and reason · figures that do not move · a button to a page or another site |
 | `FlowStrip` | A one-line flow ("Visitor → Cloudflare → Traefik → ...") with logos |
 | `Diagram` / `ArchitectureDiagram` / `StackTabs` | Architecture drawings with step-by-step tabs |
 | `.marquee` | The moving logo row; pauses on hover; still and wrapped with reduced motion |
@@ -240,7 +241,7 @@ retry. Destructive actions ask `confirm()` and say what will happen. Lists are t
 Voice: first person, plain, specific, a little dry. A doctor's habits: triage, handover,
 rule things out.
 
-- **Hero:** headline fits on **two lines**; the text under it is **20 words or fewer**; one
+- **Hero:** headline fits on **two lines**; the text under it is **simple and focused** (no word limit); one
   main button. Proof (the tools row) sits *under* the hero, never inside it.
 - **One idea, once.** If a fact is on the home page, link to the detail; do not repeat it.
   Featured items show **three**, then a "See all" button.
@@ -262,8 +263,10 @@ rule things out.
 
 | Kind | Where | Changed by |
 |---|---|---|
-| Default wording, curated projects, patterns, the Terraform journey, tools list | `src/content/portfolio.ts` | A pull request |
+| Default wording, curated projects, active projects, the timeline, patterns, the Terraform journey, tools list | `src/content/portfolio.ts` | A pull request |
+| The depth under the platform project (figures, layers, decisions, what broke) | `src/content/platform.ts` | A pull request |
 | The same wording **as edited in the admin** | `site_content` table (one row per field) | Admin → Pages, live at once |
+| Lists saved in the admin (timeline, active projects, hosting and lab steps, jobs, certifications, the platform page) | `site_content` row `list.<id>`; the fields and checks are in `src/content/lists.ts` | Admin → Pages, live at once |
 | Which sections a page has, their order and visibility | `site_content` row `layout.<page>`, defaults in `src/content/sections.ts` | Admin → Pages |
 | Blog posts, projects (all of them) | PostgreSQL | Admin → Blog / Projects |
 | Uploaded images | R2 bucket + `media_assets` table | Admin → Media, or the editor |
@@ -284,10 +287,35 @@ How the layers combine: the page asks `getOverrides()` for the saved edits and p
 | Add a section to a page | Add it to `SECTIONS` in `sections.ts` and to the page's `parts` map. Hero-like openers get `pinned: true` |
 | Add a project | Add it to `projects` in `portfolio.ts`, then `npx tsx scripts/generate-projects-seed.ts` (a test fails if the SQL is stale). Give it a `flow` and, if it deserves one, a diagram |
 | Add a "lessons learnt" write-up | Add an item to `incidents`, then `npx tsx scripts/generate-posts-seed.ts` |
+| Add a timeline entry | In the admin: Pages → Learning → **Timeline entries** → Add entry, then Save. In the code: add it at the **end** of `timeline.entries` (oldest first; the page reverses it). Once the list has been saved in the admin, the code's list is no longer used, until "Reset to original". Home shows the newest three |
+| Add or change an active project | In the admin: Pages → Learning → **Active projects** (picture address from Media). In the code: edit `activeProjects`. A picture must be a real screenshot, 1280 by 720, WebP, in `public/images/learning/`. Look at it at full size first: no addresses, names, emails or keys |
 | Add a pattern | Add to `patterns` (and a `visual` if it has a drawing); the home page shows the first two |
 | Add a public page | New route, `PortfolioShell`, add to `BARE_ROUTES`, add to the menu in `PortfolioShell.tsx`, add a canonical URL in `metadata`, add its address to `PAGES` in `src/app/sitemap.ts` |
 
 ---
+
+### Admin controls for anything new
+
+The owner manages the site from **Admin → Pages**, so a new part of a public page is not finished
+until it can be managed there. No database change is needed: all of it is stored in `site_content`.
+
+| What you add | What to do |
+|---|---|
+| A section | Add it to its page in `src/content/sections.ts` (gives the switch and the arrows) and to the page's `parts` |
+| Its heading and text | Add a `group(...)` in `src/content/editable.ts`, and read it on the page through `withEdits` |
+| A list (cards, steps, figures, entries) | Add a `ListDef` in `src/content/lists.ts`: its fields and which page it is on. The editor, the checks and the saving come with it. Leave the list out of the `group(...)` |
+| One optional line | A section entry with `hiddenByDefault: true`, as for the client work line. When it is off, leave the text out of the page completely |
+| A new page | Add it to `SECTIONS` and `EDITABLE_PAGES` |
+
+| Something about only one side of the work | Give the section `audience: "cloud"` or `"data"` in `sections.ts`, or the list an `auto` rule in `lists.ts`. Wording that names one side goes in `focusCopy` (`src/content/focus.ts`) |
+
+**Site focus.** The site can show both sides, only DevOps or only data (Admin → Site focus), and
+`/for/devops` and `/for/data` show one side to whoever opens the link. `getOverrides()` carries the
+choice, so read sections with `layoutFor` and content with `withEdits` and they follow it. A new
+page that belongs to one side starts with `await guardPage("/its-path")` and is added to
+`hiddenPages()` in `src/lib/focus.ts`.
+
+Then try it in the local admin: add, edit, hide, move, remove, reset, and an unfinished item.
 
 ## 9. Pages and navigation
 
@@ -307,6 +335,12 @@ posts and projects appear in it by themselves. `/robots.txt` points search engin
 Public pages that read saved text or layout are `export const dynamic = "force-dynamic"`.
 
 ---
+
+**When something goes wrong.** `src/app/not-found.tsx` is the one "page not found" page (its words
+are at Admin → Pages), and `src/app/error.tsx` and `global-error.tsx` the one "something went wrong"
+page, with fixed words and never the error itself. Do not add a `loading.tsx` to `/projects/[slug]`
+or `/blog/[slug]`: the answer would start as 200 before the page knows that it does not exist, and
+search engines would keep it.
 
 ## 10. Accessibility and responsiveness (required)
 
