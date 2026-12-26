@@ -59,6 +59,7 @@ const SKIP = new Set([
   "ok",
   "links",
   "tag",
+  "lead",
   "year",
   "status",
   "image",

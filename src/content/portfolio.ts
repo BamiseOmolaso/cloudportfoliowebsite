@@ -152,6 +152,8 @@ export interface ActiveProject {
   title: string;
   status: ProjectStatus;
   body: string;
+  /** The one large card at the top. It shows the platform's measured figures. */
+  lead?: boolean;
   /** A real screenshot, 1280 by 720, in public/images/learning/. */
   image?: { src: string; alt: string };
   /** The path a request or a change takes, shown when there is no screenshot. */
@@ -182,7 +184,7 @@ export const profile = {
   name: "Bamise Omolaso",
   fullName: "Dr. Oluwabamise David Omolaso",
   mark: "OO",
-  role: "Cloud, DevSecOps and data · former medical doctor",
+  role: "Platform, DevOps and data · former medical doctor",
   email: "davidbams3@gmail.com",
   location: "London, United Kingdom",
   /** The CV page. The PDFs themselves are managed at Admin > CVs. */
@@ -342,20 +344,6 @@ export const results = {
 };
 
 export const stats: Stat[] = [
-  {
-    value: "~15%",
-    to: 15,
-    pre: "~",
-    suf: "%",
-    label: "better customer retention from predictive models at AMDARI",
-  },
-  {
-    value: "~20%",
-    to: 20,
-    pre: "~",
-    suf: "%",
-    label: "revenue lift from targeted marketing built on segmentation",
-  },
   {
     value: "Under $5",
     label:
@@ -536,7 +524,7 @@ export const writing = {
 export const contact = {
   label: "Contact",
   title: "Need someone who builds it right and can explain why?",
-  body: "Open to cloud engineering and DevSecOps roles, and to client work on security-conscious systems or healthcare data science. Tell me what you're building.",
+  body: "Open to platform and DevOps engineering roles, and to client work on security-conscious systems or healthcare data science. Tell me what you're building.",
   copyLabel: "Copy email",
   copiedLabel: "Copied",
   // The full contact form lives on its own page.
@@ -865,6 +853,7 @@ export const activeProjects = {
   items: [
     {
       title: "Production platform",
+      lead: true,
       status: "Live",
       body: "The Kubernetes platform this site runs on, and the one I keep improving. Lately: a Helm chart, signed-image checks, and a gate that stops database changes the running version cannot survive.",
       flow: ["Pull request", "GitHub Actions", "Argo CD", "Kubernetes"],
@@ -1003,6 +992,7 @@ export const timeline = {
   title: "From the ward to production systems.",
   intro:
     "Medicine taught me to work with evidence. The rest I learned by building.",
+  earlier: "Earlier years",
   entries: [
     {
       year: "2014",

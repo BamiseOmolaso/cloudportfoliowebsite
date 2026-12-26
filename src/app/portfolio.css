@@ -1691,6 +1691,53 @@
   border-radius: var(--radius);
 }
 
+.pf .proj-main {
+  display: grid;
+  gap: 0.85rem;
+  align-content: start;
+  min-width: 0;
+}
+/* the platform leads: one wide card, its figures beside it, then the rest fill the rows */
+.pf .lead-card {
+  grid-column: 1 / -1;
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+}
+.pf .lead-card h3 {
+  font-size: clamp(1.4rem, 3vw, 1.9rem);
+  font-weight: 800;
+}
+.pf .lead-card .stat {
+  background: var(--surface-2);
+}
+@media (min-width: 48rem) {
+  .pf .projects.active {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .pf .projects.active > .proj {
+    grid-column: span 3;
+  }
+  .pf .projects.active > .lead-card {
+    grid-column: 1 / -1;
+    padding: 1.8rem;
+    gap: 2rem;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+  .pf .projects.active > .proj:last-child {
+    grid-column: 1 / -1;
+  }
+  .pf .lead-card .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 62rem) {
+  .pf .projects.active > .proj:nth-child(n + 2):nth-child(-n + 4) {
+    grid-column: span 2;
+  }
+  .pf .projects.active > .proj:last-child {
+    grid-column: span 3;
+  }
+}
+
 /* timeline: the year on the left, entries threaded on a line */
 .pf .time,
 .pf .time ol {
@@ -1723,6 +1770,42 @@
   padding-left: 1.6rem;
   border-left: 2px solid var(--line);
 }
+/* each part of the path has its own colour */
+.pf .time-i {
+  --tag: var(--accent);
+}
+.pf .time-i[data-tag="medicine"] {
+  --tag: var(--bad);
+}
+.pf .time-i[data-tag="data"] {
+  --tag: var(--accent-2);
+}
+.pf .time-i[data-tag="study"] {
+  --tag: var(--warn);
+}
+.pf .time-i .chip {
+  color: var(--tag);
+  border-color: color-mix(in srgb, var(--tag) 55%, var(--line));
+}
+.pf .time-more {
+  margin-top: 2rem;
+}
+.pf .time-more > summary {
+  list-style: none;
+}
+.pf .time-more > summary::-webkit-details-marker {
+  display: none;
+}
+.pf .time-more > summary::after {
+  content: "+";
+  font-family: var(--font-mono);
+}
+.pf .time-more[open] > summary::after {
+  content: "\2212";
+}
+.pf .time-more[open] > .time {
+  margin-top: 2rem;
+}
 .pf .time-i {
   position: relative;
   display: grid;
@@ -1738,7 +1821,7 @@
   width: 0.7rem;
   height: 0.7rem;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--tag);
   box-shadow: 0 0 0 4px var(--bg);
   transform: translateX(-50%);
 }
@@ -2508,6 +2591,27 @@
 }
 .pf.pf-cookies .ctas {
   margin-top: 0.8rem;
+}
+/* On a phone it is a slim card, so the page stays readable behind it. */
+@media (max-width: 34rem) {
+  .pf.pf-cookies {
+    inset: auto 0.6rem 0.6rem;
+    padding: 0.7rem 0.8rem;
+    font-size: 0.8rem;
+    line-height: 1.4;
+  }
+  .pf.pf-cookies .ctas {
+    margin-top: 0.5rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+  .pf.pf-cookies .btn {
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0.3rem 0.6rem;
+    font-size: 0.82rem;
+  }
 }
 
 .pf .embed-title {

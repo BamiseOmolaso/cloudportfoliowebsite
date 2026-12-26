@@ -193,7 +193,7 @@ For the few older public pages that cannot import it, the equivalent classes are
 | `.proj`, `.post`, `.pat`, `.wcard` | Cards (12px radius, `--surface`, `--line` border, border turns violet on hover) |
 | `.chips` + `ToolChip` | Technology tags with their logo |
 | `BrandIcon` | A tool's logo in the surrounding text colour (section 6) |
-| `Timeline`, `MapRows`, `StatGrid`, `ActionLink` | Dated entries under a year · pairs such as decision and reason · figures that do not move · a button to a page or another site |
+| `Timeline`, `MapRows`, `StatGrid`, `ActionLink` | Dated entries under a year, older years folded, a colour for each tag, older years folded, a colour for each tag · pairs such as decision and reason · figures that do not move · a button to a page or another site |
 | `FlowStrip` | A one-line flow ("Visitor → Cloudflare → Traefik → ...") with logos |
 | `Diagram` / `ArchitectureDiagram` / `StackTabs` | Architecture drawings with step-by-step tabs |
 | `.marquee` | The moving logo row; pauses on hover; still and wrapped with reduced motion |

@@ -11,9 +11,9 @@ import CookieConsent from "@/components/CookieConsent";
 import PageViewTracker from "@/components/PageViewTracker";
 import { footerLocation, getOverrides } from "@/lib/site-content";
 
-const TITLE = "Dr. Bamise Omolaso — Cloud & DevSecOps Engineer";
+const TITLE = "Dr. Bamise Omolaso — Platform & DevOps Engineer";
 const DESCRIPTION =
-  "Medical doctor turned cloud & DevSecOps engineer. Secure, repeatable infrastructure with Terraform and CI/CD, documented in public. Projects, write-ups and the architecture behind this portfolio.";
+  "Medical doctor turned platform & DevOps engineer. Secure, repeatable infrastructure with Terraform and CI/CD, documented in public. Projects, write-ups and the architecture behind this portfolio.";
 
 // Absolute URLs for Open Graph/Twitter cards are built from this base.
 const SITE_URL =
@@ -62,7 +62,8 @@ export default async function RootLayout({
 }) {
   const location = footerLocation(await getOverrides());
   return (
-    <html lang="en" className="scroll-smooth">
+    // Some phone browsers add their own attributes to <html> before React starts.
+    <html lang="en" className="scroll-smooth" suppressHydrationWarning>
       <head>
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="icon" href="/favicon.ico" sizes="any" />

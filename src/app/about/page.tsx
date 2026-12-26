@@ -19,7 +19,7 @@ import { fontVars } from "../fonts";
 export const metadata = {
   title: "About",
   description:
-    "Where Dr. Bamise Omolaso has worked, what they hold, why a doctor moved into cloud and DevSecOps, and what they write about.",
+    "Where Dr. Bamise Omolaso has worked, what they hold, why a doctor moved into platform and DevOps engineering, and what they write about.",
   alternates: { canonical: "/about" },
 };
 

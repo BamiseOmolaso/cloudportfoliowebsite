@@ -67,13 +67,26 @@ describe("portfolio sections render", () => {
 
 describe("Timeline", () => {
   const titles = () =>
-    screen.getAllByRole("heading", { level: 4 }).map((h) => h.textContent);
+    Array.from(document.querySelectorAll("h4"), (h) => h.textContent);
   const newestFirst = timeline.entries.map((e) => e.title).reverse();
 
   it("shows everything, newest first", () => {
     render(<Timeline />);
     expect(titles()).toEqual(newestFirst);
     expect(screen.queryByText(/See the full timeline/)).toBeNull();
+  });
+
+  it("opens on the newest two years and folds the rest behind a button", () => {
+    render(<Timeline />);
+    const folded = document.querySelector("details.time-more")!;
+    expect(folded).not.toHaveAttribute("open");
+    expect(folded.querySelector("summary")).toHaveTextContent(
+      "Earlier years (2014 to 2024)",
+    );
+    const years = Array.from(folded.querySelectorAll("h3"), (h) =>
+      Number(h.textContent),
+    );
+    expect(Math.max(...years)).toBe(2024);
   });
 
   it("shows the newest three on Home, with a button to the rest", () => {
