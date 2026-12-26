@@ -17,7 +17,7 @@ import { footerLocation, getOverrides } from "@/lib/site-content";
 
 const TITLE = "Dr. Bamise Omolaso — Platform & DevOps Engineer";
 const DESCRIPTION =
-  "Medical doctor turned platform & DevOps engineer. Secure, repeatable infrastructure with Terraform and CI/CD, documented in public. Projects, write-ups and the architecture behind this portfolio.";
+  "Medical doctor and platform & DevOps engineer. Secure, repeatable infrastructure with Terraform and CI/CD, documented in public. Projects, write-ups and the architecture behind this portfolio.";
 
 // Absolute URLs for Open Graph/Twitter cards are built from this base.
 const SITE_URL =

@@ -37,30 +37,30 @@ export const fits = (audience: Audience, focus: Focus): boolean =>
 /** The wording that names a field, for the one-sided versions. Editable at Admin > Pages. */
 export const focusCopy = {
   cloud: {
-    role: "Platform and DevOps · former medical doctor",
+    role: "Platform and DevOps · medical doctor",
     headlineStart: "I build ",
     headlineEmphasis: "secure",
     headlineEnd: ", repeatable cloud systems.",
     intro:
-      "I'm a former doctor. I work architecture first, then build cloud infrastructure and run it in production.",
+      "I'm a medical doctor and engineer. I work architecture first, then build cloud infrastructure and run it in production.",
     contact: "Open to platform and DevOps engineering roles.",
     timelineTitle: "From medicine to platform engineering.",
     pageTitle: "Dr. Bamise Omolaso — Platform & DevOps Engineer",
     pageDescription:
-      "Medical doctor turned platform & DevOps engineer. Secure, repeatable infrastructure with Terraform, Kubernetes and CI/CD, documented in public.",
+      "Medical doctor and platform & DevOps engineer. Secure, repeatable infrastructure with Terraform, Kubernetes and CI/CD, documented in public.",
   },
   data: {
-    role: "Data science and analytics · former medical doctor",
+    role: "Data science and analytics · medical doctor",
     headlineStart: "I build ",
     headlineEmphasis: "models",
     headlineEnd: " and dashboards from raw data.",
     intro:
-      "I'm a former doctor. I clean data, compare models, and turn the results into dashboards and live apps.",
+      "I'm a medical doctor who works with data. I clean data, compare models, and turn the results into dashboards and live apps.",
     contact: "Open to data science and data analytics roles.",
     timelineTitle: "From medicine to data.",
     pageTitle: "Dr. Bamise Omolaso — Data Science & Analytics",
     pageDescription:
-      "Former medical doctor working in data science and analytics. Dashboards, forecasting and machine-learning models, with live apps and code where public.",
+      "Medical doctor working in data science and analytics. Dashboards, forecasting and machine-learning models, with live apps and code where public.",
   },
 };
 

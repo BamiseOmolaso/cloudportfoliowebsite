@@ -186,7 +186,7 @@ export const profile = {
   name: "Bamise Omolaso",
   fullName: "Dr. Oluwabamise David Omolaso",
   mark: "OO",
-  role: "Platform, DevOps and data · former medical doctor",
+  role: "Platform, DevOps and data · medical doctor",
   email: "davidbams3@gmail.com",
   location: "London, United Kingdom",
   /** The CV page. The PDFs themselves are managed at Admin > CVs. */
@@ -212,7 +212,7 @@ export const hero = {
 /** The home page's calm hero: who, what, and one way into the detail. */
 export const homeHero = {
   intro:
-    "I'm a former doctor. I work architecture first, then build cloud infrastructure and data models and run them in production.",
+    "I'm a medical doctor and engineer. I work architecture first, then build cloud infrastructure and data models and run them in production.",
   primaryCta: "See my work",
   secondaryCta: "View CV",
 } as const;
