@@ -9,6 +9,8 @@ export interface PublicCv {
   summary: string;
   tags: string[];
   href: string;
+  /** The Word copy, when there is one. */
+  docxHref?: string;
   updated: Date;
 }
 
@@ -56,7 +58,7 @@ export default function CvList({
                     ))}
                   </div>
                 )}
-                <div>
+                <div className="cv-actions">
                   <a
                     className="btn primary"
                     href={cv.href}
@@ -66,6 +68,16 @@ export default function CvList({
                   >
                     {cvPage.view} →
                   </a>
+                  {cv.docxHref && (
+                    <a
+                      className="btn"
+                      href={cv.docxHref}
+                      download
+                      aria-label={`${cvPage.word}: ${cv.name}`}
+                    >
+                      {cvPage.word}
+                    </a>
+                  )}
                 </div>
               </article>
             ))}

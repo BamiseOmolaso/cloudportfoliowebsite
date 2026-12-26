@@ -1549,6 +1549,11 @@
 .pf .proj .chips {
   margin-top: 0;
 }
+.pf .cv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
 .pf .status {
   font-family: var(--font-mono);
   font-size: 0.66rem;

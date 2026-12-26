@@ -696,6 +696,7 @@ export const cvPage = {
   title: "Pick the CV that fits your role.",
   intro: "Cloud, DevOps and data, from a former medical doctor.",
   view: "View PDF",
+  word: "Download Word",
   contact: "Get in touch",
   emptyTitle: "CVs are available on request.",
   emptyBody: "Send a message and I will reply with the right one.",

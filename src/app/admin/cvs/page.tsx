@@ -23,6 +23,12 @@ interface Cv {
   size: number | null;
   visible: boolean;
   file_updated_at: string;
+  docx: {
+    href: string;
+    size: number | null;
+    updated_at: string;
+    older: boolean;
+  } | null;
 }
 
 interface Details {
@@ -206,13 +212,39 @@ export default function AdminCvsPage() {
     );
   };
 
+  const saveDocx = (cv: Cv, file: File) => {
+    if (
+      !confirm(
+        `Upload this Word file for "${cv.name}"? It is public, like the PDF. Check that it has no phone number, comments or tracked changes.`,
+      )
+    )
+      return;
+    const body = new FormData();
+    body.append("file", file);
+    void run("Word file saved.", () =>
+      send(`/api/admin/cvs/${cv.id}/docx`, "PUT", body),
+    );
+  };
+
+  const removeDocx = (cv: Cv) => {
+    if (
+      !confirm(
+        `Remove the Word file of "${cv.name}"? The PDF stays. Links to the Word file stop working.`,
+      )
+    )
+      return;
+    void run("Word file removed.", () =>
+      send(`/api/admin/cvs/${cv.id}/docx`, "DELETE"),
+    );
+  };
+
   const change = (cv: Cv, data: object, done: string) =>
     run(done, () => send(`/api/admin/cvs/${cv.id}`, "PATCH", data));
 
   const remove = (cv: Cv) => {
     if (
       !confirm(
-        `Delete "${cv.name}"? The file is removed from storage, links to it stop working and this cannot be undone.`,
+        `Delete "${cv.name}"? Its files are removed from storage, links to them stop working and this cannot be undone.`,
       )
     )
       return;
@@ -307,6 +339,21 @@ export default function AdminCvsPage() {
                       {format(new Date(cv.file_updated_at), "d MMM yyyy")}
                       {cv.size ? ` · ${Math.ceil(cv.size / 1024)} KB` : ""}
                     </p>
+                    <p className="mt-1 text-xs text-gray-500">
+                      {cv.docx
+                        ? `Word updated ${format(new Date(cv.docx.updated_at), "d MMM yyyy")}${
+                            cv.docx.size
+                              ? ` · ${Math.ceil(cv.docx.size / 1024)} KB`
+                              : ""
+                          }`
+                        : "No Word file"}
+                    </p>
+                    {cv.docx?.older && (
+                      <p className="mt-1 text-xs text-amber-300">
+                        The PDF is newer than the Word file. Replace the Word
+                        file too, so both say the same.
+                      </p>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -377,6 +424,42 @@ export default function AdminCvsPage() {
                         }}
                       />
                     </label>
+                    {cv.docx && (
+                      <a
+                        className={button("secondary")}
+                        href={cv.docx.href}
+                        download
+                      >
+                        Download Word
+                      </a>
+                    )}
+                    <label
+                      className={`${button("secondary")} cursor-pointer focus-within:ring-2 focus-within:ring-purple-400`}
+                    >
+                      <FileUp className="h-4 w-4" aria-hidden="true" />
+                      {cv.docx ? "Replace Word" : "Add Word"}
+                      <input
+                        type="file"
+                        accept=".docx"
+                        className="sr-only"
+                        disabled={busy || storage === "none"}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = "";
+                          if (file) saveDocx(cv, file);
+                        }}
+                      />
+                    </label>
+                    {cv.docx && (
+                      <button
+                        type="button"
+                        className={button("danger")}
+                        disabled={busy}
+                        onClick={() => removeDocx(cv)}
+                      >
+                        Remove Word
+                      </button>
+                    )}
                     <button
                       type="button"
                       className={button("secondary")}

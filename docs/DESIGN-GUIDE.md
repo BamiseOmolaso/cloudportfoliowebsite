@@ -267,7 +267,7 @@ rule things out.
 | Which sections a page has, their order and visibility | `site_content` row `layout.<page>`, defaults in `src/content/sections.ts` | Admin → Pages |
 | Blog posts, projects (all of them) | PostgreSQL | Admin → Blog / Projects |
 | Uploaded images | R2 bucket + `media_assets` table | Admin → Media, or the editor |
-| CV PDFs, and which are shown on `/cv` | R2 bucket (`cv/`) + `cvs` table | Admin → CVs |
+| CV files (a PDF and an optional Word copy), and which are shown on `/cv` | R2 bucket (`cv/`) + `cvs` table | Admin → CVs |
 | Location in the footer | `profile.location` in `portfolio.ts`, or its saved edit | Admin → Pages → Footer |
 | Subscribers, newsletters, messages, page views | PostgreSQL | Admin / visitors |
 
