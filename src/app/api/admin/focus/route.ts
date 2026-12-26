@@ -89,7 +89,7 @@ export const PUT = secureAdminRoute(async (request: NextRequest) => {
         value: keep.length ? JSON.stringify(Object.fromEntries(keep)) : null,
       });
     }
-    await saveEdits("focus", edits);
+    await saveEdits("site", edits);
     return NextResponse.json({ saved: true });
   } catch (error) {
     if (error instanceof z.ZodError) {

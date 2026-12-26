@@ -2,8 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { secureAdminRoute, handleError } from "@/lib/api-security";
-import { pageById } from "@/content/editable";
-import { describeChange, fitsSite, type Change } from "@/content/history";
+import {
+  PLACES,
+  describeChange,
+  fitsSite,
+  type Change,
+} from "@/content/history";
 import { saveEdits } from "@/lib/content-history";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +35,7 @@ export const GET = secureAdminRoute(async (request: NextRequest) => {
         const current = (c: Change) => now.get(c.key) ?? null;
         return {
           id: s.id,
-          page: pageById(s.page)?.title ?? s.page,
+          page: PLACES.find((p) => p.id === s.page)?.title ?? s.page,
           at: s.createdAt,
           changes: changes.map(describeChange),
           /** The site already shows what was there before this save. */

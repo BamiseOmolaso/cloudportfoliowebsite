@@ -20,6 +20,12 @@ import {
   resolveSections,
 } from "./sections";
 
+/** What a save can belong to: the pages at Admin > Pages, and the Site focus screen. */
+export const PLACES = [
+  { id: "site", title: "Site focus" },
+  ...EDITABLE_PAGES.map(({ id, title }) => ({ id: id as string, title })),
+];
+
 export interface Change {
   key: string;
   before: string | null;

@@ -9,10 +9,7 @@ export default function AdminFocusPage() {
         title="Site focus"
         subtitle="Show the whole site, only the DevOps side or only the data side. Nothing is deleted."
         actions={
-          <Link
-            href="/admin/history?page=focus"
-            className={button("secondary")}
-          >
+          <Link href="/admin/history?page=site" className={button("secondary")}>
             History
           </Link>
         }

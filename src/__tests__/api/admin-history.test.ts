@@ -139,9 +139,10 @@ describe("history", () => {
 
   it("shows one page's saves", async () => {
     await saveEdits("home", [{ key: INTRO, value: "One" }]);
-    await saveEdits("focus", [{ key: "site.focus", value: "data" }]);
-    const [only, ...rest] = await list("?page=focus");
+    await saveEdits("site", [{ key: "site.focus", value: "data" }]);
+    const [only, ...rest] = await list("?page=site");
     expect(rest).toHaveLength(0);
+    expect(only.page).toBe("Site focus");
     expect(only.changes[0]).toEqual({
       label: "What everyone sees",
       before: ["Both"],
