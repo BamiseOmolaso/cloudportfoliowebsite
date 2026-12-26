@@ -294,6 +294,21 @@ How the layers combine: the page asks `getOverrides()` for the saved edits and p
 
 ---
 
+### Admin controls for anything new
+
+The owner manages the site from **Admin → Pages**, so a new part of a public page is not finished
+until it can be managed there. No database change is needed: all of it is stored in `site_content`.
+
+| What you add | What to do |
+|---|---|
+| A section | Add it to its page in `src/content/sections.ts` (gives the switch and the arrows) and to the page's `parts` |
+| Its heading and text | Add a `group(...)` in `src/content/editable.ts`, and read it on the page through `withEdits` |
+| A list (cards, steps, figures, entries) | Add a `ListDef` in `src/content/lists.ts`: its fields and which page it is on. The editor, the checks and the saving come with it. Leave the list out of the `group(...)` |
+| One optional line | A section entry with `hiddenByDefault: true`, as for the client work line. When it is off, leave the text out of the page completely |
+| A new page | Add it to `SECTIONS` and `EDITABLE_PAGES` |
+
+Then try it in the local admin: add, edit, hide, move, remove, reset, and an unfinished item.
+
 ## 9. Pages and navigation
 
 Menu: **Home, Projects, Data, Cloud, CV, Blog, Learning, About, Contact.** (Every "View CV" button leads to `/cv`.) (`/data` and `/cloud` are

@@ -8,6 +8,7 @@ import {
   withEdits,
 } from "@/content/lists";
 import { pageById, withOverrides } from "@/content/editable";
+import { PAGE_KEYS } from "@/content/sections";
 import { activeProjects, experience, timeline } from "@/content/portfolio";
 
 const def = (id: string) => LISTS.find((l) => l.id === id)!;
@@ -44,6 +45,12 @@ describe("the lists", () => {
       expect(items.map((i) => toFlat(l, i))).toEqual(flat);
     },
   );
+});
+
+describe("every page made of sections", () => {
+  it.each(PAGE_KEYS)("%s can be managed in the admin", (page) => {
+    expect(pageById(page)).toBeDefined();
+  });
 });
 
 describe("checkItem", () => {
