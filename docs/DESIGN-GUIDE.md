@@ -266,6 +266,7 @@ rule things out.
 | Default wording, curated projects, active projects, the timeline, patterns, the Terraform journey, tools list | `src/content/portfolio.ts` | A pull request |
 | The depth under the platform project (figures, layers, decisions, what broke) | `src/content/platform.ts` | A pull request |
 | The same wording **as edited in the admin** | `site_content` table (one row per field) | Admin → Pages, live at once |
+| Lists saved in the admin (timeline, active projects, hosting and lab steps, jobs, certifications, the platform page) | `site_content` row `list.<id>`; the fields and checks are in `src/content/lists.ts` | Admin → Pages, live at once |
 | Which sections a page has, their order and visibility | `site_content` row `layout.<page>`, defaults in `src/content/sections.ts` | Admin → Pages |
 | Blog posts, projects (all of them) | PostgreSQL | Admin → Blog / Projects |
 | Uploaded images | R2 bucket + `media_assets` table | Admin → Media, or the editor |
@@ -286,8 +287,8 @@ How the layers combine: the page asks `getOverrides()` for the saved edits and p
 | Add a section to a page | Add it to `SECTIONS` in `sections.ts` and to the page's `parts` map. Hero-like openers get `pinned: true` |
 | Add a project | Add it to `projects` in `portfolio.ts`, then `npx tsx scripts/generate-projects-seed.ts` (a test fails if the SQL is stale). Give it a `flow` and, if it deserves one, a diagram |
 | Add a "lessons learnt" write-up | Add an item to `incidents`, then `npx tsx scripts/generate-posts-seed.ts` |
-| Add a timeline entry | Add it at the **end** of `timeline.entries` (oldest first; the page reverses it). Never in the middle: admin edits are saved by position and would move to the wrong entry. Home shows the newest three |
-| Add or change an active project | Edit `activeProjects`. A picture must be a real screenshot, 1280 by 720, WebP, in `public/images/learning/`. Look at it at full size first: no addresses, names, emails or keys |
+| Add a timeline entry | In the admin: Pages → Learning → **Timeline entries** → Add entry, then Save. In the code: add it at the **end** of `timeline.entries` (oldest first; the page reverses it). Once the list has been saved in the admin, the code's list is no longer used, until "Reset to original". Home shows the newest three |
+| Add or change an active project | In the admin: Pages → Learning → **Active projects** (picture address from Media). In the code: edit `activeProjects`. A picture must be a real screenshot, 1280 by 720, WebP, in `public/images/learning/`. Look at it at full size first: no addresses, names, emails or keys |
 | Add a pattern | Add to `patterns` (and a `visual` if it has a drawing); the home page shows the first two |
 | Add a public page | New route, `PortfolioShell`, add to `BARE_ROUTES`, add to the menu in `PortfolioShell.tsx`, add a canonical URL in `metadata`, add its address to `PAGES` in `src/app/sitemap.ts` |
 

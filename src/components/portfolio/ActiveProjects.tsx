@@ -8,8 +8,10 @@ import StatGrid from "./StatGrid";
 /** What I am building now: a real screenshot, or the path a request takes. */
 export default function ActiveProjects({
   content = activeProjects,
+  proof = platformProof,
 }: {
   content?: typeof activeProjects;
+  proof?: typeof platformProof;
 }) {
   return (
     <section className="block" id="active">
@@ -19,10 +21,10 @@ export default function ActiveProjects({
         {content.intro && <p>{content.intro}</p>}
       </div>
       <div className="projects active">
-        {content.items.map((p) => (
+        {content.items.map((p, i) => (
           <article
             className={p.lead ? "proj lead-card rise" : "proj rise"}
-            key={p.title}
+            key={i}
           >
             {p.image && (
               <Image
@@ -52,8 +54,8 @@ export default function ActiveProjects({
             </div>
             {p.lead && (
               <div className="proj-proof">
-                <StatGrid stats={platformProof.stats} />
-                <p className="fine">{platformProof.note}</p>
+                <StatGrid stats={proof.stats} />
+                <p className="fine">{proof.note}</p>
               </div>
             )}
           </article>

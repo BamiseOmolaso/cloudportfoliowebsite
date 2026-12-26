@@ -20,7 +20,7 @@ describe("sections", () => {
 
   it("knows which pages have sections and the storage key", () => {
     expect(isPageKey("home")).toBe(true);
-    expect(isPageKey("contact")).toBe(false);
+    expect(isPageKey("footer")).toBe(false);
     expect(layoutKey("home")).toBe("layout.home");
   });
 });
@@ -99,6 +99,17 @@ describe("resolveSections", () => {
 
   it("treats a missing 'visible' as shown", () => {
     expect(resolveSections("about", [{ id: "record" }])[0].visible).toBe(true);
+  });
+});
+
+describe("a section that is off by default", () => {
+  it("stays off until it is switched on", () => {
+    expect(isShown(resolveSections("contact"), "clientWork")).toBe(false);
+    const on = resolveSections("contact", [
+      { id: "clientWork", visible: true },
+    ]);
+    expect(isShown(on, "clientWork")).toBe(true);
+    expect(isDefaultLayout("contact", on)).toBe(false);
   });
 });
 

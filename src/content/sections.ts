@@ -8,7 +8,7 @@
  * Sections that are pinned (the page's opening) always come first and are always shown.
  */
 
-export type PageKey = "home" | "about" | "learning";
+export type PageKey = "home" | "about" | "learning" | "platform" | "contact";
 
 export interface SectionDef {
   id: string;
@@ -16,6 +16,8 @@ export interface SectionDef {
   description: string;
   /** Stays at the top of the page, shown, and cannot be moved or hidden. */
   pinned?: boolean;
+  /** Off until it is switched on in the admin. */
+  hiddenByDefault?: boolean;
 }
 
 export const SECTIONS: Record<PageKey, SectionDef[]> = {
@@ -99,7 +101,7 @@ export const SECTIONS: Record<PageKey, SectionDef[]> = {
     },
     {
       id: "hosting",
-      label: "One website, three homes",
+      label: "Hosting",
       description: "Vercel, then AWS, then my own Kubernetes.",
     },
     {
@@ -122,6 +124,41 @@ export const SECTIONS: Record<PageKey, SectionDef[]> = {
       id: "patterns",
       label: "Infrastructure patterns",
       description: "Every pattern, drawn.",
+    },
+  ],
+  platform: [
+    {
+      id: "proof",
+      label: "Figures",
+      description: "The measured figures under the diagram.",
+    },
+    {
+      id: "release",
+      label: "How a change goes live",
+      description: "From pull request to Argo CD.",
+    },
+    {
+      id: "layers",
+      label: "What I built",
+      description: "One card for each layer, with its guide.",
+    },
+    {
+      id: "decisions",
+      label: "Kubernetes decisions",
+      description: "Each choice and the reason for it.",
+    },
+    {
+      id: "broke",
+      label: "Incidents",
+      description: "What happened, the cause and the fix.",
+    },
+  ],
+  contact: [
+    {
+      id: "clientWork",
+      label: "Client work line",
+      description: "The sentence that says I take on client work.",
+      hiddenByDefault: true,
     },
   ],
 };
@@ -164,7 +201,7 @@ function entriesOf(stored: unknown): SectionState[] {
  * The page's sections in the order to show them, each with whether to show it. Pinned
  * sections come first and are always visible. Unknown or repeated ids in the stored value
  * are dropped, and a section the stored value does not mention (one added to the site
- * since) goes at the end, shown.
+ * since) goes at the end, shown unless it is hidden by default.
  */
 export function resolveSections(
   page: PageKey,
@@ -184,7 +221,8 @@ export function resolveSections(
     ordered.push(e);
   }
   for (const d of defs) {
-    if (!seen.has(d.id)) ordered.push({ id: d.id, visible: true });
+    if (!seen.has(d.id))
+      ordered.push({ id: d.id, visible: !d.hiddenByDefault });
   }
   return [...pinned, ...ordered];
 }

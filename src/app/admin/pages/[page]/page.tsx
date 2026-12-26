@@ -9,9 +9,14 @@ import {
   ErrorBanner,
   PageHeader,
   StatusBadge,
+  Switch,
   button,
   inputClass,
 } from "@/components/admin/ui";
+import ListEditor, {
+  type FlatItem,
+  type PageList,
+} from "@/components/admin/ListEditor";
 
 interface Field {
   path: string;
@@ -28,6 +33,8 @@ interface PageData {
   description: string;
   /** The page's sections in their current order; null for a page that is not made of sections. */
   sections: Section[] | null;
+  /** Lists whose items can be added, edited, hidden, moved and removed. */
+  lists: PageList[];
   groups: { title: string; fields: Field[] }[];
 }
 interface Section {
@@ -38,45 +45,14 @@ interface Section {
   visible: boolean;
 }
 
-/** A switch: on means the section is shown on the live page. */
-function Switch({
-  checked,
-  onChange,
-  label,
-  disabled,
-}: {
-  checked: boolean;
-  onChange: (v: boolean) => void;
-  label: string;
-  disabled?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 disabled:opacity-50 ${
-        checked ? "bg-purple-600" : "bg-gray-700"
-      }`}
-    >
-      <span
-        className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${
-          checked ? "left-[1.375rem]" : "left-0.5"
-        }`}
-      />
-    </button>
-  );
-}
-
 export default function AdminPageEditor() {
   const { page } = useParams<{ page: string }>();
   const [data, setData] = useState<PageData | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
   // The sections as arranged on this screen (saved with the same Save button as the text).
   const [layout, setLayout] = useState<Section[]>([]);
+  // The lists as edited on this screen, by list id.
+  const [lists, setLists] = useState<Record<string, FlatItem[]>>({});
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<string | null>(null);
@@ -94,6 +70,7 @@ export default function AdminPageEditor() {
       const d = (await res.json()) as PageData;
       setData(d);
       setLayout(d.sections ?? []);
+      setLists(Object.fromEntries(d.lists.map((l) => [l.id, l.items])));
       setDraft(
         Object.fromEntries(
           d.groups.flatMap((g) => g.fields.map((f) => [f.path, f.value])),
@@ -128,7 +105,18 @@ export default function AdminPageEditor() {
       )
     );
   }, [data, layout]);
-  const unsaved = changed.length + (layoutChanged ? 1 : 0);
+  const changedLists = useMemo(
+    () =>
+      (data?.lists ?? [])
+        .filter(
+          (l) =>
+            JSON.stringify(lists[l.id] ?? l.items) !== JSON.stringify(l.items),
+        )
+        .map((l) => l.id),
+    [data, lists],
+  );
+  const unsaved =
+    changed.length + changedLists.length + (layoutChanged ? 1 : 0);
 
   const move = (index: number, by: -1 | 1) =>
     setLayout((prev) => {
@@ -143,7 +131,11 @@ export default function AdminPageEditor() {
   const setVisible = (id: string, visible: boolean) =>
     setLayout((prev) => prev.map((s) => (s.id === id ? { ...s, visible } : s)));
 
-  const save = async (values: Record<string, string>, withLayout = false) => {
+  const save = async (
+    values: Record<string, string>,
+    withLayout = false,
+    listEdits: Record<string, FlatItem[] | null> = {},
+  ) => {
     setSaving(true);
     setSaved(null);
     setError(null);
@@ -153,12 +145,20 @@ export default function AdminPageEditor() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           values,
+          lists: listEdits,
           ...(withLayout && data?.sections
             ? { layout: layout.map((s) => ({ id: s.id, visible: s.visible })) }
             : {}),
         }),
       });
-      if (!res.ok) throw new Error("Could not save. Nothing was changed.");
+      if (!res.ok) {
+        const why = await res.json().catch(() => null);
+        throw new Error(
+          why?.list
+            ? `${why.error}. Nothing was saved yet.`
+            : "Could not save. Nothing was changed.",
+        );
+      }
       setSaved("Saved. The live page shows the changes now.");
       await load();
     } catch (e) {
@@ -169,7 +169,19 @@ export default function AdminPageEditor() {
   };
 
   const saveChanged = () =>
-    save(Object.fromEntries(changed.map((p) => [p, draft[p]])), layoutChanged);
+    save(
+      Object.fromEntries(changed.map((p) => [p, draft[p]])),
+      layoutChanged,
+      Object.fromEntries(changedLists.map((id) => [id, lists[id]])),
+    );
+  const resetList = (l: PageList) => {
+    if (
+      confirm(
+        `Reset "${l.title}" to the original list? Everything you added or changed in it is lost.`,
+      )
+    )
+      save({}, false, { [l.id]: null });
+  };
   const resetField = (f: Field) => save({ [f.path]: "" });
 
   if (error && !data) {
@@ -211,7 +223,11 @@ export default function AdminPageEditor() {
           </>
         }
       />
-      {error && <ErrorBanner message={error} />}
+      {error && (
+        <div className="sticky top-4 z-20 mb-6 rounded-lg bg-gray-950 [&>*]:mb-0">
+          <ErrorBanner message={error} />
+        </div>
+      )}
       {saved && (
         <p
           role="status"
@@ -228,9 +244,9 @@ export default function AdminPageEditor() {
               Sections on this page
             </h2>
             <p className="mb-4 mt-1 text-sm text-gray-400">
-              Turn a section off to hide it from the live page, or use the
-              arrows to move it up or down. The opening stays at the top. Save
-              to apply.
+              {data.sections.length > 1
+                ? "Turn a section off to hide it from the live page, or use the arrows to move it up or down. Save to apply."
+                : "Turn it on to show it on the live page, or off to hide it. Save to apply."}
             </p>
             <ol className="divide-y divide-gray-800 rounded-lg border border-gray-800">
               {layout.map((s, i) => (
@@ -284,6 +300,16 @@ export default function AdminPageEditor() {
             </ol>
           </Card>
         )}
+        {data.lists.map((l) => (
+          <ListEditor
+            key={l.id}
+            list={l}
+            items={lists[l.id] ?? l.items}
+            onChange={(items) => setLists({ ...lists, [l.id]: items })}
+            onReset={() => resetList(l)}
+            saving={saving}
+          />
+        ))}
         {data.groups.map((g) => (
           <Card key={g.title} className="p-5">
             <h2 className="mb-4 text-base font-semibold text-white">

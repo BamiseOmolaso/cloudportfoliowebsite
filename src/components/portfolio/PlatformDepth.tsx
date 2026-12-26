@@ -1,3 +1,5 @@
+import { Fragment, type ReactNode } from "react";
+import { withEdits } from "@/content/lists";
 import {
   platformDecisions,
   platformIncidents,
@@ -5,38 +7,52 @@ import {
   platformProof,
   platformRelease,
 } from "@/content/platform";
+import { layoutKey, resolveSections } from "@/content/sections";
 import ActionLink from "./ActionLink";
 import { ToolChip } from "./BrandIcon";
 import MapRows from "./MapRows";
 import StatGrid from "./StatGrid";
 
-/** Under the platform's diagram: proof, every layer, the Kubernetes reasoning and what broke. */
-export default function PlatformDepth() {
-  return (
-    <div className="depth">
-      <section aria-label="Proof in numbers">
-        <StatGrid stats={platformProof.stats} />
-        <p className="fine">{platformProof.note}</p>
-      </section>
+/**
+ * Under the platform's diagram: the figures, how a change goes live, every layer, the Kubernetes
+ * reasoning and the incidents. `edits` is what was changed at Admin > Pages > Production platform.
+ */
+export default function PlatformDepth({
+  edits = {},
+}: {
+  edits?: Record<string, string>;
+}) {
+  const proof = withEdits("platformProof", platformProof, edits);
+  const release = withEdits("platformRelease", platformRelease, edits);
+  const layers = withEdits("platformLayers", platformLayers, edits);
+  const decisions = withEdits("platformDecisions", platformDecisions, edits);
+  const incidents = withEdits("platformIncidents", platformIncidents, edits);
 
+  const parts: Record<string, ReactNode> = {
+    proof: (
+      <section aria-label="Proof in numbers">
+        <StatGrid stats={proof.stats} />
+        <p className="fine">{proof.note}</p>
+      </section>
+    ),
+    release: (
       <section aria-labelledby="release">
         <h2 className="embed-title" id="release">
-          {platformRelease.title}
+          {release.title}
         </h2>
-        {platformRelease.intro && (
-          <p className="lead">{platformRelease.intro}</p>
-        )}
-        <MapRows rows={platformRelease.rows} />
+        {release.intro && <p className="lead">{release.intro}</p>}
+        <MapRows rows={release.rows} />
       </section>
-
+    ),
+    layers: (
       <section aria-labelledby="layers">
         <h2 className="embed-title" id="layers">
-          {platformLayers.title}
+          {layers.title}
         </h2>
-        {platformLayers.intro && <p className="lead">{platformLayers.intro}</p>}
+        {layers.intro && <p className="lead">{layers.intro}</p>}
         <div className="projects">
-          {platformLayers.items.map((l) => (
-            <article className="proj" key={l.title}>
+          {layers.items.map((l, i) => (
+            <article className="proj" key={i}>
               <h3>{l.title}</h3>
               <p>{l.body}</p>
               <div className="chips">
@@ -46,7 +62,7 @@ export default function PlatformDepth() {
               </div>
               <div className="proj-links">
                 <ActionLink
-                  link={{ label: platformLayers.cta, href: l.href }}
+                  link={{ label: layers.cta, href: l.href }}
                   about={l.title}
                 />
               </div>
@@ -54,21 +70,23 @@ export default function PlatformDepth() {
           ))}
         </div>
       </section>
-
+    ),
+    decisions: (
       <section aria-labelledby="decisions">
         <h2 className="embed-title" id="decisions">
-          {platformDecisions.title}
+          {decisions.title}
         </h2>
-        <MapRows rows={platformDecisions.rows} />
+        <MapRows rows={decisions.rows} />
       </section>
-
+    ),
+    broke: (
       <section aria-labelledby="broke">
         <h2 className="embed-title" id="broke">
-          {platformIncidents.title}
+          {incidents.title}
         </h2>
         <div className="projects">
-          {platformIncidents.items.map((i) => (
-            <article className="proj" key={i.title}>
+          {incidents.items.map((i, n) => (
+            <article className="proj" key={n}>
               <h3>{i.title}</h3>
               <p>{i.happened}</p>
               <p>
@@ -87,6 +105,16 @@ export default function PlatformDepth() {
           ))}
         </div>
       </section>
+    ),
+  };
+
+  return (
+    <div className="depth">
+      {resolveSections("platform", edits[layoutKey("platform")])
+        .filter((s) => s.visible)
+        .map((s) => (
+          <Fragment key={s.id}>{parts[s.id]}</Fragment>
+        ))}
     </div>
   );
 }

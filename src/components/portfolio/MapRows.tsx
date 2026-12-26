@@ -6,8 +6,8 @@ export default function MapRows({
 }) {
   return (
     <div className="map">
-      {rows.map((r) => (
-        <div className="map-r" key={r.from}>
+      {rows.map((r, i) => (
+        <div className="map-r" key={i}>
           <span className="a">{r.from}</span>
           <span className="ar" aria-hidden="true">
             →

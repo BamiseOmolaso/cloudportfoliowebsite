@@ -16,7 +16,8 @@ import {
   terraformJourney,
   timeline,
 } from "@/content/portfolio";
-import { withOverrides } from "@/content/editable";
+import { platformProof } from "@/content/platform";
+import { withEdits } from "@/content/lists";
 import { isShown } from "@/content/sections";
 import { getOverrides, layoutFor, footerLocation } from "@/lib/site-content";
 import { Fragment } from "react";
@@ -40,23 +41,24 @@ export default async function LearningPage() {
   const parts: Record<string, React.ReactNode> = {
     active: (
       <ActiveProjects
-        content={withOverrides("activeProjects", activeProjects, o)}
+        content={withEdits("activeProjects", activeProjects, o)}
+        proof={withEdits("platformProof", platformProof, o)}
       />
     ),
     hosting: (
-      <HostingStory content={withOverrides("hostingStory", hostingStory, o)} />
+      <HostingStory content={withEdits("hostingStory", hostingStory, o)} />
     ),
-    labs: <LabsStory content={withOverrides("labsStory", labsStory, o)} />,
-    timeline: <Timeline content={withOverrides("timeline", timeline, o)} />,
+    labs: <LabsStory content={withEdits("labsStory", labsStory, o)} />,
+    timeline: <Timeline content={withEdits("timeline", timeline, o)} />,
     journey: (
       <TerraformJourney
-        content={withOverrides("terraformJourney", terraformJourney, o)}
+        content={withEdits("terraformJourney", terraformJourney, o)}
       />
     ),
     patterns: (
       <Patterns
-        section={withOverrides("patternsSection", patternsSection, o)}
-        items={withOverrides("patterns", patterns, o)}
+        section={withEdits("patternsSection", patternsSection, o)}
+        items={withEdits("patterns", patterns, o)}
       />
     ),
   };
@@ -74,7 +76,7 @@ export default async function LearningPage() {
             <Fragment key={s.id}>{parts[s.id]}</Fragment>
           ))}
         <SiteFooter
-          newsletter={withOverrides("newsletter", newsletter, o)}
+          newsletter={withEdits("newsletter", newsletter, o)}
           location={footerLocation(o)}
         />
       </div>

@@ -10,7 +10,7 @@ import {
   newsletter,
   record,
 } from "@/content/portfolio";
-import { withOverrides } from "@/content/editable";
+import { withEdits } from "@/content/lists";
 import { isShown } from "@/content/sections";
 import { getOverrides, layoutFor, footerLocation } from "@/lib/site-content";
 import { Fragment } from "react";
@@ -33,13 +33,18 @@ export default async function AboutPage() {
   const parts: Record<string, React.ReactNode> = {
     record: (
       <Record
-        content={withOverrides("record", record, o)}
-        jobs={withOverrides("experience", experience, o)}
-        certs={withOverrides("certifications", certifications, o)}
+        content={withEdits("record", record, o)}
+        jobs={withEdits("experience", experience, o)}
+        certs={withEdits("certifications", certifications, o)}
       />
     ),
-    clinical: <Clinical content={withOverrides("clinical", clinical, o)} />,
-    contact: <Contact content={withOverrides("contact", contact, o)} />,
+    clinical: <Clinical content={withEdits("clinical", clinical, o)} />,
+    contact: (
+      <Contact
+        content={withEdits("contact", contact, o)}
+        clientWork={isShown(layoutFor("contact", o), "clientWork")}
+      />
+    ),
   };
 
   return (
@@ -55,7 +60,7 @@ export default async function AboutPage() {
             <Fragment key={s.id}>{parts[s.id]}</Fragment>
           ))}
         <SiteFooter
-          newsletter={withOverrides("newsletter", newsletter, o)}
+          newsletter={withEdits("newsletter", newsletter, o)}
           location={footerLocation(o)}
         />
       </div>

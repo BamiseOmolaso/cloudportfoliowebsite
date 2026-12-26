@@ -15,11 +15,11 @@ function Years({ entries }: { entries: TimelineEntry[] }) {
           <ol>
             {entries
               .filter((e) => e.year === year)
-              .map((e) => (
+              .map((e, i) => (
                 <li
                   className="time-i rise"
                   data-tag={e.tag.toLowerCase()}
-                  key={e.title}
+                  key={i}
                 >
                   <p className="time-top">
                     <span className="when">{e.when}</span>
@@ -45,8 +45,12 @@ export default function Timeline({
   limit?: number;
   content?: typeof timeline;
 }) {
-  // Stored oldest first (see the note on `timeline`).
-  const newest = [...content.entries].reverse().slice(0, limit);
+  // Stored oldest first (see the note on `timeline`). The years always run downwards, even if
+  // an entry was added in the admin in the wrong place.
+  const newest = [...content.entries]
+    .reverse()
+    .sort((a, b) => Number(b.year) - Number(a.year))
+    .slice(0, limit);
   const open = Array.from(new Set(newest.map((e) => e.year))).slice(
     0,
     YEARS_OPEN,

@@ -11,8 +11,10 @@ import StatGrid from "./StatGrid";
  */
 export default function PlatformFeature({
   content = platformFeature,
+  proof = platformProof,
 }: {
   content?: { title: string; intro: string };
+  proof?: typeof platformProof;
 }) {
   return (
     <section className="block" id="platform">
@@ -24,8 +26,8 @@ export default function PlatformFeature({
         <StackTabs view={hetznerView} idPrefix="home-platform" />
       </div>
       <div className="proof rise">
-        <StatGrid stats={platformProof.stats} />
-        <p className="fine">{platformProof.note}</p>
+        <StatGrid stats={proof.stats} />
+        <p className="fine">{proof.note}</p>
       </div>
       <p className="more">
         <Link className="btn primary" href={seeAll.platform.href}>

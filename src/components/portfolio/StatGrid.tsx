@@ -4,8 +4,8 @@ import type { Stat } from "@/content/portfolio";
 export default function StatGrid({ stats }: { stats: Stat[] }) {
   return (
     <div className="stats">
-      {stats.map((s) => (
-        <div className="stat" key={s.label}>
+      {stats.map((s, i) => (
+        <div className="stat" key={i}>
           <b>{s.value}</b>
           <span>{s.label}</span>
         </div>

@@ -278,6 +278,21 @@ now an admin-only `GET /api/admin/projects` that returns every status.
 The four public pages are now rendered on each request (`dynamic = "force-dynamic"`), so a
 saved edit is live at once and the image build needs no database.
 
+**Lists** on a page (`src/content/lists.ts`) can be added to, edited, hidden, moved and trimmed:
+
+| Page in the admin | Lists |
+|---|---|
+| Learning | Timeline entries, Active projects, Hosting steps, How the labs are built, DevOps lab figures |
+| About | Jobs, Certifications |
+| Production platform | Figures, How a change goes live, What I built, Kubernetes decisions, Incidents |
+
+- Saving a list keeps the **whole list** in one row, `list.<id>`, and the page then uses it in place
+  of the list in the code. A later change to that list in the code does not show until
+  **Reset to original**.
+- Every item is checked when it is saved and again when it is read. Links must start with `/` or
+  `https://`; pictures must come from this site or Media. One wrong item stops the whole save.
+- At least one item must stay shown. To hide them all, turn the section off.
+
 **Messages** lists what the contact form saved: open one to read it (it is marked read),
 reply by email (marks it replied), or delete it.
 
@@ -425,7 +440,7 @@ Every newsletter and welcome email offers two ways out. Both end in the same cod
 
 ### Showing, hiding and moving sections
 
-On **Pages → Home / About / Learning**, the first card is **Sections on this page**: every
+On **Pages → Home / About / Learning / Production platform**, the first card is **Sections on this page**: every
 section in its current order, with a switch (shown / hidden) and up / down arrows. Change
 them and press **Save changes** (the same button as for text). The look of each section is
 not touched: only which ones appear and in what order. This follows the wedding site's
@@ -435,10 +450,12 @@ not touched: only which ones appear and in what order. This follows the wedding 
 |---|---|
 | Home | Technical tools, Numbers, Projects, The platform, Commit to production, Infrastructure patterns, Latest posts, YouTube, Contact. The **Hero** is always first and always shown |
 | About | Experience and certifications, Why a doctor, Contact |
-| Learning | Terraform journey, Infrastructure patterns |
+| Learning | Active projects, Hosting, How the labs are built, Timeline, Terraform journey, Infrastructure patterns |
+| Production platform | Figures, How a change goes live, What I built, Kubernetes decisions, Incidents |
+| Contact | Client work line: **off** unless you switch it on |
 
-The newsletter box and footer stay at the bottom of every page, and the **Contact** page has
-no sections.
+The newsletter box and footer stay at the bottom of every page, and the footer has no
+sections.
 
 | Piece | Job |
 |---|---|

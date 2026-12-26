@@ -7,8 +7,11 @@ import { contact, profile } from "@/content/portfolio";
 /** The closing call to action, with a copy-email button, and the footer. */
 export default function Contact({
   content = contact,
+  clientWork = false,
 }: {
   content?: typeof contact;
+  /** Show the sentence about client work. */
+  clientWork?: boolean;
 }) {
   const emailRef = useRef<HTMLElement>(null);
   const [state, setState] = useState<"idle" | "copied" | "manual">("idle");
@@ -37,7 +40,10 @@ export default function Contact({
     <section className="block" id="contact" style={{ paddingBottom: "1rem" }}>
       <div className="contact rise">
         <h2>{content.title}</h2>
-        <p>{content.body}</p>
+        <p>
+          {content.body}
+          {clientWork && ` ${content.clientWork}`}
+        </p>
         <div className="mail">
           <code ref={emailRef}>{profile.email}</code>
           <button className="btn primary" type="button" onClick={copy}>

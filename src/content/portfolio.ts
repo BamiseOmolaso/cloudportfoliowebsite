@@ -522,7 +522,10 @@ export const writing = {
 export const contact = {
   label: "Contact",
   title: "Get in touch.",
-  body: "Open to platform and DevOps engineering roles, and to client work on secure systems or healthcare data science.",
+  body: "Open to platform and DevOps engineering roles.",
+  // Hidden unless switched on at Admin > Pages > Contact.
+  clientWork:
+    "I also take on client work on secure systems and healthcare data science.",
   copyLabel: "Copy email",
   copiedLabel: "Copied",
   // The full contact form lives on its own page.

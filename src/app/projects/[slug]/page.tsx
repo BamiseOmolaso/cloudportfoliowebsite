@@ -8,7 +8,11 @@ import Link from "next/link";
 import Image from "next/image";
 import { format } from "date-fns";
 import { sanitizeHtmlServer } from "@/lib/sanitize-server";
+import { getOverrides } from "@/lib/site-content";
 import type { Metadata } from "next";
+
+// Text and lists edited in the admin panel are read per request.
+export const dynamic = "force-dynamic";
 
 interface Project {
   id: string;
@@ -307,7 +311,7 @@ export default async function ProjectPage({
         </article>
 
         {/* The curated projects have an architecture view. */}
-        <ProjectView slug={slug} />
+        <ProjectView slug={slug} edits={await getOverrides()} />
       </div>
     </div>
   );

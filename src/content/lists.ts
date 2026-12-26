@@ -1,0 +1,472 @@
+/**
+ * The lists whose items can be added, edited, hidden, moved and removed in the admin panel
+ * (Admin > Pages): the timeline, active projects, jobs, certifications and so on.
+ *
+ * The default list is in the code. Once a list is saved in the admin, the whole list is kept as
+ * one row in `site_content` (key "list.<id>", value JSON) and is used instead of the code's list.
+ * "Reset to original" deletes the row. Every item is checked when it is saved and again when it
+ * is read, so a bad row can never put an unsafe link on a page or break it.
+ */
+import { withOverrides, type PageId } from "./editable";
+import {
+  platformDecisions,
+  platformIncidents,
+  platformLayers,
+  platformProof,
+  platformRelease,
+} from "./platform";
+import {
+  activeProjects,
+  certifications,
+  experience,
+  hostingStory,
+  labsStory,
+  timeline,
+} from "./portfolio";
+
+export interface ListField {
+  /** Where the value sits in an item; "link.href" is the href inside link. */
+  key: string;
+  label: string;
+  kind: "text" | "textarea" | "select" | "switch" | "words" | "link" | "image";
+  options?: string[];
+  optional?: boolean;
+  help?: string;
+}
+
+export interface ListDef {
+  id: string;
+  page: PageId;
+  title: string;
+  /** What one item is called, for the Add button. */
+  noun: string;
+  /** The content object the list belongs to, and the property that holds it ("" = the object is the list). */
+  root: string;
+  prop: string;
+  defaults: readonly unknown[];
+  /** The field shown as the item's name. */
+  name: string;
+  fields: ListField[];
+  /** Kept oldest first in storage, but shown newest first in the admin. */
+  newestFirst?: boolean;
+}
+
+/** An item as the admin edits it: one flat record, plus whether it is hidden. */
+export type FlatItem = Record<string, string | boolean>;
+
+const text = (key: string, label: string, more: Partial<ListField> = {}) =>
+  ({ key, label, kind: "text", ...more }) as ListField;
+const long = (key: string, label: string, more: Partial<ListField> = {}) =>
+  ({ key, label, kind: "textarea", ...more }) as ListField;
+
+const button: ListField[] = [
+  text("link.label", "Button text", { optional: true }),
+  {
+    key: "link.href",
+    label: "Button link",
+    kind: "link",
+    optional: true,
+    help: "A page of this site (/projects/...) or a full https:// address.",
+  },
+];
+const stat = [text("value", "Figure"), text("label", "What it means")];
+const pair = [text("from", "Left side"), long("to", "Right side")];
+
+export const LISTS: ListDef[] = [
+  {
+    id: "timeline",
+    page: "learning",
+    title: "Timeline entries",
+    noun: "entry",
+    root: "timeline",
+    prop: "entries",
+    defaults: timeline.entries,
+    name: "title",
+    newestFirst: true,
+    fields: [
+      text("title", "Title"),
+      text("when", "Dates", { help: "For example: Oct 2026 to now." }),
+      text("year", "Year it goes under", { help: "Four digits." }),
+      {
+        key: "tag",
+        label: "Tag",
+        kind: "select",
+        options: ["Medicine", "Data", "Cloud", "Study"],
+      },
+      long("body", "Description", { optional: true }),
+      ...button,
+    ],
+  },
+  {
+    id: "activeProjects",
+    page: "learning",
+    title: "Active projects",
+    noun: "project",
+    root: "activeProjects",
+    prop: "items",
+    defaults: activeProjects.items,
+    name: "title",
+    fields: [
+      text("title", "Title"),
+      {
+        key: "status",
+        label: "Status",
+        kind: "select",
+        options: ["Live", "Built", "In progress", "Learning lab"],
+      },
+      long("body", "Description"),
+      {
+        key: "lead",
+        label: "Large card with the platform's figures",
+        kind: "switch",
+        optional: true,
+      },
+      {
+        key: "image.src",
+        label: "Picture",
+        kind: "image",
+        optional: true,
+        help: "Upload it in Media, then paste its address here. Best at 1280 by 720.",
+      },
+      text("image.alt", "What the picture shows", { optional: true }),
+      {
+        key: "flow",
+        label: "Steps",
+        kind: "words",
+        optional: true,
+        help: "Separate with commas: Client, Go, OpenAI API.",
+      },
+      ...button,
+      text("note", "Small note", {
+        optional: true,
+        help: "For example: Not published yet.",
+      }),
+    ],
+  },
+  {
+    id: "hostingSteps",
+    page: "learning",
+    title: "Hosting steps",
+    noun: "step",
+    root: "hostingStory",
+    prop: "steps",
+    defaults: hostingStory.steps,
+    name: "title",
+    fields: [
+      text("title", "Title"),
+      text("when", "Dates"),
+      long("body", "Description"),
+      text("concept", "Label"),
+    ],
+  },
+  {
+    id: "labsSteps",
+    page: "learning",
+    title: "How the labs are built: steps",
+    noun: "step",
+    root: "labsStory",
+    prop: "steps",
+    defaults: labsStory.steps,
+    name: "from",
+    fields: pair,
+  },
+  {
+    id: "labsStats",
+    page: "learning",
+    title: "DevOps lab figures",
+    noun: "figure",
+    root: "labsStory",
+    prop: "stats",
+    defaults: labsStory.stats,
+    name: "value",
+    fields: stat,
+  },
+  {
+    id: "experience",
+    page: "about",
+    title: "Jobs",
+    noun: "job",
+    root: "experience",
+    prop: "",
+    defaults: experience,
+    name: "title",
+    fields: [
+      text("title", "Job title"),
+      text("when", "Dates"),
+      text("org", "Organisation"),
+      long("description", "Description"),
+    ],
+  },
+  {
+    id: "certifications",
+    page: "about",
+    title: "Certifications",
+    noun: "certification",
+    root: "certifications",
+    prop: "",
+    defaults: certifications,
+    name: "name",
+    fields: [
+      text("name", "Name"),
+      text("year", "Year", { help: "Four digits." }),
+    ],
+  },
+  {
+    id: "platformStats",
+    page: "platform",
+    title: "Figures",
+    noun: "figure",
+    root: "platformProof",
+    prop: "stats",
+    defaults: platformProof.stats,
+    name: "value",
+    fields: stat,
+  },
+  {
+    id: "platformRelease",
+    page: "platform",
+    title: "How a change goes live",
+    noun: "step",
+    root: "platformRelease",
+    prop: "rows",
+    defaults: platformRelease.rows,
+    name: "from",
+    fields: pair,
+  },
+  {
+    id: "platformLayers",
+    page: "platform",
+    title: "What I built",
+    noun: "layer",
+    root: "platformLayers",
+    prop: "items",
+    defaults: platformLayers.items,
+    name: "title",
+    fields: [
+      text("title", "Title"),
+      long("body", "Description"),
+      {
+        key: "tools",
+        label: "Tools",
+        kind: "words",
+        help: "Separate with commas.",
+      },
+      { key: "href", label: "Guide link", kind: "link" },
+    ],
+  },
+  {
+    id: "platformDecisions",
+    page: "platform",
+    title: "Kubernetes decisions",
+    noun: "decision",
+    root: "platformDecisions",
+    prop: "rows",
+    defaults: platformDecisions.rows,
+    name: "from",
+    fields: pair,
+  },
+  {
+    id: "platformIncidents",
+    page: "platform",
+    title: "Incidents",
+    noun: "incident",
+    root: "platformIncidents",
+    prop: "items",
+    defaults: platformIncidents.items,
+    name: "title",
+    fields: [
+      text("title", "Title"),
+      long("happened", "What happened"),
+      long("found", "Cause"),
+      long("fixed", "Fix"),
+      { key: "href", label: "Notes link", kind: "link" },
+    ],
+  },
+];
+
+export const listKey = (id: string) => `list.${id}`;
+export const listsOf = (page: string) => LISTS.filter((l) => l.page === page);
+
+export const MAX_ITEMS = 60;
+const MAX_LENGTH = { text: 200, textarea: 1000, words: 300, link: 500 };
+
+const LINK = /^(\/(?![/\\])[^\s\\]*|https:\/\/[^\s\\/]+[^\s\\]*)$/;
+/** Pictures must come from this site or its Media library: the only places next/image may load. */
+const PICTURE =
+  /^(\/(?!\/)|https:\/\/media\.oluwabamiseomolaso\.com\.ng\/)[\w./%-]+$/;
+
+const splitWords = (s: string) =>
+  s
+    .split(",")
+    .map((w) => w.trim())
+    .filter(Boolean);
+
+/** Check one item. Gives back only the known fields, or a message that says what to fix. */
+export function checkItem(
+  def: ListDef,
+  raw: unknown,
+): { item: FlatItem } | { error: string } {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw))
+    return { error: "This is not a list item" };
+  const input = raw as Record<string, unknown>;
+  const item: FlatItem = {};
+  for (const f of def.fields) {
+    const value = input[f.key];
+    if (f.kind === "switch") {
+      if (value === true) item[f.key] = true;
+      continue;
+    }
+    const clean =
+      typeof value === "string"
+        ? value
+            // eslint-disable-next-line no-control-regex
+            .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
+            .trim()
+        : "";
+    if (!clean) {
+      if (f.optional) continue;
+      return { error: `"${f.label}" is empty` };
+    }
+    const max =
+      f.kind === "textarea"
+        ? MAX_LENGTH.textarea
+        : f.kind === "words"
+          ? MAX_LENGTH.words
+          : f.kind === "link" || f.kind === "image"
+            ? MAX_LENGTH.link
+            : MAX_LENGTH.text;
+    if (clean.length > max)
+      return { error: `"${f.label}" is longer than ${max} characters` };
+    if (f.kind === "select" && !f.options?.includes(clean))
+      return { error: `"${f.label}" must be one of the choices` };
+    if (f.kind === "link" && !LINK.test(clean))
+      return {
+        error: `"${f.label}" must start with / or https://`,
+      };
+    if (f.kind === "image" && (!PICTURE.test(clean) || clean.includes("..")))
+      return { error: `"${f.label}" must be an address from Media` };
+    if (f.kind === "words" && splitWords(clean).length === 0)
+      return { error: `"${f.label}" is empty` };
+    if (f.key === "year" && !/^\d{4}$/.test(clean))
+      return { error: `"${f.label}" must be four digits` };
+    item[f.key] = clean;
+  }
+  for (const [a, b] of [
+    ["link.label", "link.href"],
+    ["image.src", "image.alt"],
+  ]) {
+    if (Boolean(item[a]) === Boolean(item[b])) continue;
+    const label = (k: string) => def.fields.find((f) => f.key === k)?.label;
+    return {
+      error: `Fill in both "${label(a)}" and "${label(b)}", or neither`,
+    };
+  }
+  if (input.hidden === true) item.hidden = true;
+  return { item };
+}
+
+/** An item from the code, as the flat record the admin edits. */
+export function toFlat(def: ListDef, item: unknown): FlatItem {
+  const flat: FlatItem = {};
+  for (const f of def.fields) {
+    const value = f.key
+      .split(".")
+      .reduce<unknown>(
+        (node, part) => (node as Record<string, unknown> | undefined)?.[part],
+        item,
+      );
+    if (Array.isArray(value)) flat[f.key] = value.join(", ");
+    else if (value === true) flat[f.key] = true;
+    else if (typeof value === "string" && value) flat[f.key] = value;
+  }
+  return flat;
+}
+
+/** The flat record, back in the shape the page's component expects. */
+function toItem(def: ListDef, flat: FlatItem): unknown {
+  const item: Record<string, unknown> = {};
+  for (const f of def.fields) {
+    const value = flat[f.key];
+    if (value === undefined) continue;
+    const [head, tail] = f.key.split(".");
+    const v = f.kind === "words" ? splitWords(String(value)) : value;
+    if (tail) item[head] = { ...(item[head] as object | undefined), [tail]: v };
+    else item[head] = v;
+  }
+  return item;
+}
+
+/** The saved list, or null when nothing usable is saved (the list in the code is used then). */
+function savedList(
+  def: ListDef,
+  overrides: Record<string, string>,
+): FlatItem[] | null {
+  const stored = overrides[listKey(def.id)];
+  if (!stored) return null;
+  try {
+    const value: unknown = JSON.parse(stored);
+    if (!Array.isArray(value)) return null;
+    const items = value.flatMap((raw) => {
+      const checked = checkItem(def, raw);
+      return "item" in checked ? [checked.item] : [];
+    });
+    return items.some((i) => !i.hidden) ? items : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The list as the admin shows it, hidden items included. */
+export function listForAdmin(
+  def: ListDef,
+  overrides: Record<string, string>,
+): { items: FlatItem[]; edited: boolean } {
+  const saved = savedList(def, overrides);
+  // Jobs and certifications could be edited one text at a time before; those edits still count.
+  const base = def.prop
+    ? def.defaults
+    : withOverrides(def.root, def.defaults, overrides);
+  const items = saved ?? base.map((i) => toFlat(def, i));
+  return {
+    items: def.newestFirst ? [...items].reverse() : items,
+    edited: saved !== null,
+  };
+}
+
+/** Check a whole list sent by the admin, and put it in storage order. */
+export function checkList(
+  def: ListDef,
+  raw: unknown[],
+): { items: FlatItem[] } | { error: string } {
+  if (raw.length > MAX_ITEMS)
+    return { error: `${def.title}: no more than ${MAX_ITEMS} items` };
+  const items: FlatItem[] = [];
+  for (let i = 0; i < raw.length; i++) {
+    const checked = checkItem(def, raw[i]);
+    if ("error" in checked)
+      return { error: `${def.title}, item ${i + 1}: ${checked.error}` };
+    items.push(checked.item);
+  }
+  if (!items.some((i) => !i.hidden))
+    return {
+      error: `${def.title}: keep at least one item shown. To hide them all, turn the section off`,
+    };
+  return { items: def.newestFirst ? items.reverse() : items };
+}
+
+/** The content at `root` with the admin's text edits and saved lists laid over it. */
+export function withEdits<T>(
+  root: string,
+  defaults: T,
+  overrides: Record<string, string>,
+): T {
+  let content: unknown = withOverrides(root, defaults, overrides);
+  for (const def of LISTS) {
+    if (def.root !== root) continue;
+    const saved = savedList(def, overrides);
+    if (!saved) continue;
+    const items = saved.filter((i) => !i.hidden).map((i) => toItem(def, i));
+    content = def.prop ? { ...(content as object), [def.prop]: items } : items;
+  }
+  return content as T;
+}

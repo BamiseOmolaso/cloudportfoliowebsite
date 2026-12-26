@@ -53,6 +53,7 @@ describe("GET /api/admin/pages", () => {
       "home",
       "about",
       "learning",
+      "platform",
       "contact",
       "footer",
     ]);
@@ -182,7 +183,7 @@ describe("PUT /api/admin/pages/[page]", () => {
       ).status,
     ).toBe(400);
     expect(
-      (await send("contact", [{ id: "contact", visible: true }])).status,
+      (await send("footer", [{ id: "contact", visible: true }])).status,
     ).toBe(400);
     expect(transaction).not.toHaveBeenCalled();
   });
@@ -204,9 +205,61 @@ describe("PUT /api/admin/pages/[page]", () => {
     });
     expect(body.sections[1]).toMatchObject({ id: "contact", visible: false });
     findMany.mockResolvedValue([]);
-    const contact = await (
-      await GET(new Request("http://x") as never, ctx("contact"))
+    const footer = await (
+      await GET(new Request("http://x") as never, ctx("footer"))
     ).json();
-    expect(contact.sections).toBeNull();
+    expect(footer.sections).toBeNull();
+  });
+});
+
+describe("lists on a page", () => {
+  const send = (page: string, lists: unknown) =>
+    PUT(
+      new Request("http://x/api", {
+        method: "PUT",
+        body: JSON.stringify({ lists }),
+      }) as never,
+      ctx(page),
+    );
+  const entry = { title: "A", when: "2027", year: "2027", tag: "Study" };
+
+  it("returns each list with its items, newest first for the timeline", async () => {
+    findMany.mockResolvedValue([]);
+    const body = await (
+      await GET(new Request("http://x") as never, ctx("learning"))
+    ).json();
+    const t = body.lists.find((l: { id: string }) => l.id === "timeline");
+    expect(t).toMatchObject({ edited: false, newestFirst: true });
+    expect(t.items[0].title).toBe("AI-native engineering labs");
+  });
+
+  it("saves a whole list, oldest first", async () => {
+    const res = await send("learning", {
+      timeline: [entry, { ...entry, title: "B", year: "2026", hidden: true }],
+    });
+    expect(res.status).toBe(200);
+    const call = upsert.mock.calls[0][0] as {
+      where: { key: string };
+      update: { value: string };
+    };
+    expect(call.where.key).toBe("list.timeline");
+    expect(
+      JSON.parse(call.update.value).map((i: { title: string }) => i.title),
+    ).toEqual(["B", "A"]);
+  });
+
+  it("goes back to the original list", async () => {
+    await send("learning", { timeline: null });
+    expect(deleteMany).toHaveBeenCalledWith({
+      where: { key: "list.timeline" },
+    });
+  });
+
+  it("saves nothing when an item is wrong or the list is not on the page", async () => {
+    const bad = await send("learning", { timeline: [{ ...entry, title: "" }] });
+    expect(bad.status).toBe(400);
+    expect((await bad.json()).error).toContain('"Title" is empty');
+    expect((await send("about", { timeline: [entry] })).status).toBe(400);
+    expect(transaction).not.toHaveBeenCalled();
   });
 });

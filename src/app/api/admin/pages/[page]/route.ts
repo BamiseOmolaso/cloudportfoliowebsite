@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { secureAdminRoute, handleError } from "@/lib/api-security";
 import { MAX_TEXT_LENGTH, pageById, pagePaths } from "@/content/editable";
+import { checkList, listForAdmin, listKey, listsOf } from "@/content/lists";
 import {
   SECTIONS,
   isDefaultLayout,
@@ -21,6 +22,10 @@ const putSchema = z.object({
     .array(z.object({ id: z.string().max(40), visible: z.boolean() }))
     .max(40)
     .optional(),
+  // list id -> all its items in the order shown, or null to go back to the list in the code.
+  lists: z
+    .record(z.string().max(40), z.array(z.unknown()).max(200).nullable())
+    .default({}),
 });
 
 /** One page's editable text (the default from the code, and the current edit if any) and its sections. */
@@ -31,9 +36,24 @@ async function getHandler(pageId: string) {
   try {
     const paths = Array.from(pagePaths(page));
     const sectionPage = isPageKey(page.id) ? page.id : null;
+    const defs = listsOf(page.id);
     const rows = await db.siteContent.findMany({
       where: {
-        key: { in: sectionPage ? [...paths, layoutKey(sectionPage)] : paths },
+        OR: [
+          {
+            key: {
+              in: [
+                ...paths,
+                ...(sectionPage ? [layoutKey(sectionPage)] : []),
+                ...defs.map((d) => listKey(d.id)),
+              ],
+            },
+          },
+          // Earlier edits to one text of a list that is the whole object (jobs, certifications).
+          ...defs
+            .filter((d) => !d.prop)
+            .map((d) => ({ key: { startsWith: `${d.root}.` } })),
+        ],
       },
     });
     const edits = new Map(rows.map((r) => [r.key, r.value]));
@@ -56,6 +76,15 @@ async function getHandler(pageId: string) {
             },
           )
         : null,
+      lists: defs.map((d) => ({
+        id: d.id,
+        title: d.title,
+        noun: d.noun,
+        name: d.name,
+        newestFirst: Boolean(d.newestFirst),
+        fields: d.fields,
+        ...listForAdmin(d, Object.fromEntries(edits)),
+      })),
       groups: page.groups.map((g) => ({
         title: g.title,
         fields: g.fields.map((f) => ({
@@ -75,7 +104,7 @@ async function putHandler(request: NextRequest, pageId: string) {
   if (!page)
     return NextResponse.json({ error: "Page not found" }, { status: 404 });
   try {
-    const { values, layout } = putSchema.parse(await request.json());
+    const { values, layout, lists } = putSchema.parse(await request.json());
     const allowed = pagePaths(page);
     const defaults = new Map(
       page.groups.flatMap((g) => g.fields.map((f) => [f.path, f.default])),
@@ -135,8 +164,41 @@ async function putHandler(request: NextRequest, pageId: string) {
       );
     }
 
+    // Lists: every item is checked, and nothing at all is saved if one is wrong.
+    const listWrites = [];
+    for (const [id, items] of Object.entries(lists)) {
+      const def = listsOf(page.id).find((d) => d.id === id);
+      if (!def) {
+        return NextResponse.json(
+          { error: "Unknown list", fields: [id] },
+          { status: 400 },
+        );
+      }
+      const key = listKey(id);
+      if (items === null) {
+        listWrites.push(db.siteContent.deleteMany({ where: { key } }));
+        continue;
+      }
+      const checked = checkList(def, items);
+      if ("error" in checked) {
+        return NextResponse.json(
+          { error: checked.error, list: id },
+          { status: 400 },
+        );
+      }
+      const value = JSON.stringify(checked.items);
+      listWrites.push(
+        db.siteContent.upsert({
+          where: { key },
+          update: { value },
+          create: { key, value },
+        }),
+      );
+    }
+
     await db.$transaction([
       ...layoutWrites,
+      ...listWrites,
       ...(drop.length
         ? [db.siteContent.deleteMany({ where: { key: { in: drop } } })]
         : []),

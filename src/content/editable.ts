@@ -4,8 +4,8 @@
  * The text itself lives in `portfolio.ts` (the default). An edit is stored in the
  * database as one row per field, keyed by its dotted path ("homeHero.intro",
  * "terraformJourney.steps.0.title"). `withOverrides` lays the edits over the defaults.
- * Links, addresses, logos and layout choices are not listed here, so they cannot be
- * changed from the admin panel.
+ * Links, addresses, logos and layout choices are not listed here. Lists whose items can be
+ * added and removed (the timeline, active projects, jobs and so on) are in `lists.ts`.
  */
 import {
   activeProjects,
@@ -27,8 +27,16 @@ import {
   timeline,
   work,
 } from "./portfolio";
+import {
+  platformDecisions,
+  platformIncidents,
+  platformLayers,
+  platformProof,
+  platformRelease,
+} from "./platform";
 
-export type PageId = "home" | "about" | "learning" | "contact" | "footer";
+export type PageId =
+  "home" | "about" | "learning" | "platform" | "contact" | "footer";
 
 export interface EditableField {
   path: string;
@@ -162,13 +170,6 @@ export const EDITABLE_PAGES: EditablePage[] = [
       "Where I have worked, what I hold, and why a doctor. Headings, jobs and certifications.",
     groups: [
       group("Record heading", "record", record),
-      group("Experience", "experience", experience, "Job"),
-      group(
-        "Certifications",
-        "certifications",
-        certifications,
-        "Certification",
-      ),
       group("Why a doctor", "clinical", clinical),
     ],
   },
@@ -179,13 +180,50 @@ export const EDITABLE_PAGES: EditablePage[] = [
     description:
       "What I am building now, the story of this site and the labs, the timeline, the Terraform journey and the patterns.",
     groups: [
-      group("Active projects", "activeProjects", activeProjects),
-      group("One website, three homes", "hostingStory", hostingStory),
-      group("How the labs are built", "labsStory", labsStory),
-      group("Timeline (oldest first)", "timeline", timeline),
+      group("Active projects heading", "activeProjects", {
+        ...activeProjects,
+        items: undefined,
+      }),
+      group("Hosting heading", "hostingStory", {
+        ...hostingStory,
+        steps: undefined,
+      }),
+      group("Labs heading", "labsStory", {
+        ...labsStory,
+        steps: undefined,
+        stats: undefined,
+      }),
+      group("Timeline heading", "timeline", {
+        ...timeline,
+        entries: undefined,
+      }),
       group("Terraform journey", "terraformJourney", terraformJourney),
       group("Patterns heading", "patternsSection", patternsSection),
       group("Patterns", "patterns", patterns, "Pattern"),
+    ],
+  },
+  {
+    id: "platform",
+    title: "Production platform",
+    href: "/projects/production-platform-on-hetzner",
+    description:
+      "The parts under the diagram on the platform's project page: figures, releases, layers, decisions and incidents. Its title and opening text are under Projects.",
+    groups: [
+      group("Figures note", "platformProof", { note: platformProof.note }),
+      group("How a change goes live", "platformRelease", {
+        ...platformRelease,
+        rows: undefined,
+      }),
+      group("What I built", "platformLayers", {
+        ...platformLayers,
+        items: undefined,
+      }),
+      group("Kubernetes decisions", "platformDecisions", {
+        title: platformDecisions.title,
+      }),
+      group("Incidents", "platformIncidents", {
+        title: platformIncidents.title,
+      }),
     ],
   },
   {
@@ -214,10 +252,19 @@ export const pagePaths = (page: EditablePage): Set<string> =>
 
 export const MAX_TEXT_LENGTH = 2000;
 
+/**
+ * Jobs and certifications were edited one text at a time before they became lists. Those saved
+ * edits still count until the list itself is saved.
+ */
+const EARLIER = [
+  group("", "experience", experience),
+  group("", "certifications", certifications),
+];
+
 /** Every editable path on the site: the only paths an edit may ever change. */
 const ALL_PATHS = new Set(
-  EDITABLE_PAGES.flatMap((p) =>
-    p.groups.flatMap((g) => g.fields.map((f) => f.path)),
+  [...EDITABLE_PAGES.flatMap((p) => p.groups), ...EARLIER].flatMap((g) =>
+    g.fields.map((f) => f.path),
   ),
 );
 

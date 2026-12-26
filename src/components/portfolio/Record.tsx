@@ -27,8 +27,8 @@ export function Record({
         <div>
           <p className="sub">{content.experienceHeading}</p>
           <div className="tl">
-            {jobs.map((e) => (
-              <div className="tl-i" key={e.title}>
+            {jobs.map((e, i) => (
+              <div className="tl-i" key={i}>
                 <span className="when">{e.when}</span>
                 <div>
                   <h3>{e.title}</h3>
@@ -42,8 +42,8 @@ export function Record({
         <div>
           <p className="sub">{content.certificationsHeading}</p>
           <div>
-            {certs.map((c) => (
-              <div className="item" key={c.name}>
+            {certs.map((c, i) => (
+              <div className="item" key={i}>
                 <span>{c.name}</span>
                 <span className="yr">{c.year}</span>
               </div>

@@ -24,7 +24,8 @@ import {
   timeline,
   work,
 } from "@/content/portfolio";
-import { withOverrides } from "@/content/editable";
+import { platformProof } from "@/content/platform";
+import { withEdits } from "@/content/lists";
 import { isShown } from "@/content/sections";
 import { getOverrides, layoutFor, footerLocation } from "@/lib/site-content";
 import { Fragment } from "react";
@@ -59,35 +60,41 @@ export default async function HomePage() {
           shown("tracks") ? "#tracks" : shown("work") ? "#work" : "/projects"
         }
         content={{
-          hero: withOverrides("hero", hero, o),
-          homeHero: withOverrides("homeHero", homeHero, o),
-          role: withOverrides("profile", profile, o).role,
+          hero: withEdits("hero", hero, o),
+          homeHero: withEdits("homeHero", homeHero, o),
+          role: withEdits("profile", profile, o).role,
         }}
       />
     ),
     tracks: <Tracks />,
     tools: <ToolsStrip />,
     results: <Results />,
-    work: <Work content={withOverrides("work", work, o)} />,
+    work: <Work content={withEdits("work", work, o)} />,
     platform: (
       <PlatformFeature
-        content={withOverrides("platformFeature", platformFeature, o)}
+        content={withEdits("platformFeature", platformFeature, o)}
+        proof={withEdits("platformProof", platformProof, o)}
       />
     ),
     timeline: (
-      <Timeline limit={3} content={withOverrides("timeline", timeline, o)} />
+      <Timeline limit={3} content={withEdits("timeline", timeline, o)} />
     ),
     pipeline: <PipelineDemo />,
     patterns: (
       <Patterns
         limit={2}
-        section={withOverrides("patternsSection", patternsSection, o)}
-        items={withOverrides("patterns", patterns, o)}
+        section={withEdits("patternsSection", patternsSection, o)}
+        items={withEdits("patterns", patterns, o)}
       />
     ),
     posts: <LivePosts />,
     youtube: <YouTube />,
-    contact: <Contact content={withOverrides("contact", contact, o)} />,
+    contact: (
+      <Contact
+        content={withEdits("contact", contact, o)}
+        clientWork={isShown(layoutFor("contact", o), "clientWork")}
+      />
+    ),
   };
 
   return (
@@ -102,7 +109,7 @@ export default async function HomePage() {
             <Fragment key={s.id}>{parts[s.id]}</Fragment>
           ))}
         <SiteFooter
-          newsletter={withOverrides("newsletter", newsletter, o)}
+          newsletter={withEdits("newsletter", newsletter, o)}
           location={footerLocation(o)}
         />
       </div>
