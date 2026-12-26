@@ -128,6 +128,10 @@ describe("lists and wording", () => {
       }).headlineEmphasis,
     ).toBe("dashboards");
   });
+  it("keep each intro to 20 words or fewer, like the main one", () => {
+    for (const { intro } of Object.values(focusCopy))
+      expect(intro.split(/\s+/).length).toBeLessThanOrEqual(20);
+  });
   it("say nothing about the other side in the data version", () => {
     expect(JSON.stringify(focusCopy.data)).not.toMatch(
       /devops|kubernetes|cloud|terraform|platform/i,

@@ -212,7 +212,7 @@ export const hero = {
 /** The home page's calm hero: who, what, and one way into the detail. */
 export const homeHero = {
   intro:
-    "I'm a medical doctor and engineer. I work architecture first, then build cloud infrastructure and data models and run them in production.",
+    "I'm a medical doctor and engineer. I work architecture first, then build and run cloud infrastructure and data models.",
   primaryCta: "See my work",
   secondaryCta: "View CV",
 } as const;

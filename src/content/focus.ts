@@ -55,7 +55,7 @@ export const focusCopy = {
     headlineEmphasis: "models",
     headlineEnd: " and dashboards from raw data.",
     intro:
-      "I'm a medical doctor who works with data. I clean data, compare models, and turn the results into dashboards and live apps.",
+      "I'm a medical doctor who works with data. I clean data, compare models, and build dashboards and live apps.",
     contact: "Open to data science and data analytics roles.",
     timelineTitle: "From medicine to data.",
     pageTitle: "Dr. Bamise Omolaso — Data Science & Analytics",
