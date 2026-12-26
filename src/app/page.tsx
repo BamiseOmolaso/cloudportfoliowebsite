@@ -13,7 +13,6 @@ import ToolsStrip from "@/components/portfolio/ToolsStrip";
 import Work from "@/components/portfolio/Work";
 import YouTube from "@/components/portfolio/YouTube";
 import {
-  contact,
   hero,
   homeHero,
   newsletter,
@@ -27,7 +26,12 @@ import {
 import { platformProof } from "@/content/platform";
 import { withEdits } from "@/content/lists";
 import { isShown } from "@/content/sections";
-import { getOverrides, layoutFor, footerLocation } from "@/lib/site-content";
+import {
+  contactFor,
+  footerLocation,
+  getOverrides,
+  layoutFor,
+} from "@/lib/site-content";
 import { Fragment } from "react";
 import { fontVars } from "./fonts";
 
@@ -89,12 +93,7 @@ export default async function HomePage() {
     ),
     posts: <LivePosts />,
     youtube: <YouTube />,
-    contact: (
-      <Contact
-        content={withEdits("contact", contact, o)}
-        clientWork={isShown(layoutFor("contact", o), "clientWork")}
-      />
-    ),
+    contact: <Contact content={contactFor(o)} />,
   };
 
   return (

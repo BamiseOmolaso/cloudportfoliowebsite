@@ -5,14 +5,18 @@ import SiteFooter from "@/components/portfolio/SiteFooter";
 import {
   certifications,
   clinical,
-  contact,
   experience,
   newsletter,
   record,
 } from "@/content/portfolio";
 import { withEdits } from "@/content/lists";
 import { isShown } from "@/content/sections";
-import { getOverrides, layoutFor, footerLocation } from "@/lib/site-content";
+import {
+  contactFor,
+  footerLocation,
+  getOverrides,
+  layoutFor,
+} from "@/lib/site-content";
 import { Fragment } from "react";
 import { fontVars } from "../fonts";
 
@@ -39,12 +43,7 @@ export default async function AboutPage() {
       />
     ),
     clinical: <Clinical content={withEdits("clinical", clinical, o)} />,
-    contact: (
-      <Contact
-        content={withEdits("contact", contact, o)}
-        clientWork={isShown(layoutFor("contact", o), "clientWork")}
-      />
-    ),
+    contact: <Contact content={contactFor(o)} />,
   };
 
   return (
