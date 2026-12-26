@@ -4,19 +4,20 @@
 
 **Code to review** (click to open the real files):
 
-- Manifests: [00-namespace.yaml](../../infra/k8s/apps/monitoring/00-namespace.yaml) · [10-prometheus-config.yaml](../../infra/k8s/apps/monitoring/10-prometheus-config.yaml) · [20-prometheus.yaml](../../infra/k8s/apps/monitoring/20-prometheus.yaml) · [25-alertmanager.yaml](../../infra/k8s/apps/monitoring/25-alertmanager.yaml) · [30-node-exporter.yaml](../../infra/k8s/apps/monitoring/30-node-exporter.yaml) · [40-grafana-config.yaml](../../infra/k8s/apps/monitoring/40-grafana-config.yaml) · [45-grafana-dashboard.yaml](../../infra/k8s/apps/monitoring/45-grafana-dashboard.yaml) · [50-grafana.yaml](../../infra/k8s/apps/monitoring/50-grafana.yaml) · [60-networkpolicy.yaml](../../infra/k8s/apps/monitoring/60-networkpolicy.yaml)
+- Manifests: [00-namespace.yaml](../../infra/k8s/apps/monitoring/00-namespace.yaml) · [10-prometheus-config.yaml](../../infra/k8s/apps/monitoring/10-prometheus-config.yaml) · [20-prometheus.yaml](../../infra/k8s/apps/monitoring/20-prometheus.yaml) · [25-alertmanager.yaml](../../infra/k8s/apps/monitoring/25-alertmanager.yaml) · [30-node-exporter.yaml](../../infra/k8s/apps/monitoring/30-node-exporter.yaml) · [35-blackbox-exporter.yaml](../../infra/k8s/apps/monitoring/35-blackbox-exporter.yaml) · [40-grafana-config.yaml](../../infra/k8s/apps/monitoring/40-grafana-config.yaml) · [45-grafana-dashboard.yaml](../../infra/k8s/apps/monitoring/45-grafana-dashboard.yaml) · [50-grafana.yaml](../../infra/k8s/apps/monitoring/50-grafana.yaml) · [60-networkpolicy.yaml](../../infra/k8s/apps/monitoring/60-networkpolicy.yaml)
 - ArgoCD application: [monitoring.yaml](../../infra/k8s/argocd/applications/monitoring.yaml)
 - Secrets: [create-grafana-secret.sh](../../infra/scripts/create-grafana-secret.sh) · [create-alert-secret.sh](../../infra/scripts/create-alert-secret.sh)
 
 **After this page you can explain:** what is being watched, where the numbers come from, and how to
 look at them.
 
-## The four programs
+## The five programs
 
 | Program | In everyday words |
 |---|---|
 | **Prometheus** | The meter reader: collects numbers every 30 seconds and checks them against warning rules |
 | **node-exporter** | The meter: reports the server's processor, memory, load and free disk space |
+| **blackbox-exporter** | The test visitor: opens the website every minute and reports whether it worked ([doc 18](18-reliability-target.md)) |
 | **Grafana** | The dashboard: draws the numbers as graphs. **Switched off now**, see below |
 | **Alertmanager** | The messenger: turns a Prometheus warning into an email |
 
@@ -29,6 +30,7 @@ They run in the `monitoring` namespace. Argo CD installs them from `infra/k8s/ap
 flowchart LR
   N["node-exporter<br/>the server"] --> P["Prometheus<br/>collects and keeps"]
   A["Argo CD<br/>is each app healthy?"] --> P
+  X["blackbox-exporter<br/>opens the site"] --> P
   P --> G["Grafana<br/>graphs"]
   P -->|"a warning"| M["Alertmanager<br/>sends"]
   M -->|"email, through Resend"| Y["Your inbox"]
@@ -68,6 +70,7 @@ Prometheus would otherwise warn for ever that Grafana does not answer.
 - The server's processor, memory, load and main disk (not the database's separate disk)
 - Whether each thing being watched answers
 - Whether each Argo CD application is healthy and in step
+- Whether the website and its database answer, and how fast
 
 These warnings appear on Prometheus' alerts page and are emailed. A reminder follows every 12 hours
 while the problem lasts, and one more email says when it is over.
@@ -78,6 +81,7 @@ while the problem lasts, and one more email says when it is over.
 | `ServerMemoryHigh` | Memory is more than 85% full |
 | `ApplicationNotHealthy` | Argo CD says an application is not healthy |
 | `ServerDiskFilling` | The server's main disk is more than 85% full |
+| `WebsiteBudgetBurningFast`, `WebsiteBudgetBurningSlowly` | The website is failing often enough to threaten the reliability target ([doc 18](18-reliability-target.md)) |
 | `Watchdog` | Always on, on purpose, and never emailed. See below |
 
 ## When the server cannot send its own warning
@@ -166,7 +170,8 @@ shows `monitoring` as not healthy.
 
 If the Secret changes later: `kubectl -n monitoring rollout restart deployment/alertmanager`.
 
-Numbers are kept for **3 days** and start again if Prometheus restarts.
+Numbers are kept for **35 days** on the server's main disk and survive a restart of Prometheus. They are
+not backed up.
 
 ## Look at it
 
@@ -214,7 +219,8 @@ request (in `20-prometheus.yaml` or `25-alertmanager.yaml`). The pod then restar
 ## Turning it off
 
 Undo the change with a revert pull request. Argo CD forgets the application, but the programs keep
-running until you delete them: `kubectl delete namespace monitoring`.
+running until you delete them: `kubectl delete namespace monitoring`. That also deletes the 35 days of
+numbers.
 
 ## Why written by hand
 

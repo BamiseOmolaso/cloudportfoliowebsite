@@ -1,0 +1,74 @@
+# Tests for the reliability warnings in infra/k8s/apps/monitoring/10-prometheus-config.yaml.
+# Run with: bash infra/scripts/test-alert-rules.sh
+# "1x60" means sixty more checks that worked, one a minute; "0x9" means failed ones.
+rule_files:
+  - rules.yml
+evaluation_interval: 1m
+tests:
+  - name: a healthy site raises nothing and keeps its whole budget
+    interval: 1m
+    input_series:
+      - series: 'probe_success{page="home"}'
+        values: '1x720'
+    alert_rule_test:
+      - { eval_time: 12h, alertname: WebsiteBudgetBurningFast, exp_alerts: [] }
+      - { eval_time: 12h, alertname: WebsiteBudgetBurningSlowly, exp_alerts: [] }
+    promql_expr_test:
+      - expr: page:error_budget_left:ratio30d
+        eval_time: 12h
+        exp_samples:
+          - { labels: 'page:error_budget_left:ratio30d{page="home"}', value: 1 }
+
+  - name: a two-minute blip wakes nobody
+    interval: 1m
+    input_series:
+      - series: 'probe_success{page="home"}'
+        values: '1x400 0x1 1x60'
+    alert_rule_test:
+      - { eval_time: 402m, alertname: WebsiteBudgetBurningFast, exp_alerts: [] }
+      - { eval_time: 402m, alertname: WebsiteBudgetBurningSlowly, exp_alerts: [] }
+
+  - name: a full outage warns quickly, names the page, and stops after recovery
+    interval: 1m
+    input_series:
+      - series: 'probe_success{page="home"}'
+        values: '1x400 0x9 1x120'
+      - series: 'probe_success{page="database"}'
+        values: '1x531'
+    alert_rule_test:
+      - eval_time: 407m
+        alertname: WebsiteBudgetBurningFast
+        exp_alerts:
+          - exp_labels: { severity: critical, page: home }
+            exp_annotations:
+              summary: 'Website check "home" is failing: at this speed the 30-day error budget is gone in about 2 days'
+      - { eval_time: 420m, alertname: WebsiteBudgetBurningFast, exp_alerts: [] }
+
+  - name: a page that fails one check in twenty gets the slow warning only
+    interval: 1m
+    input_series:
+      - series: 'probe_success{page="database"}'
+        values: '1x18 0 1x18 0 1x18 0 1x18 0 1x18 0 1x18 0 1x18 0 1x18 0 1x18 0 1x18 0 1x18 0 1x18 0 1x18 0 1x18 0 1x18 0 1x18 0 1x18 0 1x18 0 1x18 0 1x18 0'
+    alert_rule_test:
+      - { eval_time: 390m, alertname: WebsiteBudgetBurningFast, exp_alerts: [] }
+      - eval_time: 390m
+        alertname: WebsiteBudgetBurningSlowly
+        exp_alerts:
+          - exp_labels: { severity: warning, page: database }
+            exp_annotations:
+              summary: 'Website check "database" keeps failing: at this speed the 30-day error budget is gone in about 5 days'
+
+  - name: the budget sums are right (36 failures in 7,200 checks is exactly 0.5%)
+    interval: 1m
+    input_series:
+      - series: 'probe_success{page="home"}'
+        values: '0x35 1x7163'
+    promql_expr_test:
+      - expr: page:probe_success:ratio30d
+        eval_time: 7199m
+        exp_samples:
+          - { labels: 'page:probe_success:ratio30d{page="home"}', value: 0.995 }
+      - expr: round(page:error_budget_left:ratio30d, 0.001)
+        eval_time: 7199m
+        exp_samples:
+          - { labels: '{page="home"}', value: 0 }
