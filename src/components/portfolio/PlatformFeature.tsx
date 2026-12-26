@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { platformProof } from "@/content/platform";
 import { platformFeature, seeAll } from "@/content/portfolio";
 import { hetznerView } from "@/content/project-views";
 import StackTabs from "./StackTabs";
+import StatGrid from "./StatGrid";
 
 /**
  * The platform this site runs on, drawn on the landing page, with a link to the
@@ -20,6 +22,10 @@ export default function PlatformFeature({
       </div>
       <div className="rise">
         <StackTabs view={hetznerView} idPrefix="home-platform" />
+      </div>
+      <div className="proof rise">
+        <StatGrid stats={platformProof.stats} />
+        <p className="fine">{platformProof.note}</p>
       </div>
       <p className="more">
         <Link className="btn primary" href={seeAll.platform.href}>

@@ -1,5 +1,6 @@
 import { fontVars } from "@/app/fonts";
-import { projectViews } from "@/content/project-views";
+import { hetznerView, projectViews } from "@/content/project-views";
+import PlatformDepth from "./PlatformDepth";
 import StackTabs from "./StackTabs";
 
 /**
@@ -14,6 +15,7 @@ export default function ProjectView({ slug }: { slug: string }) {
     <div className={`pf pf-embed ${fontVars}`} data-theme="dark">
       <h2 className="embed-title">{view.heading}</h2>
       <StackTabs view={view} idPrefix={`pv-${slug}`} />
+      {view === hetznerView && <PlatformDepth />}
     </div>
   );
 }

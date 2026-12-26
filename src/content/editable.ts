@@ -8,12 +8,15 @@
  * changed from the admin panel.
  */
 import {
+  activeProjects,
   certifications,
   clinical,
   contact,
   experience,
   hero,
   homeHero,
+  hostingStory,
+  labsStory,
   newsletter,
   patterns,
   patternsSection,
@@ -21,6 +24,7 @@ import {
   profile,
   record,
   terraformJourney,
+  timeline,
   work,
 } from "./portfolio";
 
@@ -47,8 +51,19 @@ export interface EditablePage {
   groups: EditableGroup[];
 }
 
-/** Keys that hold links, layout choices or flags, never wording. */
-const SKIP = new Set(["href", "formHref", "visual", "ok", "links"]);
+/** Keys that hold links, layout choices, pictures or flags, never wording. */
+const SKIP = new Set([
+  "href",
+  "formHref",
+  "visual",
+  "ok",
+  "links",
+  "tag",
+  "year",
+  "status",
+  "image",
+  "flow",
+]);
 
 /** The rows of a pattern's access-policy drawing are part of the picture, not wording. */
 const SKIP_PATH = /^patterns\.\d+\.rows/;
@@ -160,8 +175,12 @@ export const EDITABLE_PAGES: EditablePage[] = [
     title: "Learning",
     href: "/learning",
     description:
-      "The Terraform journey from one server to a production stack, and the infrastructure patterns.",
+      "What I am building now, the story of this site and the labs, the timeline, the Terraform journey and the patterns.",
     groups: [
+      group("Active projects", "activeProjects", activeProjects),
+      group("One website, three homes", "hostingStory", hostingStory),
+      group("How the labs are built", "labsStory", labsStory),
+      group("Timeline (oldest first)", "timeline", timeline),
       group("Terraform journey", "terraformJourney", terraformJourney),
       group("Patterns heading", "patternsSection", patternsSection),
       group("Patterns", "patterns", patterns, "Pattern"),

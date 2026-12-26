@@ -193,6 +193,7 @@ For the few older public pages that cannot import it, the equivalent classes are
 | `.proj`, `.post`, `.pat`, `.wcard` | Cards (12px radius, `--surface`, `--line` border, border turns violet on hover) |
 | `.chips` + `ToolChip` | Technology tags with their logo |
 | `BrandIcon` | A tool's logo in the surrounding text colour (section 6) |
+| `Timeline`, `MapRows`, `StatGrid`, `ActionLink` | Dated entries under a year · pairs such as decision and reason · figures that do not move · a button to a page or another site |
 | `FlowStrip` | A one-line flow ("Visitor → Cloudflare → Traefik → ...") with logos |
 | `Diagram` / `ArchitectureDiagram` / `StackTabs` | Architecture drawings with step-by-step tabs |
 | `.marquee` | The moving logo row; pauses on hover; still and wrapped with reduced motion |
@@ -262,7 +263,8 @@ rule things out.
 
 | Kind | Where | Changed by |
 |---|---|---|
-| Default wording, curated projects, patterns, the Terraform journey, tools list | `src/content/portfolio.ts` | A pull request |
+| Default wording, curated projects, active projects, the timeline, patterns, the Terraform journey, tools list | `src/content/portfolio.ts` | A pull request |
+| The depth under the platform project (figures, layers, decisions, what broke) | `src/content/platform.ts` | A pull request |
 | The same wording **as edited in the admin** | `site_content` table (one row per field) | Admin → Pages, live at once |
 | Which sections a page has, their order and visibility | `site_content` row `layout.<page>`, defaults in `src/content/sections.ts` | Admin → Pages |
 | Blog posts, projects (all of them) | PostgreSQL | Admin → Blog / Projects |
@@ -284,6 +286,8 @@ How the layers combine: the page asks `getOverrides()` for the saved edits and p
 | Add a section to a page | Add it to `SECTIONS` in `sections.ts` and to the page's `parts` map. Hero-like openers get `pinned: true` |
 | Add a project | Add it to `projects` in `portfolio.ts`, then `npx tsx scripts/generate-projects-seed.ts` (a test fails if the SQL is stale). Give it a `flow` and, if it deserves one, a diagram |
 | Add a "lessons learnt" write-up | Add an item to `incidents`, then `npx tsx scripts/generate-posts-seed.ts` |
+| Add a timeline entry | Add it at the **end** of `timeline.entries` (oldest first; the page reverses it). Never in the middle: admin edits are saved by position and would move to the wrong entry. Home shows the newest three |
+| Add or change an active project | Edit `activeProjects`. A picture must be a real screenshot, 1280 by 720, WebP, in `public/images/learning/`. Look at it at full size first: no addresses, names, emails or keys |
 | Add a pattern | Add to `patterns` (and a `visual` if it has a drawing); the home page shows the first two |
 | Add a public page | New route, `PortfolioShell`, add to `BARE_ROUTES`, add to the menu in `PortfolioShell.tsx`, add a canonical URL in `metadata`, add its address to `PAGES` in `src/app/sitemap.ts` |
 

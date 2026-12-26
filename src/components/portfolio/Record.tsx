@@ -5,6 +5,7 @@ import {
   record,
   writing,
 } from "@/content/portfolio";
+import MapRows from "./MapRows";
 
 /** Experience, certifications and skills. */
 export function Record({
@@ -66,16 +67,8 @@ export function Clinical({
         <span className="label">{content.label}</span>
         <h2>{content.title}</h2>
       </div>
-      <div className="map rise">
-        {content.rows.map((r) => (
-          <div className="map-r" key={r.from}>
-            <span className="a">{r.from}</span>
-            <span className="ar" aria-hidden="true">
-              →
-            </span>
-            <span className="b">{r.to}</span>
-          </div>
-        ))}
+      <div className="rise">
+        <MapRows rows={content.rows} />
       </div>
     </section>
   );

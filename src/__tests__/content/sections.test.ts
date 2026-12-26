@@ -48,7 +48,14 @@ describe("resolveSections", () => {
       "learning",
       JSON.stringify([{ id: "patterns", visible: true }]),
     );
-    expect(ids(l)).toEqual(["patterns", "journey"]);
+    expect(ids(l)).toEqual([
+      "patterns",
+      "active",
+      "hosting",
+      "labs",
+      "timeline",
+      "journey",
+    ]);
   });
 
   it("keeps the pinned opening first and shown, whatever is stored", () => {

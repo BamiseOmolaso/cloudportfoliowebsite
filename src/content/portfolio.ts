@@ -136,6 +136,30 @@ export interface Experience {
   description: string;
 }
 
+export type TimelineTag = "Medicine" | "Data" | "Cloud" | "Study";
+
+export interface TimelineEntry {
+  /** The heading it sits under: the year it began. */
+  year: string;
+  when: string;
+  tag: TimelineTag;
+  title: string;
+  body: string;
+  link?: Link;
+}
+
+export interface ActiveProject {
+  title: string;
+  status: ProjectStatus;
+  body: string;
+  /** A real screenshot, 1280 by 720, in public/images/learning/. */
+  image?: { src: string; alt: string };
+  /** The path a request or a change takes, shown when there is no screenshot. */
+  flow?: string[];
+  link?: Link;
+  note?: string;
+}
+
 export interface Certification {
   name: string;
   year: string;
@@ -241,6 +265,7 @@ export const tools = {
 export const seeAll = {
   projects: { label: "See all projects", href: "/projects" },
   patterns: { label: "See all patterns", href: "/learning#patterns" },
+  timeline: { label: "See the full timeline", href: "/learning#timeline" },
   platform: {
     label: "Read how I built it",
     href: "/projects/production-platform-on-hetzner",
@@ -434,18 +459,18 @@ export const record = {
 
 export const experience: Experience[] = [
   {
-    when: "Jan 2025 to now",
+    when: "Jan to Dec 2025",
     title: "Data Science Consultant",
     org: "AMDARI · Alberta, Canada",
     description:
       "Predictive models and segmentation pipelines that improved retention by about 15% and lifted revenue about 20%. Dashboards turn cohort and conversion data into decisions.",
   },
   {
-    when: "Dec 2024 to now",
+    when: "Dec 2024 to Sep 2026",
     title: "Cloud Community Lead",
     org: "NextWork",
     description:
-      "AWS demos, mentoring and workshops on ECS, networking and IAM, including the failure modes the official docs skip. Maintains project guides for the community.",
+      "AWS demos, mentoring and workshops on ECS, networking and IAM, including the failure modes the official docs skip. Maintained project guides for the community.",
   },
   {
     when: "2014 to 2021",
@@ -545,13 +570,16 @@ export const projects: Project[] = [
     status: "Live",
     blurb:
       "A hardened server, Kubernetes, GitOps deploys and a database restore I have tested, all built from code and documented.",
-    body: "The platform this site runs on, built and documented layer by layer: a hardened server created with Terraform and Ansible, Kubernetes (k3s) with deploys through ArgoCD, a self-hosted PostgreSQL with nightly backups and a restore I have tested, and web traffic accepted from Cloudflare only. Ten guides explain every layer, including what broke.",
+    body: "The platform this site runs on, built and documented layer by layer: a hardened server created with Terraform and Ansible, Kubernetes (k3s) with deploys through ArgoCD, a self-hosted PostgreSQL with nightly backups and a restore I have tested, and web traffic accepted from Cloudflare only. Numbered guides explain every layer, including what broke.",
     stack: [
       "Terraform",
       "Ansible",
       "k3s",
+      "Helm",
       "Argo CD",
       "PostgreSQL",
+      "Prometheus",
+      "WireGuard",
       "Cloudflare",
       "GitHub Actions",
       "Next.js",
@@ -828,6 +856,301 @@ export const terraformJourney = {
   ] as TerraformStep[],
 };
 
+/** What I am building now: the first thing on /learning. */
+export const activeProjects = {
+  label: "Active projects",
+  title: "What I'm building now.",
+  intro:
+    "Work in progress, shown as it is. Where the code is private, I say so.",
+  items: [
+    {
+      title: "Production platform",
+      status: "Live",
+      body: "The Kubernetes platform this site runs on, and the one I keep improving. Lately: a Helm chart, signed-image checks, and a gate that stops database changes the running version cannot survive.",
+      flow: ["Pull request", "GitHub Actions", "Argo CD", "Kubernetes"],
+      link: {
+        label: "See the platform",
+        href: "/projects/production-platform-on-hetzner",
+      },
+    },
+    {
+      title: "AI-native engineering labs",
+      status: "In progress",
+      body: "Six local labs for Linux, DevOps, generative AI, security, code and system design, with one page to run them all. I'm working through them now.",
+      image: {
+        src: "/images/learning/labs.webp",
+        alt: "The labs' own page, showing an architecture diagram of the DevOps lab, with a menu for all six labs.",
+      },
+      link: { label: "How they are built", href: "/learning#labs" },
+    },
+    {
+      title: "Engineering lessons on video",
+      status: "In progress",
+      body: "Short animated lessons that teach one idea at a time, starting with Linux: each one shows the trap, the fix and a quiz.",
+      image: {
+        src: "/images/learning/lesson.webp",
+        alt: "A lesson frame that draws Linux folders as rooms in a house to explain absolute and relative paths.",
+      },
+      note: "Not published yet",
+    },
+    {
+      title: "infergate",
+      status: "In progress",
+      body: "An AI gateway in Go: one door in front of several model providers. Streaming works today. Rate limits, caching and fallback come next.",
+      flow: ["Client", "Go", "OpenAI API"],
+      link: { label: "Read about it", href: "/projects/infergate" },
+    },
+    {
+      title: "Mock interviewer for platform engineers",
+      status: "In progress",
+      body: "It asks a question aloud, listens, follows up, scores the answer and brings weak areas back. Speech is processed on my own machine.",
+      flow: ["Question", "Spoken answer", "Score", "Weak areas return"],
+      note: "Not published yet",
+    },
+    {
+      title: "Hotel booking platform",
+      status: "Live",
+      body: "A production booking app for a small hotel, with an admin panel, nightly backups and deploys that can be rolled back with one command.",
+      flow: ["Guest", "Nginx", "Next.js", "PostgreSQL"],
+      link: {
+        label: "See the project",
+        href: "/projects/hotel-booking-platform",
+      },
+    },
+  ] as ActiveProject[],
+};
+
+/** Vercel, then AWS, then my own Kubernetes. Told once, on /learning. */
+export const hostingStory = {
+  label: "One website, three homes",
+  title: "I moved this site twice, to own more of the engineering each time.",
+  intro:
+    "Same website, three ways to run it. Each move gave me more control, and more to be responsible for.",
+  steps: [
+    {
+      when: "Apr 2025",
+      title: "Vercel",
+      body: "Next.js and Supabase, online quickly. The platform handled servers, releases and certificates, so I learned the product and very little about the infrastructure.",
+      concept: "Managed hosting",
+    },
+    {
+      when: "Nov 2025",
+      title: "AWS",
+      body: "Containers on ECS Fargate, a managed database and a load balancer, in three environments from one Terraform codebase. It cost about $250 a month running and under $5 paused.",
+      concept: "Infrastructure as code",
+    },
+    {
+      when: "Oct 2026 to now",
+      title: "My own Kubernetes",
+      body: "One server, built from code. Releases, rollback, certificates, backups, monitoring and recovery are now my job, and each one is written down and tested where I can test it.",
+      concept: "Reliability and operations",
+    },
+  ],
+  link: {
+    label: "See how it runs today",
+    href: "/projects/production-platform-on-hetzner",
+  },
+};
+
+export const labsStory = {
+  label: "How the labs are built",
+  title: "AI-native engineering, with tests that decide.",
+  intro:
+    "I direct AI coding agents the way I would run any delivery: a written specification, clear pass criteria and an automated quality gate.",
+  steps: [
+    {
+      from: "Specify",
+      to: "I write the goal, the scope and what counts as a pass, before any code exists.",
+    },
+    {
+      from: "Build",
+      to: "Agents build to that specification in small steps, each one committed and reviewable.",
+    },
+    {
+      from: "Verify",
+      to: "Automated graders check the result. The graders are tested too: a correct answer must pass, and believable wrong ones must fail.",
+    },
+    {
+      from: "Practise",
+      to: "I break it, find the fault and fix it against the clock, as I would in an incident.",
+    },
+  ],
+  statsTitle: "Inside the DevOps lab",
+  stats: [
+    {
+      value: "16",
+      label:
+        "modules, from Kubernetes under failure to canary releases, SLOs and disaster recovery",
+    },
+    {
+      value: "41",
+      label: "game days: a hidden fault is injected, and I have to find it",
+    },
+    {
+      value: "57",
+      label:
+        "timed drills in the style of the CKAD, CKA and CKS Kubernetes exams",
+    },
+  ] as Stat[],
+};
+
+/**
+ * From medicine to now. Stored OLDEST FIRST and reversed on the page: an edit made in the admin
+ * is saved by position, so a new entry must go at the END, never in the middle.
+ */
+export const timeline = {
+  label: "Timeline",
+  title: "From the ward to production systems.",
+  intro:
+    "Medicine taught me to work with evidence. The rest I learned by building.",
+  entries: [
+    {
+      year: "2014",
+      when: "2014 to 2021",
+      tag: "Medicine",
+      title: "Medical degree (MBChB)",
+      body: "Obafemi Awolowo University, Nigeria.",
+    },
+    {
+      year: "2021",
+      when: "2021 to 2022",
+      tag: "Medicine",
+      title: "Medical intern",
+      body: "Hospital rotations in Lagos. I also built spreadsheets for the reviews that ask why a patient was harmed, my first root-cause analysis.",
+    },
+    {
+      year: "2023",
+      when: "2023",
+      tag: "Data",
+      title: "Google Data Analytics, and my first data projects",
+      body: "Cleaning, modelling and dashboards, much of it on health data.",
+      link: { label: "See the data projects", href: "/data" },
+    },
+    {
+      year: "2024",
+      when: "2024",
+      tag: "Cloud",
+      title: "AWS Certified Cloud Practitioner",
+      body: "My first cloud certification.",
+    },
+    {
+      year: "2024",
+      when: "Feb 2024 to Aug 2026",
+      tag: "Medicine",
+      title: "Senior Medical Officer",
+      body: "Led a clinical team in Lagos, alongside the cloud and data work.",
+    },
+    {
+      year: "2024",
+      when: "Dec 2024",
+      tag: "Data",
+      title: "Third place, 10Alytics Global DataHackathon",
+      body: "More than 1,000 people took part.",
+    },
+    {
+      year: "2024",
+      when: "Dec 2024 to Sep 2026",
+      tag: "Cloud",
+      title: "Cloud Community Lead, NextWork",
+      body: "AWS demos, workshops and mentoring for people starting out.",
+      link: { label: "Watch the videos", href: profile.links.youtube },
+    },
+    {
+      year: "2025",
+      when: "Jan to Dec 2025",
+      tag: "Data",
+      title: "Data Science Consultant, AMDARI",
+      body: "Predictive models, segmentation and dashboards for people who had to act on them.",
+    },
+    {
+      year: "2025",
+      when: "Apr 2025",
+      tag: "Cloud",
+      title: "The first version of this site",
+      body: "Next.js on Vercel, with Supabase for the data.",
+      link: { label: "See the code", href: repo("portfoliowebsite") },
+    },
+    {
+      year: "2025",
+      when: "2025",
+      tag: "Cloud",
+      title: "AWS Certified Solutions Architect, Associate",
+      body: "Designing for security, resilience, performance and cost.",
+    },
+    {
+      year: "2025",
+      when: "Nov 2025",
+      tag: "Cloud",
+      title: "This site, rebuilt for AWS",
+      body: "ECS Fargate and a managed database, in three environments from one Terraform codebase.",
+      link: {
+        label: "See the project",
+        href: "/projects/cloud-portfolio-on-aws",
+      },
+    },
+    {
+      year: "2026",
+      when: "2026",
+      tag: "Cloud",
+      title: "HashiCorp Certified: Terraform Associate",
+      body: "Modules, remote state and safe changes to live infrastructure.",
+    },
+    {
+      year: "2026",
+      when: "Mar 2026",
+      tag: "Cloud",
+      title: "DeployMentor",
+      body: "A serverless tool that reads a failed GitHub Actions run and explains the likely cause.",
+      link: { label: "See the project", href: "/projects/deploymentor" },
+    },
+    {
+      year: "2026",
+      when: "May 2026 to now",
+      tag: "Cloud",
+      title: "A hotel booking platform, now live",
+      body: "Real guests and real bookings, so availability and backups matter every day.",
+      link: {
+        label: "See the project",
+        href: "/projects/hotel-booking-platform",
+      },
+    },
+    {
+      year: "2026",
+      when: "Jul to Aug 2026",
+      tag: "Cloud",
+      title: "Terraform challenge, HashiCorp User Group Lagos and Ibadan",
+      body: "From one flat file to reusable modules and an isolated two-tier network.",
+      link: { label: "Follow it week by week", href: "/learning#terraform" },
+    },
+    {
+      year: "2026",
+      when: "Oct 2026",
+      tag: "Cloud",
+      title: "This site moved to my own Kubernetes platform",
+      body: "Terraform, Ansible, k3s and Argo CD, with a database restore I have tested.",
+      link: {
+        label: "See the platform",
+        href: "/projects/production-platform-on-hetzner",
+      },
+    },
+    {
+      year: "2026",
+      when: "Oct 2026 to now",
+      tag: "Study",
+      title: "MSc Data Science and Artificial Intelligence",
+      body: "Birkbeck, University of London.",
+    },
+    {
+      year: "2026",
+      when: "Dec 2026 to now",
+      tag: "Cloud",
+      title: "AI-native engineering labs",
+      body: "Six labs to practise Linux, Kubernetes, reliability, security, code and generative AI by breaking things on purpose.",
+      link: { label: "How they are built", href: "/learning#labs" },
+    },
+  ] as TimelineEntry[],
+};
+
 export const vps = {
   label: "The same ideas, on one server",
   title: "Fewer managed services means more of the engineering is mine.",
@@ -966,9 +1289,9 @@ export const skillRows: SkillRow[] = [
       { name: "GitHub", level: "working" },
       { name: "GitHub Actions", level: "working" },
       { name: "GitLab", level: "learning" },
-      { name: "GitOps", level: "learning" },
+      { name: "GitOps", level: "working" },
       { name: "Terraform", level: "working" },
-      { name: "Ansible", level: "learning" },
+      { name: "Ansible", level: "working" },
       { name: "Docker", level: "working" },
       { name: "Docker Compose", level: "working" },
       { name: "Nginx", level: "working" },
@@ -978,9 +1301,9 @@ export const skillRows: SkillRow[] = [
   {
     label: "03 · Run it in the cloud",
     items: [
-      { name: "Kubernetes", level: "learning" },
-      { name: "Helm", level: "learning" },
-      { name: "Argo CD", level: "learning" },
+      { name: "Kubernetes", level: "working" },
+      { name: "Helm", level: "working" },
+      { name: "Argo CD", level: "working" },
       { name: "AWS", level: "working" },
       { name: "Azure", level: "learning" },
       { name: "GCP", level: "learning" },

@@ -7,6 +7,7 @@ import PlatformFeature from "@/components/portfolio/PlatformFeature";
 import PortfolioShell from "@/components/portfolio/PortfolioShell";
 import Results from "@/components/portfolio/Results";
 import SiteFooter from "@/components/portfolio/SiteFooter";
+import Timeline from "@/components/portfolio/Timeline";
 import Tracks from "@/components/portfolio/Tracks";
 import ToolsStrip from "@/components/portfolio/ToolsStrip";
 import Work from "@/components/portfolio/Work";
@@ -20,6 +21,7 @@ import {
   patternsSection,
   platformFeature,
   profile,
+  timeline,
   work,
 } from "@/content/portfolio";
 import { withOverrides } from "@/content/editable";
@@ -42,7 +44,7 @@ export const dynamic = "force-dynamic";
 // Each section shows a few items and links to a full page, so nothing is said twice:
 //   /projects, /blog   the full lists (managed in the admin panel)
 //   /projects/production-platform-on-hetzner   the platform in full
-//   /learning          how my Terraform went from one server to a production stack
+//   /learning          what I am building now, the full timeline and the Terraform journey
 //   /about             where I've worked and why a doctor (in the menu, not repeated here)
 export default async function HomePage() {
   const o = await getOverrides();
@@ -71,6 +73,9 @@ export default async function HomePage() {
       <PlatformFeature
         content={withOverrides("platformFeature", platformFeature, o)}
       />
+    ),
+    timeline: (
+      <Timeline limit={3} content={withOverrides("timeline", timeline, o)} />
     ),
     pipeline: <PipelineDemo />,
     patterns: (

@@ -48,6 +48,11 @@ export const SECTIONS: Record<PageKey, SectionDef[]> = {
       description: "This site's platform, with its diagram and three steps.",
     },
     {
+      id: "timeline",
+      label: "Timeline",
+      description: "The newest three entries, with a link to the rest.",
+    },
+    {
       id: "pipeline",
       label: "Commit to production",
       description: "The deployment pipeline you can run.",
@@ -87,6 +92,27 @@ export const SECTIONS: Record<PageKey, SectionDef[]> = {
     },
   ],
   learning: [
+    {
+      id: "active",
+      label: "Active projects",
+      description: "What I am building now.",
+    },
+    {
+      id: "hosting",
+      label: "One website, three homes",
+      description: "Vercel, then AWS, then my own Kubernetes.",
+    },
+    {
+      id: "labs",
+      label: "How the labs are built",
+      description:
+        "The AI-native way of working, and the DevOps lab in numbers.",
+    },
+    {
+      id: "timeline",
+      label: "Timeline",
+      description: "From medicine to now, newest first.",
+    },
     {
       id: "journey",
       label: "Terraform journey",

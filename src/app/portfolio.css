@@ -1675,6 +1675,117 @@
   text-decoration: underline;
 }
 
+@media (min-width: 62rem) {
+  .pf .tf.three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* active projects: a real screenshot at the top of the card */
+.pf .proj-shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+/* timeline: the year on the left, entries threaded on a line */
+.pf .time,
+.pf .time ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pf .time-year {
+  display: grid;
+  gap: 1rem;
+}
+.pf .time-year + .time-year {
+  margin-top: 2rem;
+}
+@media (min-width: 48rem) {
+  .pf .time-year {
+    grid-template-columns: 7rem minmax(0, 1fr);
+  }
+}
+.pf .time-year > h3 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.pf .time-year > ol {
+  display: grid;
+  gap: 1.8rem;
+  margin-left: 0.4rem;
+  padding-left: 1.6rem;
+  border-left: 2px solid var(--line);
+}
+.pf .time-i {
+  position: relative;
+  display: grid;
+  gap: 0.4rem;
+  justify-items: start;
+}
+/* the dot on the line */
+.pf .time-i::before {
+  content: "";
+  position: absolute;
+  left: calc(-1.6rem - 1px);
+  top: 0.45rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px var(--bg);
+  transform: translateX(-50%);
+}
+.pf .time-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+.pf .time-top .when {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--accent);
+}
+.pf .time-i h4 {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.pf .time-i > p:not(.time-top) {
+  color: var(--ink-2);
+  font-size: 0.93rem;
+  max-width: 40rem;
+}
+.pf .time-i .btn {
+  margin-top: 0.3rem;
+}
+
+/* figures under a section, and the depth under the platform's diagram */
+.pf .proof {
+  margin-top: 1.6rem;
+}
+.pf .fine {
+  color: var(--ink-2);
+  font-size: 0.86rem;
+  margin-top: 0.8rem;
+}
+.pf .depth {
+  display: grid;
+  gap: 3rem;
+  margin-top: 2.4rem;
+}
+.pf .depth .lead {
+  color: var(--ink-2);
+  margin: -0.8rem 0 1.4rem;
+}
+
 /* the same ideas on one server */
 .pf .vps-grid {
   display: grid;

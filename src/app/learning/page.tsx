@@ -1,12 +1,20 @@
+import ActiveProjects from "@/components/portfolio/ActiveProjects";
+import HostingStory from "@/components/portfolio/HostingStory";
+import LabsStory from "@/components/portfolio/LabsStory";
 import Patterns from "@/components/portfolio/Patterns";
 import PortfolioShell from "@/components/portfolio/PortfolioShell";
 import SiteFooter from "@/components/portfolio/SiteFooter";
 import TerraformJourney from "@/components/portfolio/TerraformJourney";
+import Timeline from "@/components/portfolio/Timeline";
 import {
+  activeProjects,
+  hostingStory,
+  labsStory,
   newsletter,
   patterns,
   patternsSection,
   terraformJourney,
+  timeline,
 } from "@/content/portfolio";
 import { withOverrides } from "@/content/editable";
 import { isShown } from "@/content/sections";
@@ -17,7 +25,7 @@ import { fontVars } from "../fonts";
 export const metadata = {
   title: "Learning",
   description:
-    "How my Terraform went from one EC2 instance to a production stack, one idea at a time.",
+    "What I am building now, how this site moved from Vercel to AWS to my own Kubernetes platform, and the road from medicine to engineering.",
   alternates: { canonical: "/learning" },
 };
 
@@ -30,6 +38,16 @@ export default async function LearningPage() {
   const homeContact = isShown(layoutFor("home", o), "contact");
 
   const parts: Record<string, React.ReactNode> = {
+    active: (
+      <ActiveProjects
+        content={withOverrides("activeProjects", activeProjects, o)}
+      />
+    ),
+    hosting: (
+      <HostingStory content={withOverrides("hostingStory", hostingStory, o)} />
+    ),
+    labs: <LabsStory content={withOverrides("labsStory", labsStory, o)} />,
+    timeline: <Timeline content={withOverrides("timeline", timeline, o)} />,
     journey: (
       <TerraformJourney
         content={withOverrides("terraformJourney", terraformJourney, o)}
