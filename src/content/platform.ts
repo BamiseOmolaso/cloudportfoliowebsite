@@ -38,7 +38,7 @@ export const platformRelease = {
   rows: [
     {
       from: "Open a pull request",
-      to: "Lint, type checks, tests and a secret scan run on every change.",
+      to: "Lint, type checks and tests run when the website's code changes. A secret scan runs every time.",
     },
     {
       from: "Build the image once",
