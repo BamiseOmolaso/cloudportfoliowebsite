@@ -4,8 +4,8 @@
 # The exact images to run: a fixed tag `sha-<commit>` (never `latest`) plus the digest, which
 # cannot be moved. scripts/release.sh writes these two lines, so keep each one on a single line.
 images:
-  web: ghcr.io/bamiseomolaso/cloudportfoliowebsite:sha-07ae96e@sha256:813d853d10bfba4db321773c193c57c37c59fc600d3d829cd44ab9673c196906
-  migrator: ghcr.io/bamiseomolaso/cloudportfoliowebsite-migrator:sha-07ae96e@sha256:8b88c1059805c141a965b80d9c3d3eca4140af16b3260a8e7631b09416a7488f
+  web: ghcr.io/bamiseomolaso/cloudportfoliowebsite:sha-1fdfac2@sha256:35a3af9c28ad743546278a6a58ff0686d32ffd40ff2904eb217ae105c207251f
+  migrator: ghcr.io/bamiseomolaso/cloudportfoliowebsite-migrator:sha-1fdfac2@sha256:0d0ed3f90598920b71d8a064a8e0b6d17bd8e596023f7151ed6fadff4305837e
 
 replicas: 1 # one node with 4 GB: a second copy would only add memory pressure
 
