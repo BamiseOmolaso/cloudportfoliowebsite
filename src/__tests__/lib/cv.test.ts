@@ -1,4 +1,5 @@
-import { cvHref, cvKey, isPdf, parseTags } from "@/lib/cv";
+import { cvHref, cvKey, docxOf, isDocx, isPdf, parseTags } from "@/lib/cv";
+import { zipOf } from "../utils/zip";
 
 const bytes = (s: string) => Uint8Array.from(Buffer.from(s));
 
@@ -7,6 +8,27 @@ describe("CV file rules", () => {
     expect(isPdf(bytes("%PDF-1.7 ..."))).toBe(true);
     expect(isPdf(bytes("<svg></svg>"))).toBe(false);
     expect(isPdf(bytes("%PD"))).toBe(false);
+  });
+
+  it("accepts a Word file by what is inside it, not by its name", () => {
+    const word = ["[Content_Types].xml", "word/document.xml"];
+    expect(isDocx(zipOf(word))).toBe(true);
+    expect(isDocx(zipOf(["photo.png"]))).toBe(false); // a plain zip
+    expect(isDocx(zipOf([...word, "word/vbaProject.bin"]))).toBe(false); // macros
+    expect(isDocx(bytes("%PDF-1.7 ..."))).toBe(false); // a renamed PDF
+  });
+
+  it("refuses damaged zips instead of failing", () => {
+    const good = zipOf(["[Content_Types].xml", "word/document.xml"]);
+    for (let n = 0; n < good.length; n += 7)
+      expect(isDocx(good.slice(0, n))).toBe(false);
+    const lying = Uint8Array.from(good);
+    lying.set([0xff, 0xff, 0xff, 0xff], good.length - 6); // the list starts "past the end"
+    expect(isDocx(lying)).toBe(false);
+  });
+
+  it("names the Word file after the PDF", () => {
+    expect(docxOf("cv/A_CV.pdf")).toBe("cv/A_CV.docx");
   });
 
   it("builds a readable file address from the name", () => {

@@ -354,7 +354,7 @@ model MediaAsset {
 // ============================================
 // CVs shown on /cv, managed at Admin > CVs
 // ============================================
-// The PDF is in object storage under cv/. "visible" decides whether the site lists it.
+// The PDF is in object storage under cv/, and so is the optional Word copy (same name, .docx). "visible" decides whether the site lists it.
 
 model Cv {
   id            String   @id @default(uuid())
@@ -367,6 +367,8 @@ model Cv {
   visible       Boolean  @default(false)
   position      Int      @default(0)
   fileUpdatedAt DateTime @default(now()) @map("file_updated_at") @db.Timestamptz
+  docxSize      Int?     @map("docx_size")
+  docxUpdatedAt DateTime? @map("docx_updated_at") @db.Timestamptz
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   @@index([position])
