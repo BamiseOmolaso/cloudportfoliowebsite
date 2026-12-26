@@ -67,7 +67,7 @@ export default async function LearningPage() {
       onHome={false}
       contactHref={homeContact ? undefined : "/contact"}
     >
-      <div className="wrap" id="main">
+      <div className="wrap page-top" id="main">
         {layout
           .filter((s) => s.visible)
           .map((s) => (

@@ -861,8 +861,7 @@ export const terraformJourney = {
 export const activeProjects = {
   label: "Active projects",
   title: "What I'm building now.",
-  intro:
-    "Work in progress, shown as it is. Where the code is private, I say so.",
+  intro: "Work in progress, shown as it is.",
   items: [
     {
       title: "Production platform",
@@ -880,7 +879,7 @@ export const activeProjects = {
       body: "Six local labs for Linux, DevOps, generative AI, security, code and system design, with one page to run them all. I'm working through them now.",
       image: {
         src: "/images/learning/labs.webp",
-        alt: "The labs' own page, showing an architecture diagram of the DevOps lab, with a menu for all six labs.",
+        alt: "The labs' own page, showing an architecture diagram of the Linux lab, with a menu for all six labs.",
       },
       link: { label: "How they are built", href: "/learning#labs" },
     },

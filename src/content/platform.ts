@@ -9,10 +9,10 @@ const guide = (file: string) =>
   `https://github.com/BamiseOmolaso/cloudportfoliowebsite/blob/main/docs/infra/${file}`;
 
 export const platformProof: { note: string; stats: Stat[] } = {
-  note: "Measured, and written down in the guides. The first two were timed on a small test app on the same cluster.",
+  note: "The first two were timed on a small test app on the same cluster, and the third on a real backup. The last is the backup schedule, not a measurement.",
   stats: [
     {
-      value: "33 to 81 s",
+      value: "33–81 s",
       label: "from merging a change to Argo CD applying it",
     },
     {
@@ -118,11 +118,11 @@ export const platformDecisions = {
     },
     {
       from: "Closed network by default",
-      to: "Network policies let only the website and the backup job reach the database. Everything else is refused.",
+      to: "Network policies let only the website and the backup jobs reach the database. Everything else is refused.",
     },
     {
-      from: "Least privilege for every container",
-      to: "No root user, a read-only file system and no extra powers, so a break-in can do less.",
+      from: "Least privilege for the website",
+      to: "It runs without root, with a read-only file system and no extra powers, so a break-in can do less.",
     },
     {
       from: "Policy checks report before they block",

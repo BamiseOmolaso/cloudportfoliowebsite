@@ -1010,6 +1010,7 @@
   background: var(--surface);
   padding: 1.3rem 1.2rem;
   display: grid;
+  align-content: start;
   gap: 0.3rem;
 }
 .pf .stat b {
