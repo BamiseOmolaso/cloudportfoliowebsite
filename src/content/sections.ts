@@ -4,7 +4,7 @@
  *
  * The choice for a page is stored as one row in `site_content`: key "layout.<page>", value
  * a JSON list such as [{"id":"work","visible":false},{"id":"tools","visible":true}]. The
- * list's order is the page's order. No row means "the default order, everything shown".
+ * list's order is the page's order. No row means "the default order and visibility".
  * Sections that are pinned (the page's opening) always come first and are always shown.
  */
 
@@ -34,20 +34,14 @@ export const SECTIONS: Record<PageKey, SectionDef[]> = {
       description: "Two doors: the data projects and the cloud projects.",
     },
     {
-      id: "tools",
-      label: "Technical tools",
-      description: "The moving row of tool logos.",
+      id: "platform",
+      label: "The platform",
+      description: "This site's platform, with its diagram and three steps.",
     },
-    { id: "results", label: "Numbers", description: "The headline figures." },
     {
       id: "work",
       label: "Projects",
       description: "The three featured projects.",
-    },
-    {
-      id: "platform",
-      label: "The platform",
-      description: "This site's platform, with its diagram and three steps.",
     },
     {
       id: "timeline",
@@ -55,25 +49,46 @@ export const SECTIONS: Record<PageKey, SectionDef[]> = {
       description: "The newest three entries, with a link to the rest.",
     },
     {
+      id: "contact",
+      label: "Contact",
+      description: "The closing call to action and copy-email button.",
+    },
+    // Off to keep Home short. Each can be switched on at Admin > Pages > Home.
+    {
+      id: "tools",
+      label: "Technical tools",
+      description: "The moving row of tool logos.",
+      hiddenByDefault: true,
+    },
+    {
+      id: "results",
+      label: "Numbers",
+      description: "The headline figures.",
+      hiddenByDefault: true,
+    },
+    {
       id: "pipeline",
       label: "Commit to production",
       description: "The deployment pipeline you can run.",
+      hiddenByDefault: true,
     },
     {
       id: "patterns",
       label: "Infrastructure patterns",
       description: "Two patterns, with a link to the rest.",
+      hiddenByDefault: true,
     },
     {
       id: "posts",
       label: "Latest posts",
       description: "The newest blog posts.",
+      hiddenByDefault: true,
     },
-    { id: "youtube", label: "YouTube", description: "The teaching channel." },
     {
-      id: "contact",
-      label: "Contact",
-      description: "The closing call to action and copy-email button.",
+      id: "youtube",
+      label: "YouTube",
+      description: "The teaching channel.",
+      hiddenByDefault: true,
     },
   ],
   about: [
@@ -136,6 +151,11 @@ export const SECTIONS: Record<PageKey, SectionDef[]> = {
       id: "release",
       label: "How a change goes live",
       description: "From pull request to Argo CD.",
+    },
+    {
+      id: "pipeline",
+      label: "Run the pipeline",
+      description: "The release pipeline a visitor can run.",
     },
     {
       id: "layers",

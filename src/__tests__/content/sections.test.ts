@@ -26,10 +26,17 @@ describe("sections", () => {
 });
 
 describe("resolveSections", () => {
-  it("is the default order with everything shown when nothing is stored", () => {
+  it("is the default order and visibility when nothing is stored", () => {
     const l = resolveSections("home");
     expect(ids(l)).toEqual(SECTIONS.home.map((d) => d.id));
-    expect(l.every((s) => s.visible)).toBe(true);
+    expect(ids(l.filter((s) => s.visible))).toEqual([
+      "hero",
+      "tracks",
+      "platform",
+      "work",
+      "timeline",
+      "contact",
+    ]);
     expect(isDefaultLayout("home", l)).toBe(true);
   });
 
@@ -77,11 +84,12 @@ describe("resolveSections", () => {
     expect(l[0].visible).toBe(true);
   });
 
-  it("adds a section the stored value does not know about, at the end and shown", () => {
+  it("adds a section the stored value does not know about, at the end and at its default", () => {
     const l = resolveSections("home", [{ id: "contact", visible: true }]);
     expect(ids(l)[1]).toBe("contact");
     expect(ids(l)).toHaveLength(SECTIONS.home.length);
-    expect(l.at(-1)?.visible).toBe(true);
+    expect(isShown(l, "work")).toBe(true);
+    expect(isShown(l, "youtube")).toBe(false);
   });
 
   it("falls back to the default for broken stored values", () => {

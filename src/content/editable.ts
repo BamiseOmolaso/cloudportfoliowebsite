@@ -20,6 +20,7 @@ import {
   newsletter,
   patterns,
   patternsSection,
+  pipeline,
   platformFeature,
   profile,
   record,
@@ -213,6 +214,11 @@ export const EDITABLE_PAGES: EditablePage[] = [
       group("How a change goes live", "platformRelease", {
         ...platformRelease,
         rows: undefined,
+      }),
+      group("Run the pipeline", "pipeline", {
+        ...pipeline,
+        stages: undefined,
+        failAt: undefined,
       }),
       group("What I built", "platformLayers", {
         ...platformLayers,

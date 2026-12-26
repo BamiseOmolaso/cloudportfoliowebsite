@@ -10,12 +10,18 @@ const N = pipeline.stages.length;
 
 /**
  * The commit-to-production pipeline as something you can run. Tick
- * "Break a test" and the run stops at the tests: nothing is built, nothing
- * reaches AWS, and production keeps serving the last good version.
+ * "Break a test" and the run stops at the tests: the change does not reach main.
  * Security scans are shown as "reported" because in the real pipeline they
  * report rather than block.
  */
-export default function PipelineDemo() {
+export default function PipelineDemo({
+  content = pipeline,
+  embedded = false,
+}: {
+  content?: typeof pipeline;
+  /** Inside a project's page: the smaller heading used there. */
+  embedded?: boolean;
+}) {
   const [status, setStatus] = useState<Status[]>(() =>
     Array.from({ length: N }, () => "pass"),
   );
@@ -106,12 +112,19 @@ export default function PipelineDemo() {
   };
 
   return (
-    <section className="block rise" id="pipeline">
-      <div className="sec-head">
-        <span className="label">{pipeline.label}</span>
-        <h2>{pipeline.title}</h2>
-        {pipeline.intro && <p>{pipeline.intro}</p>}
-      </div>
+    <section className={embedded ? "" : "block rise"} id="pipeline">
+      {embedded ? (
+        <>
+          <h2 className="embed-title">{content.title}</h2>
+          {content.intro && <p className="lead">{content.intro}</p>}
+        </>
+      ) : (
+        <div className="sec-head">
+          <span className="label">{content.label}</span>
+          <h2>{content.title}</h2>
+          {content.intro && <p>{content.intro}</p>}
+        </div>
+      )}
       <div className="pipe">
         <div className="pipe-ctl">
           <button
@@ -148,26 +161,26 @@ export default function PipelineDemo() {
         <p className="pipe-note" aria-live="polite">
           {note === "last" && (
             <>
-              <b>Last run passed.</b> {pipeline.notes.idle}
+              <b>Last run passed.</b> {content.notes.idle}
             </>
           )}
           {note === "running" && (
             <>
-              <b>Running.</b> {pipeline.notes.running}
+              <b>Running.</b> {content.notes.running}
             </>
           )}
           {note === "passed" && (
             <>
-              <b>Run passed.</b> {pipeline.notes.idle}
+              <b>Run passed.</b> {content.notes.idle}
             </>
           )}
           {note === "failed" && (
             <>
-              <b>Pipeline stopped at the tests.</b> {pipeline.notes.failed}
+              <b>Pipeline stopped at the tests.</b> {content.notes.failed}
             </>
           )}
         </p>
-        <p className="pipe-foot">{pipeline.footnote}</p>
+        <p className="pipe-foot">{content.footnote}</p>
       </div>
     </section>
   );

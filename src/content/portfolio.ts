@@ -363,9 +363,9 @@ export const stats: Stat[] = [
 
 export const pipeline = {
   label: "Delivery",
-  title: "From commit to production.",
+  title: "Run the pipeline",
   intro:
-    "Run the pipeline to see the steps. If you break a test, the release stops and the live site stays as it was.",
+    "If you break a test, the release stops and the live site stays as it was.",
   stages: [
     { title: "Open a pull request" },
     { title: "Lint and type-check" },

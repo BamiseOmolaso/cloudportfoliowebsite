@@ -129,7 +129,7 @@ export default function PortfolioShell({
       className={`pf ${bar ? "pf-bar " : ""}${className}`}
       data-theme={theme}
     >
-      <a className="skip" href={away ? "#main" : "#proof"}>
+      <a className="skip" href="#main">
         {away ? "Skip to content" : "Skip the intro"}
       </a>
       <div

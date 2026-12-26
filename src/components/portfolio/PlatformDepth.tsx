@@ -7,10 +7,12 @@ import {
   platformProof,
   platformRelease,
 } from "@/content/platform";
+import { pipeline } from "@/content/portfolio";
 import { layoutKey, resolveSections } from "@/content/sections";
 import ActionLink from "./ActionLink";
 import { ToolChip } from "./BrandIcon";
 import MapRows from "./MapRows";
+import PipelineDemo from "./PipelineDemo";
 import StatGrid from "./StatGrid";
 
 /**
@@ -43,6 +45,9 @@ export default function PlatformDepth({
         {release.intro && <p className="lead">{release.intro}</p>}
         <MapRows rows={release.rows} />
       </section>
+    ),
+    pipeline: (
+      <PipelineDemo content={withEdits("pipeline", pipeline, edits)} embedded />
     ),
     layers: (
       <section aria-labelledby="layers">

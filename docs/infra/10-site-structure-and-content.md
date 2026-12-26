@@ -448,10 +448,10 @@ not touched: only which ones appear and in what order. This follows the wedding 
 
 | Page | Sections you can arrange |
 |---|---|
-| Home | Technical tools, Numbers, Projects, The platform, Commit to production, Infrastructure patterns, Latest posts, YouTube, Contact. The **Hero** is always first and always shown |
+| Home | Shown: Choose a path, The platform, Projects, Timeline, Contact. **Off** unless you switch them on: Technical tools, Numbers, Commit to production, Infrastructure patterns, Latest posts, YouTube. The **Hero** is always first and always shown |
 | About | Experience and certifications, Why a doctor, Contact |
 | Learning | Active projects, Hosting, How the labs are built, Timeline, Terraform journey, Infrastructure patterns |
-| Production platform | Figures, How a change goes live, What I built, Kubernetes decisions, Incidents |
+| Production platform | Figures, How a change goes live, Run the pipeline, What I built, Kubernetes decisions, Incidents |
 | Contact | Client work line: **off** unless you switch it on |
 
 The newsletter box and footer stay at the bottom of every page, and the footer has no

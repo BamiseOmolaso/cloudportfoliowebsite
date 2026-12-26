@@ -18,6 +18,7 @@ import {
   newsletter,
   patterns,
   patternsSection,
+  pipeline,
   platformFeature,
   profile,
   timeline,
@@ -41,11 +42,11 @@ export const metadata = { alternates: { canonical: "/" } };
 export const dynamic = "force-dynamic";
 
 // The landing page, in the order a visitor decides to hire someone:
-//   Attention  the hero and the tools I build with
-//   Interest   the numbers, featured projects, the platform this site runs on, how a change
-//              ships, the patterns I use, then the latest posts
-//   Desire     the teaching channel
+//   Attention  the hero, then a choice: data or cloud
+//   Interest   the platform this site runs on, the featured projects, the newest timeline entries
 //   Action     one clear way to get in touch
+// The other sections (tools, numbers, pipeline, patterns, posts, YouTube) are off by default to
+// keep the page short, and can be switched on at Admin > Pages > Home.
 // Each section shows a few items and links to a full page, so nothing is said twice:
 //   /projects, /blog   the full lists (managed in the admin panel)
 //   /projects/production-platform-on-hetzner   the platform in full
@@ -83,7 +84,7 @@ export default async function HomePage() {
     timeline: (
       <Timeline limit={3} content={withEdits("timeline", timeline, o)} />
     ),
-    pipeline: <PipelineDemo />,
+    pipeline: <PipelineDemo content={withEdits("pipeline", pipeline, o)} />,
     patterns: (
       <Patterns
         limit={2}
@@ -105,7 +106,11 @@ export default async function HomePage() {
         {layout
           .filter((s) => s.visible)
           .map((s) => (
-            <Fragment key={s.id}>{parts[s.id]}</Fragment>
+            <Fragment key={s.id}>
+              {parts[s.id]}
+              {/* Where "Skip to content" lands: just after the opening. */}
+              {s.id === "hero" && <div id="main" tabIndex={-1} />}
+            </Fragment>
           ))}
         <SiteFooter
           newsletter={withEdits("newsletter", newsletter, o)}
