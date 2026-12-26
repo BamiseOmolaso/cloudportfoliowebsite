@@ -194,3 +194,18 @@ describe("history", () => {
     expect(content.size).toBe(0);
   });
 });
+
+describe("an edit to one text of a list that has since been saved as a whole", () => {
+  it("can't be put back, because it would change nothing", async () => {
+    content.clear();
+    saves = [];
+    await saveEdits("learning", [{ key: "patterns.0.title", value: "One" }]);
+    const [{ id }] = await list();
+    content.set("list.patterns", "[]");
+    expect((await restore(id)).status).toBe(409);
+    expect(content.get("patterns.0.title")).toBe("One");
+    content.delete("list.patterns");
+    expect((await restore(id)).status).toBe(200);
+    expect(content.has("patterns.0.title")).toBe(false);
+  });
+});

@@ -42,7 +42,13 @@ export interface PipelineStage {
 }
 
 export type PatternVisual =
-  "three-tier" | "iam" | "oidc" | "environments" | "secrets" | "defence";
+  | "none"
+  | "three-tier"
+  | "iam"
+  | "oidc"
+  | "environments"
+  | "secrets"
+  | "defence";
 
 export interface Pattern {
   visual: PatternVisual;
@@ -84,7 +90,7 @@ export interface TerraformStep {
   title: string;
   body: string;
   concept: string;
-  href: string;
+  href?: string;
 }
 
 export interface VpsTab {
@@ -401,9 +407,9 @@ export const patternsSection = {
 export const patterns: Pattern[] = [
   {
     visual: "three-tier",
-    title: "Three-tier separation",
+    title: "Three-tier architecture",
     body: "The load balancer, the containers and the database are separate layers with one job each, and each accepts traffic only from the layer in front of it. Only the database holds state.",
-    usedIn: "this site, end to end",
+    usedIn: "the AWS version of this site",
   },
   {
     visual: "iam",

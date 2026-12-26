@@ -539,6 +539,16 @@ How the reports reach the site:
 Cloudflare Access protects `/api/admin` but not `/api/webhooks`, which is what lets Resend
 reach it. Check that no Access rule covers `/api/webhooks`.
 
+### Finding a piece of text
+
+At the top of **Admin → Pages**, type words you see on the site under **Find text to edit**. Each
+result opens the page editor at the right box, with its card open. It searches the current text
+(your edits included), section names, projects and blog posts, drafts too.
+
+Patterns, Terraform steps and the "Why a doctor" habits are cards, like jobs and the timeline: open
+one to edit it, or add, hide, move and remove them. Words inside drawings, menu names and a few
+headings are still changed in the code.
+
 ### Undoing an edit (History)
 
 Each save at **Admin → Pages** and **Site focus** keeps what it replaced (`site_content_history`).

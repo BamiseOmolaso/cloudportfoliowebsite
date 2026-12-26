@@ -181,7 +181,10 @@ export const EDITABLE_PAGES: EditablePage[] = [
       "Where I have worked, what I hold, and why a doctor. Headings, jobs and certifications.",
     groups: [
       group("Record heading", "record", record),
-      group("Why a doctor", "clinical", clinical),
+      group("Why a doctor heading", "clinical", {
+        ...clinical,
+        rows: undefined,
+      }),
     ],
   },
   {
@@ -208,9 +211,11 @@ export const EDITABLE_PAGES: EditablePage[] = [
         ...timeline,
         entries: undefined,
       }),
-      group("Terraform journey", "terraformJourney", terraformJourney),
+      group("Terraform journey heading", "terraformJourney", {
+        ...terraformJourney,
+        steps: undefined,
+      }),
       group("Patterns heading", "patternsSection", patternsSection),
-      group("Patterns", "patterns", patterns, "Pattern"),
     ],
   },
   {
@@ -288,12 +293,17 @@ export const pagePaths = (page: EditablePage): Set<string> =>
 export const MAX_TEXT_LENGTH = 2000;
 
 /**
- * Jobs and certifications were edited one text at a time before they became lists. Those saved
- * edits still count until the list itself is saved.
+ * These were edited one text at a time before they became lists. Those saved edits still count
+ * until the list itself is saved.
  */
-const EARLIER = [
-  group("", "experience", experience),
-  group("", "certifications", certifications),
+export const EARLIER: EditableGroup[] = [
+  group("Jobs", "experience", experience, "Job"),
+  group("Certifications", "certifications", certifications, "Certification"),
+  group("Patterns", "patterns", patterns, "Pattern"),
+  group("Terraform journey", "terraformJourney", {
+    steps: terraformJourney.steps,
+  }),
+  group("Why a doctor", "clinical", { rows: clinical.rows }),
 ];
 
 /** Every editable path on the site: the only paths an edit may ever change. */

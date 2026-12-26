@@ -10,6 +10,7 @@ export interface ListField {
   label: string;
   kind: "text" | "textarea" | "select" | "switch" | "words" | "link" | "image";
   options?: string[];
+  optionLabels?: Record<string, string>;
   optional?: boolean;
   help?: string;
 }
@@ -37,15 +38,24 @@ export default function ListEditor({
   onChange,
   onReset,
   saving,
+  find = "",
 }: {
   list: PageList;
   items: FlatItem[];
   onChange: (items: FlatItem[]) => void;
   onReset: () => void;
   saving: boolean;
+  /** The id of a box to start with, from the search: its item is open. */
+  find?: string;
 }) {
   // Which item is open for editing. One at a time keeps a long list readable.
-  const [open, setOpen] = useState<number | null>(null);
+  const [open, setOpen] = useState<number | null>(() => {
+    const start = `list-${list.id}-`;
+    const index = find.startsWith(start)
+      ? parseInt(find.slice(start.length), 10)
+      : NaN;
+    return index < items.length ? index : null;
+  });
 
   const set = (index: number, key: string, value: string | boolean) =>
     onChange(
@@ -209,7 +219,9 @@ export default function ListEditor({
                             onChange={(e) => set(i, f.key, e.target.value)}
                           >
                             {f.options?.map((o) => (
-                              <option key={o}>{o}</option>
+                              <option key={o} value={o}>
+                                {f.optionLabels?.[o] ?? o}
+                              </option>
                             ))}
                           </select>
                         ) : f.kind === "textarea" ? (

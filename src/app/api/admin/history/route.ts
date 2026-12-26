@@ -6,6 +6,7 @@ import {
   PLACES,
   describeChange,
   fitsSite,
+  replacedBy,
   type Change,
 } from "@/content/history";
 import { saveEdits } from "@/lib/content-history";
@@ -62,7 +63,13 @@ export const POST = secureAdminRoute(async (request: NextRequest) => {
         { status: 404 },
       );
     const changes = changesOf(save.changes);
-    if (!changes.every((c) => fitsSite(c.key, c.before)))
+    // An edit to one text of a list does nothing once the whole list has been saved.
+    const keys = changes.map((c) => c.key);
+    const lists = changes.flatMap((c) => replacedBy(c.key) ?? []);
+    const replaced = await db.siteContent.findMany({
+      where: { key: { in: lists.filter((k) => !keys.includes(k)) } },
+    });
+    if (replaced.length > 0 || !changes.every((c) => fitsSite(c.key, c.before)))
       return NextResponse.json(
         {
           error:
