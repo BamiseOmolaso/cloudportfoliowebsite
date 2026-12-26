@@ -45,6 +45,7 @@ export function Record({
             {content.registration && (
               <div className="item">
                 <span>{content.registration}</span>
+                <span className="yr">{content.registrationYear}</span>
               </div>
             )}
             {certs.map((c, i) => (

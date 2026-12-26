@@ -25,6 +25,7 @@ export const dynamic = "force-dynamic";
 
 export default async function CvPage() {
   const [o, cvs] = await Promise.all([getOverrides(), getVisibleCvs()]);
+  const gmc = recordFor(o);
   const homeContact = isShown(layoutFor("home", o), "contact");
 
   return (
@@ -37,7 +38,9 @@ export default async function CvPage() {
         <CvList
           cvs={cvs.filter((c) => isInFocus(o, "cv", c.id, c.name))}
           certifications={withEdits("certifications", certifications, o)}
-          registration={recordFor(o).registration}
+          registration={
+            gmc.registration && `${gmc.registration} (${gmc.registrationYear})`
+          }
           contactHref={homeContact ? "/#contact" : "/contact"}
         />
         <SiteFooter
