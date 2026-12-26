@@ -469,6 +469,8 @@ export function toFlat(def: ListDef, item: unknown): FlatItem {
   }
   const audience = (item as { audience?: unknown } | null)?.audience;
   if (isFocus(audience)) flat.audience = audience;
+  if ((item as { hidden?: unknown } | null)?.hidden === true)
+    flat.hidden = true;
   return flat;
 }
 
@@ -574,13 +576,13 @@ export function withEdits<T>(
   for (const def of LISTS) {
     if (def.root !== root) continue;
     const saved = savedList(def, overrides);
-    if (!saved && focus === "both") continue;
-    const shown = (i: FlatItem) => fits(audienceFor(def, i), focus);
+    const shown = (i: FlatItem) =>
+      !i.hidden && fits(audienceFor(def, i), focus);
     const current = (
       def.prop ? (content as Record<string, unknown>)[def.prop] : content
     ) as unknown[];
     const items = saved
-      ? saved.filter((i) => !i.hidden && shown(i)).map((i) => toItem(def, i))
+      ? saved.filter(shown).map((i) => toItem(def, i))
       : current.filter((i) => shown(toFlat(def, i)));
     content = def.prop ? { ...(content as object), [def.prop]: items } : items;
   }

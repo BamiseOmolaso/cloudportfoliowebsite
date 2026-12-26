@@ -167,6 +167,8 @@ export interface Certification {
   year: string;
   /** The version of the site it belongs to; both when left out. */
   audience?: "both" | "cloud" | "data";
+  /** In the admin list, but not on the site until it is switched on. */
+  hidden?: boolean;
 }
 
 export interface ClinicalMapping {
@@ -357,9 +359,10 @@ export const stats: Stat[] = [
     label: "environments (dev, staging, prod) from one Terraform codebase",
   },
   {
-    value: "5",
-    to: 5,
-    label: "certifications, including AWS Solutions Architect Associate",
+    value: "3",
+    to: 3,
+    label:
+      "AWS and HashiCorp certifications, including Solutions Architect Associate",
   },
 ];
 
@@ -485,10 +488,63 @@ export const certifications: Certification[] = [
   },
   { name: "ALX Cloud Computing Professional", year: "2025", audience: "cloud" },
   { name: "AWS Certified Cloud Practitioner", year: "2024", audience: "cloud" },
+  { name: "AWS Academy Cloud Architecting", year: "2024", audience: "cloud" },
+  { name: "IBM Machine Learning with Python", year: "2024", audience: "data" },
   {
     name: "Google Data Analytics Professional",
     year: "2023",
     audience: "data",
+  },
+  { name: "Udacity Data Analyst Nanodegree", year: "2023", audience: "data" },
+  {
+    name: "WorldQuant University Applied Data Science Lab",
+    year: "2023",
+    audience: "data",
+  },
+  { name: "IBM Data Analysis with Python", year: "2023", audience: "data" },
+  { name: "McKinsey Forward Program", year: "2023" },
+  // Shorter courses: in the admin list, but off until switched on there.
+  {
+    name: "IBM Python Project for Data Science",
+    year: "2023",
+    audience: "data",
+    hidden: true,
+  },
+  {
+    name: "IBM Data Visualization and Dashboard Essentials",
+    year: "2023",
+    audience: "data",
+    hidden: true,
+  },
+  {
+    name: "IBM Introduction to Data Analytics",
+    year: "2023",
+    audience: "data",
+    hidden: true,
+  },
+  {
+    name: "IBM Tools for Data Science",
+    year: "2023",
+    audience: "data",
+    hidden: true,
+  },
+  {
+    name: "IBM Excel Basics for Data Analysis",
+    year: "2023",
+    audience: "data",
+    hidden: true,
+  },
+  {
+    name: "IBM What is Data Science?",
+    year: "2022",
+    audience: "data",
+    hidden: true,
+  },
+  {
+    name: "Google Foundations: Data, Data, Everywhere",
+    year: "2022",
+    audience: "data",
+    hidden: true,
   },
 ];
 

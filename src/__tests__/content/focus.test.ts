@@ -95,9 +95,10 @@ describe("lists and wording", () => {
   });
   it("show each side its own certifications and project cards", () => {
     const names = withEdits("certifications", certifications, data);
-    expect(names.map((c) => c.name)).toEqual([
+    expect(names.map((c) => c.name)).toContain(
       "Google Data Analytics Professional",
-    ]);
+    );
+    expect(names.some((c) => c.audience === "cloud" || c.hidden)).toBe(false);
     expect(withEdits("projectCards", projectCards, data)).toEqual([]);
     expect(withEdits("dataProjectCards", dataProjectCards, data)).toHaveLength(
       dataProjects.length,

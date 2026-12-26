@@ -38,11 +38,16 @@ describe("the lists", () => {
       const checked = checkList({ ...l, newestFirst: false }, flat);
       expect(checked).toEqual({ items: flat });
       const content = l.prop ? { [l.prop]: l.defaults } : l.defaults;
-      const out = withEdits<unknown>(l.root, content, save(l.id, flat));
-      const items = (
-        l.prop ? (out as Record<string, unknown>)[l.prop] : out
-      ) as unknown[];
-      expect(items.map((i) => toFlat(l, i))).toEqual(flat);
+      const shown = (edits: Record<string, string>) => {
+        const out = withEdits<unknown>(l.root, content, edits);
+        return (
+          (l.prop ? (out as Record<string, unknown>)[l.prop] : out) as unknown[]
+        ).map((i) => toFlat(l, i));
+      };
+      // Items that are off in the code stay off, saved or not.
+      const visible = flat.filter((i) => !i.hidden);
+      expect(shown(save(l.id, flat))).toEqual(visible);
+      expect(shown({})).toEqual(visible);
     },
   );
 });
