@@ -16,12 +16,15 @@ const allFields = EDITABLE_PAGES.flatMap((p) =>
 );
 
 describe("editable pages", () => {
-  it("covers Home, About, Learning, Contact and the footer", () => {
+  it("covers Home, About, Learning, the platform, Contact and the footer", () => {
     expect(EDITABLE_PAGES.map((p) => p.id)).toEqual([
       "home",
       "about",
       "learning",
+      "platform",
       "contact",
+      "focus",
+      "notFound",
       "footer",
     ]);
     expect(pageById("home")?.title).toBe("Home");
@@ -48,7 +51,6 @@ describe("editable pages", () => {
   it("labels list items by what they are", () => {
     const labels = allFields.map((f) => f.label);
     expect(labels).toContain("Step 1 · Title");
-    expect(labels.some((l) => l.startsWith("Job 1"))).toBe(true);
     expect(labels.some((l) => l.startsWith("Pattern 1"))).toBe(true);
   });
 

@@ -112,7 +112,7 @@ const Footer = () => {
               </span>
             </Link>
             <p className="text-gray-400 text-sm">
-              Medical doctor → Cloud &amp; DevSecOps engineer
+              Medical doctor → Platform &amp; DevOps engineer
             </p>
             <div className="flex space-x-4">
               {socialLinks.map((social) => (

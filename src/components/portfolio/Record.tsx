@@ -5,6 +5,7 @@ import {
   record,
   writing,
 } from "@/content/portfolio";
+import MapRows from "./MapRows";
 
 /** Experience, certifications and skills. */
 export function Record({
@@ -26,8 +27,8 @@ export function Record({
         <div>
           <p className="sub">{content.experienceHeading}</p>
           <div className="tl">
-            {jobs.map((e) => (
-              <div className="tl-i" key={e.title}>
+            {jobs.map((e, i) => (
+              <div className="tl-i" key={i}>
                 <span className="when">{e.when}</span>
                 <div>
                   <h3>{e.title}</h3>
@@ -41,8 +42,14 @@ export function Record({
         <div>
           <p className="sub">{content.certificationsHeading}</p>
           <div>
-            {certs.map((c) => (
-              <div className="item" key={c.name}>
+            {content.registration && (
+              <div className="item">
+                <span>{content.registration}</span>
+                <span className="yr">{content.registrationYear}</span>
+              </div>
+            )}
+            {certs.map((c, i) => (
+              <div className="item" key={i}>
                 <span>{c.name}</span>
                 <span className="yr">{c.year}</span>
               </div>
@@ -66,16 +73,8 @@ export function Clinical({
         <span className="label">{content.label}</span>
         <h2>{content.title}</h2>
       </div>
-      <div className="map rise">
-        {content.rows.map((r) => (
-          <div className="map-r" key={r.from}>
-            <span className="a">{r.from}</span>
-            <span className="ar" aria-hidden="true">
-              →
-            </span>
-            <span className="b">{r.to}</span>
-          </div>
-        ))}
+      <div className="rise">
+        <MapRows rows={content.rows} />
       </div>
     </section>
   );

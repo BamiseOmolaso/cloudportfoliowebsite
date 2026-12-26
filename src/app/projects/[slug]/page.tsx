@@ -4,11 +4,16 @@ import FlowStrip from "@/components/portfolio/FlowStrip";
 import BrandIcon from "@/components/portfolio/BrandIcon";
 import { projectSlug, projects } from "@/content/portfolio";
 import { notFound } from "next/navigation";
+import { guardItem } from "@/lib/focus";
 import Link from "next/link";
 import Image from "next/image";
 import { format } from "date-fns";
 import { sanitizeHtmlServer } from "@/lib/sanitize-server";
+import { getOverrides } from "@/lib/site-content";
 import type { Metadata } from "next";
+
+// Text and lists edited in the admin panel are read per request.
+export const dynamic = "force-dynamic";
 
 interface Project {
   id: string;
@@ -132,6 +137,7 @@ export default async function ProjectPage({
   if (!project) {
     notFound();
   }
+  await guardItem("project", slug);
 
   // Handle content - check if it's a JSON string or HTML/Markdown
   let content = project.content;
@@ -307,7 +313,7 @@ export default async function ProjectPage({
         </article>
 
         {/* The curated projects have an architecture view. */}
-        <ProjectView slug={slug} />
+        <ProjectView slug={slug} edits={await getOverrides()} />
       </div>
     </div>
   );

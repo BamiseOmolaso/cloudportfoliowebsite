@@ -5,21 +5,25 @@ import SiteFooter from "@/components/portfolio/SiteFooter";
 import {
   certifications,
   clinical,
-  contact,
   experience,
   newsletter,
-  record,
 } from "@/content/portfolio";
-import { withOverrides } from "@/content/editable";
+import { withEdits } from "@/content/lists";
 import { isShown } from "@/content/sections";
-import { getOverrides, layoutFor, footerLocation } from "@/lib/site-content";
+import {
+  contactFor,
+  footerLocation,
+  getOverrides,
+  layoutFor,
+  recordFor,
+} from "@/lib/site-content";
 import { Fragment } from "react";
 import { fontVars } from "../fonts";
 
 export const metadata = {
   title: "About",
   description:
-    "Where Dr. Bamise Omolaso has worked, what they hold, why a doctor moved into cloud and DevSecOps, and what they write about.",
+    "Where Dr. Bamise Omolaso has worked, and the certifications they hold.",
   alternates: { canonical: "/about" },
 };
 
@@ -33,13 +37,13 @@ export default async function AboutPage() {
   const parts: Record<string, React.ReactNode> = {
     record: (
       <Record
-        content={withOverrides("record", record, o)}
-        jobs={withOverrides("experience", experience, o)}
-        certs={withOverrides("certifications", certifications, o)}
+        content={recordFor(o)}
+        jobs={withEdits("experience", experience, o)}
+        certs={withEdits("certifications", certifications, o)}
       />
     ),
-    clinical: <Clinical content={withOverrides("clinical", clinical, o)} />,
-    contact: <Contact content={withOverrides("contact", contact, o)} />,
+    clinical: <Clinical content={withEdits("clinical", clinical, o)} />,
+    contact: <Contact content={contactFor(o)} />,
   };
 
   return (
@@ -55,7 +59,7 @@ export default async function AboutPage() {
             <Fragment key={s.id}>{parts[s.id]}</Fragment>
           ))}
         <SiteFooter
-          newsletter={withOverrides("newsletter", newsletter, o)}
+          newsletter={withEdits("newsletter", newsletter, o)}
           location={footerLocation(o)}
         />
       </div>

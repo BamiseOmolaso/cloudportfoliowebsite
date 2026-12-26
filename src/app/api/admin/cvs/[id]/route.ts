@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { secureAdminRoute, handleError } from "@/lib/api-security";
-import { cvView, readCvUpload } from "@/lib/cv-admin";
+import { docxOf } from "@/lib/cv";
+import { cvNotFound, cvView, readCvUpload } from "@/lib/cv-admin";
 import { deleteObject, putObject } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
@@ -19,9 +20,6 @@ const changes = z
   })
   .partial()
   .strict();
-
-const notFound = () =>
-  NextResponse.json({ error: "CV not found" }, { status: 404 });
 
 /** Swap a CV with its neighbour in the list. */
 async function move(id: string, direction: "up" | "down") {
@@ -46,7 +44,7 @@ async function patchHandler(request: NextRequest, id: string) {
     const parsed = changes.safeParse(await request.json().catch(() => null));
     if (!parsed.success)
       return NextResponse.json({ error: "Invalid request" }, { status: 400 });
-    if (!(await db.cv.findUnique({ where: { id } }))) return notFound();
+    if (!(await db.cv.findUnique({ where: { id } }))) return cvNotFound();
     const { move: direction, ...data } = parsed.data;
     if (direction) await move(id, direction);
     if (Object.keys(data).length) await db.cv.update({ where: { id }, data });
@@ -60,7 +58,7 @@ async function patchHandler(request: NextRequest, id: string) {
 async function putHandler(request: NextRequest, id: string) {
   try {
     const cv = await db.cv.findUnique({ where: { id } });
-    if (!cv) return notFound();
+    if (!cv) return cvNotFound();
     const upload = await readCvUpload(request);
     if (upload instanceof NextResponse) return upload;
     await putObject(cv.key, upload.bytes, "application/pdf", "no-cache");
@@ -74,11 +72,12 @@ async function putHandler(request: NextRequest, id: string) {
   }
 }
 
-/** Remove the PDF from storage and the CV from the list. */
+/** Remove the files from storage and the CV from the list. */
 async function deleteHandler(id: string) {
   try {
     const cv = await db.cv.findUnique({ where: { id } });
-    if (!cv) return notFound();
+    if (!cv) return cvNotFound();
+    if (cv.docxUpdatedAt) await deleteObject(docxOf(cv.key));
     await deleteObject(cv.key);
     await db.cv.delete({ where: { id } });
     return NextResponse.json({ ok: true });

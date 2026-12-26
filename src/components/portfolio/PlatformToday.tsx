@@ -7,7 +7,7 @@ export default function PlatformToday() {
     <section className="block" id="today">
       <div className="sec-head rise">
         <h2>{hetznerView.heading}.</h2>
-        <p>{hetznerView.intro}</p>
+        {hetznerView.intro && <p>{hetznerView.intro}</p>}
       </div>
       <div className="rise">
         <StackTabs view={hetznerView} idPrefix="today" />

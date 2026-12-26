@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { saveEdits, type Edit } from "@/lib/content-history";
 import { secureAdminRoute, handleError } from "@/lib/api-security";
 import { MAX_TEXT_LENGTH, pageById, pagePaths } from "@/content/editable";
+import { checkList, listForAdmin, listKey, listsOf } from "@/content/lists";
 import {
   SECTIONS,
+  audienceOf,
   isDefaultLayout,
   isPageKey,
   layoutKey,
@@ -18,9 +21,19 @@ const putSchema = z.object({
   values: z.record(z.string(), z.string().max(MAX_TEXT_LENGTH)).default({}),
   // The page's sections in the order to show them, each shown or hidden.
   layout: z
-    .array(z.object({ id: z.string().max(40), visible: z.boolean() }))
+    .array(
+      z.object({
+        id: z.string().max(40),
+        visible: z.boolean(),
+        audience: z.enum(["both", "cloud", "data"]).optional(),
+      }),
+    )
     .max(40)
     .optional(),
+  // list id -> all its items in the order shown, or null to go back to the list in the code.
+  lists: z
+    .record(z.string().max(40), z.array(z.unknown()).max(200).nullable())
+    .default({}),
 });
 
 /** One page's editable text (the default from the code, and the current edit if any) and its sections. */
@@ -31,9 +44,24 @@ async function getHandler(pageId: string) {
   try {
     const paths = Array.from(pagePaths(page));
     const sectionPage = isPageKey(page.id) ? page.id : null;
+    const defs = listsOf(page.id);
     const rows = await db.siteContent.findMany({
       where: {
-        key: { in: sectionPage ? [...paths, layoutKey(sectionPage)] : paths },
+        OR: [
+          {
+            key: {
+              in: [
+                ...paths,
+                ...(sectionPage ? [layoutKey(sectionPage)] : []),
+                ...defs.map((d) => listKey(d.id)),
+              ],
+            },
+          },
+          // Earlier edits to one text of a list that is the whole object (jobs, certifications).
+          ...defs
+            .filter((d) => !d.prop)
+            .map((d) => ({ key: { startsWith: `${d.root}.` } })),
+        ],
       },
     });
     const edits = new Map(rows.map((r) => [r.key, r.value]));
@@ -52,10 +80,22 @@ async function getHandler(pageId: string) {
                 description: def?.description ?? "",
                 pinned: Boolean(def?.pinned),
                 visible: s.visible,
+                audience: s.audience ?? audienceOf(sectionPage, s.id),
+                onlyInFull: Boolean(def?.onlyInFull),
               };
             },
           )
         : null,
+      lists: defs.map((d) => ({
+        id: d.id,
+        title: d.title,
+        noun: d.noun,
+        name: d.name,
+        newestFirst: Boolean(d.newestFirst),
+        fields: d.fields,
+        autoLabel: d.auto?.label ?? null,
+        ...listForAdmin(d, Object.fromEntries(edits)),
+      })),
       groups: page.groups.map((g) => ({
         title: g.title,
         fields: g.fields.map((f) => ({
@@ -75,7 +115,7 @@ async function putHandler(request: NextRequest, pageId: string) {
   if (!page)
     return NextResponse.json({ error: "Page not found" }, { status: 404 });
   try {
-    const { values, layout } = putSchema.parse(await request.json());
+    const { values, layout, lists } = putSchema.parse(await request.json());
     const allowed = pagePaths(page);
     const defaults = new Map(
       page.groups.flatMap((g) => g.fields.map((f) => [f.path, f.default])),
@@ -102,7 +142,7 @@ async function putHandler(request: NextRequest, pageId: string) {
     }
 
     // The order and visibility of sections: only for pages made of sections, only known ids.
-    const layoutWrites = [];
+    const layoutWrites: Edit[] = [];
     if (layout) {
       if (!isPageKey(page.id)) {
         return NextResponse.json(
@@ -123,30 +163,44 @@ async function putHandler(request: NextRequest, pageId: string) {
       }
       // Pinned sections stay on top and shown, whatever was sent.
       const resolved = resolveSections(page.id, layout);
-      const key = layoutKey(page.id);
-      layoutWrites.push(
-        isDefaultLayout(page.id, resolved)
-          ? db.siteContent.deleteMany({ where: { key } })
-          : db.siteContent.upsert({
-              where: { key },
-              update: { value: JSON.stringify(resolved) },
-              create: { key, value: JSON.stringify(resolved) },
-            }),
-      );
+      layoutWrites.push({
+        key: layoutKey(page.id),
+        value: isDefaultLayout(page.id, resolved)
+          ? null
+          : JSON.stringify(resolved),
+      });
     }
 
-    await db.$transaction([
+    // Lists: every item is checked, and nothing at all is saved if one is wrong.
+    const listWrites: Edit[] = [];
+    for (const [id, items] of Object.entries(lists)) {
+      const def = listsOf(page.id).find((d) => d.id === id);
+      if (!def) {
+        return NextResponse.json(
+          { error: "Unknown list", fields: [id] },
+          { status: 400 },
+        );
+      }
+      const key = listKey(id);
+      if (items === null) {
+        listWrites.push({ key, value: null });
+        continue;
+      }
+      const checked = checkList(def, items);
+      if ("error" in checked) {
+        return NextResponse.json(
+          { error: checked.error, list: id },
+          { status: 400 },
+        );
+      }
+      listWrites.push({ key, value: JSON.stringify(checked.items) });
+    }
+
+    await saveEdits(page.id, [
       ...layoutWrites,
-      ...(drop.length
-        ? [db.siteContent.deleteMany({ where: { key: { in: drop } } })]
-        : []),
-      ...keep.map(({ key, value }) =>
-        db.siteContent.upsert({
-          where: { key },
-          update: { value },
-          create: { key, value },
-        }),
-      ),
+      ...listWrites,
+      ...drop.map((key) => ({ key, value: null })),
+      ...keep,
     ]);
     return NextResponse.json({
       saved: keep.length,
