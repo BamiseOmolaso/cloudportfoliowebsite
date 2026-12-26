@@ -578,12 +578,13 @@ export function withEdits<T>(
     const saved = savedList(def, overrides);
     const shown = (i: FlatItem) =>
       !i.hidden && fits(audienceFor(def, i), focus);
-    const current = (
-      def.prop ? (content as Record<string, unknown>)[def.prop] : content
-    ) as unknown[];
+    const current = def.prop
+      ? (content as Record<string, unknown>)[def.prop]
+      : content;
+    if (!saved && !Array.isArray(current)) continue;
     const items = saved
       ? saved.filter(shown).map((i) => toItem(def, i))
-      : current.filter((i) => shown(toFlat(def, i)));
+      : (current as unknown[]).filter((i) => shown(toFlat(def, i)));
     content = def.prop ? { ...(content as object), [def.prop]: items } : items;
   }
   return content as T;
