@@ -4,7 +4,7 @@
 
 **Live site: [oluwabamiseomolaso.com.ng](https://oluwabamiseomolaso.com.ng)**
 
-A portfolio for a doctor turned cloud and DevSecOps engineer, **and** a demonstration of the
+A portfolio for a medical doctor and platform, DevOps and data engineer, **and** a demonstration of the
 work: the site runs on a server that is built, hardened and deployed entirely from code in
 this repository. Every layer is documented, including what broke.
 
@@ -27,7 +27,7 @@ this repository. Every layer is documented, including what broke.
 | **Kubernetes** | k3s with Traefik (front door) and cert-manager (HTTPS certificates that renew themselves) | [04](docs/infra/04-k3s-kubernetes.md) |
 | **Delivery** | GitOps: ArgoCD applies what is in git; nothing is changed by hand on the cluster | [06](docs/infra/06-argocd-gitops.md) |
 | **Data** | Self-hosted PostgreSQL on its own disk, a daily backup to object storage kept 30 days, and a restore that has been tested | [07](docs/infra/07-postgres.md) |
-| **App** | Next.js 14 (site, admin panel and API) in a container | [08](docs/infra/08-the-application.md) |
+| **App** | Next.js 15 (site, admin panel and API) in a container | [08](docs/infra/08-the-application.md) |
 | **Monitoring** | Prometheus, Grafana and node-exporter: server load, whether each target answers, and ArgoCD health | [13](docs/infra/13-monitoring.md) |
 | **Access** | A WireGuard tunnel for `ssh` and `kubectl`, so no home or VPN address has to be allow-listed | [12](docs/infra/12-wireguard.md) |
 
@@ -98,7 +98,7 @@ cookies and no stored IP addresses.
 
 | Area | Tools |
 |---|---|
-| App | Next.js 14 (App Router), TypeScript, Tailwind CSS, Prisma, PostgreSQL, Tiptap, Zod, DOMPurify |
+| App | Next.js 15 (App Router), TypeScript, Tailwind CSS, Prisma, PostgreSQL, Tiptap, Zod, DOMPurify |
 | Email and forms | Resend (with webhooks), Google reCAPTCHA v2, Redis Cloud for rate limits |
 | Platform | Hetzner Cloud, Terraform, Ansible, k3s, Traefik, cert-manager, ArgoCD, WireGuard, Prometheus, Grafana |
 | Edge and storage | Cloudflare (DNS, proxy, Access, Web Analytics, R2 object storage) |

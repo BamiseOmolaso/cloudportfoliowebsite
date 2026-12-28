@@ -17,6 +17,7 @@ Pick by what you are doing right now. Every guide says its **kind** at the top.
 | Get the big picture | Learn | [Start here](START-HERE.md), then [the overview](infra/00-architecture-overview.md) |
 | Rebuild the platform | Do | [Runbook 04: rebuild](infra/runbooks/04-rebuild-from-nothing.md) |
 | Release a change, or undo one | Do | [Runbook 03: release and roll back](infra/runbooks/03-release-and-rollback.md) |
+| Connect to my server (turn the private tunnel on or off) | Do | [WireGuard](infra/12-wireguard.md#turn-it-on-and-off) |
 | Get in after my internet address changed | Do | [Runbook 01](infra/runbooks/01-my-ip-changed.md) |
 | Run the site on my laptop | Do | [Run it locally](README-LOCAL-DEV.md) |
 | Fix something broken | Fix | [Troubleshooting](troubleshooting/README.md) |

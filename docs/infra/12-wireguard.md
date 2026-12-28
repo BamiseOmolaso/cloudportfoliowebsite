@@ -10,6 +10,55 @@
 
 > **Kind: Learn.** Where this fits: [map of all the docs](../README.md).
 
+## Turn it on and off
+
+The tunnel is already set up on the laptop. It turns off when the Mac restarts, so turn it on before
+using `ssh` or `kubectl`.
+
+**On.** It asks for the Mac password and shows nothing while you type:
+
+```bash
+sudo env PATH="/opt/homebrew/bin:$PATH" wg-quick up ~/.config/wireguard-hetzner/hetzner.conf
+```
+
+**Check.** "2 packets received" means it works:
+
+```bash
+ping -c 2 10.8.0.1
+```
+
+**Off:**
+
+```bash
+sudo env PATH="/opt/homebrew/bin:$PATH" wg-quick down ~/.config/wireguard-hetzner/hetzner.conf
+```
+
+| What you see | What to do |
+|---|---|
+| "already exists" | It may already be on. Run the check |
+| No reply to `ping` | Turn off any other VPN, then turn the tunnel off and on |
+| Still no reply | Try a phone hotspot: some networks block WireGuard |
+
+It can stay on. Only traffic to the server uses it. More problems: [section 7](#7-operating-it).
+
+### What the command means
+
+| Part | What it does |
+|---|---|
+| `sudo` | Runs the command as the Mac's administrator. Adding a network connection needs that, so it asks for the password |
+| `env PATH="/opt/homebrew/bin:$PATH"` | Tells the Mac to look for programs in Homebrew's folder first. `wg-quick` needs a newer bash than the one that comes with macOS, and `sudo` can forget where Homebrew's is |
+| `wg-quick` | WireGuard's helper program. It creates the connection, gives the laptop its tunnel address and adds the route to the server |
+| `up` or `down` | Turns the tunnel on or off |
+| `~/.config/wireguard-hetzner/hetzner.conf` | The settings file: this laptop's private key, the server's public key and address. `~` means the home folder. **Never share this file** |
+
+And the check, `ping -c 2 10.8.0.1`:
+
+| Part | What it does |
+|---|---|
+| `ping` | Sends a small message and waits for a reply |
+| `-c 2` | Sends two, then stops |
+| `10.8.0.1` | The server's address inside the tunnel. It only answers when the tunnel is on |
+
 **After this page you can explain:** how I reach my server from any network, why that is safe, and
 what to check when it will not connect.
 
@@ -170,7 +219,7 @@ the website keeps serving because the running containers are not restarted). Che
 ```bash
 SERVER_PUBLIC_KEY=<printed in step 4> SERVER_ENDPOINT=<terraform output -raw server_ipv4> \
   bash infra/scripts/wireguard-client.sh
-sudo wg-quick up ~/.config/wireguard-hetzner/hetzner.conf      # or import the file into the WireGuard app
+sudo env PATH="/opt/homebrew/bin:$PATH" wg-quick up ~/.config/wireguard-hetzner/hetzner.conf   # or import the file into the WireGuard app
 ping -c 2 10.8.0.1
 ```
 Check: the ping answers, and `sudo wg show` shows a recent "latest handshake".
