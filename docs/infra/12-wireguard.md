@@ -41,6 +41,24 @@ sudo env PATH="/opt/homebrew/bin:$PATH" wg-quick down ~/.config/wireguard-hetzne
 
 It can stay on. Only traffic to the server uses it. More problems: [section 7](#7-operating-it).
 
+### What the command means
+
+| Part | What it does |
+|---|---|
+| `sudo` | Runs the command as the Mac's administrator. Adding a network connection needs that, so it asks for the password |
+| `env PATH="/opt/homebrew/bin:$PATH"` | Tells the Mac to look for programs in Homebrew's folder first. `wg-quick` needs a newer bash than the one that comes with macOS, and `sudo` can forget where Homebrew's is |
+| `wg-quick` | WireGuard's helper program. It creates the connection, gives the laptop its tunnel address and adds the route to the server |
+| `up` or `down` | Turns the tunnel on or off |
+| `~/.config/wireguard-hetzner/hetzner.conf` | The settings file: this laptop's private key, the server's public key and address. `~` means the home folder. **Never share this file** |
+
+And the check, `ping -c 2 10.8.0.1`:
+
+| Part | What it does |
+|---|---|
+| `ping` | Sends a small message and waits for a reply |
+| `-c 2` | Sends two, then stops |
+| `10.8.0.1` | The server's address inside the tunnel. It only answers when the tunnel is on |
+
 **After this page you can explain:** how I reach my server from any network, why that is safe, and
 what to check when it will not connect.
 
