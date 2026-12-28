@@ -10,6 +10,37 @@
 
 > **Kind: Learn.** Where this fits: [map of all the docs](../README.md).
 
+## Turn it on and off
+
+The tunnel is already set up on the laptop. It turns off when the Mac restarts, so turn it on before
+using `ssh` or `kubectl`.
+
+**On.** It asks for the Mac password and shows nothing while you type:
+
+```bash
+sudo env PATH="/opt/homebrew/bin:$PATH" wg-quick up ~/.config/wireguard-hetzner/hetzner.conf
+```
+
+**Check.** "2 packets received" means it works:
+
+```bash
+ping -c 2 10.8.0.1
+```
+
+**Off:**
+
+```bash
+sudo env PATH="/opt/homebrew/bin:$PATH" wg-quick down ~/.config/wireguard-hetzner/hetzner.conf
+```
+
+| What you see | What to do |
+|---|---|
+| "already exists" | It may already be on. Run the check |
+| No reply to `ping` | Turn off any other VPN, then turn the tunnel off and on |
+| Still no reply | Try a phone hotspot: some networks block WireGuard |
+
+It can stay on. Only traffic to the server uses it. More problems: [section 7](#7-operating-it).
+
 **After this page you can explain:** how I reach my server from any network, why that is safe, and
 what to check when it will not connect.
 
@@ -170,7 +201,7 @@ the website keeps serving because the running containers are not restarted). Che
 ```bash
 SERVER_PUBLIC_KEY=<printed in step 4> SERVER_ENDPOINT=<terraform output -raw server_ipv4> \
   bash infra/scripts/wireguard-client.sh
-sudo wg-quick up ~/.config/wireguard-hetzner/hetzner.conf      # or import the file into the WireGuard app
+sudo env PATH="/opt/homebrew/bin:$PATH" wg-quick up ~/.config/wireguard-hetzner/hetzner.conf   # or import the file into the WireGuard app
 ping -c 2 10.8.0.1
 ```
 Check: the ping answers, and `sudo wg show` shows a recent "latest handshake".
