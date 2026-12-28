@@ -42,11 +42,21 @@ const customJestConfig = {
       lines: 12, // Current: 12.95% - set to 12% to pass
     },
   },
-  transformIgnorePatterns: ["node_modules/(?!(uncrypto)/)"],
   extensionsToTreatAsEsm: [".ts", ".tsx"],
   testTimeout: 10000, // 10 seconds timeout for tests
   maxWorkers: "50%", // Use half of available CPUs to avoid resource contention
 };
 
 // createJestConfig is exported this way to ensure that next/jest can load the Next.js config which is async
-module.exports = createJestConfig(customJestConfig);
+module.exports = async () => {
+  const config = await createJestConfig(customJestConfig)();
+  // These packages are ES modules only, which Jest can't load as they are. Set here because
+  // next/jest adds its own pattern that skips all of node_modules.
+  const esm =
+    "uncrypto|domutils|domhandler|dom-serializer|domelementtype|entities";
+  config.transformIgnorePatterns = [
+    `/node_modules/(?!(.*/)?(${esm})/)`,
+    "^.+\\.module\\.(css|sass|scss)$",
+  ];
+  return config;
+};
