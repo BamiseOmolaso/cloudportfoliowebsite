@@ -1,0 +1,98 @@
+# Opens the public website every minute, as a visitor would, and reports whether it worked and
+# how long it took. The reliability target is worked out from these answers
+# (docs/infra/18-reliability-target.md). It runs on the server it checks, so it cannot see an
+# outage of the whole server: the outside uptime monitor covers that.
+# After changing the settings below, raise `config-version` further down so the pod restarts.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: blackbox-config
+  namespace: monitoring
+data:
+  blackbox.yml: |
+    modules:
+      # The page answers "200 OK" over HTTPS within 10 seconds.
+      page:
+        prober: http
+        timeout: 10s
+        http:
+          valid_status_codes: [200]
+          fail_if_not_ssl: true
+          preferred_ip_protocol: ip4
+      # The same, and the answer holds a blog post. When the database cannot be reached this
+      # address still answers "200 OK" with an empty list, so the word is what proves it.
+      database:
+        prober: http
+        timeout: 10s
+        http:
+          valid_status_codes: [200]
+          fail_if_not_ssl: true
+          fail_if_body_not_matches_regexp: ['"slug"']
+          preferred_ip_protocol: ip4
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: blackbox-exporter
+  namespace: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: blackbox-exporter
+  template:
+    metadata:
+      labels:
+        app: blackbox-exporter
+      annotations:
+        config-version: "1"
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: blackbox-exporter
+          image: prom/blackbox-exporter:v0.30.0@sha256:a4b19cef2800d1ab47dd77f7feb9cd9295d45419b0354339f45c912358b5286e
+          args:
+            - --config.file=/etc/blackbox/blackbox.yml
+          ports:
+            - name: http
+              containerPort: 9115
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - { name: config, mountPath: /etc/blackbox, readOnly: true }
+          readinessProbe:
+            httpGet: { path: /-/healthy, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /-/healthy, port: http }
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 64Mi }
+      volumes:
+        - name: config
+          configMap:
+            name: blackbox-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: blackbox-exporter
+  namespace: monitoring
+spec:
+  selector:
+    app: blackbox-exporter
+  ports:
+    - name: http
+      port: 9115
+      targetPort: http

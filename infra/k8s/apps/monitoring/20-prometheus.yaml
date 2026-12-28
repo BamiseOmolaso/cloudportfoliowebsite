@@ -1,5 +1,23 @@
-# Prometheus keeps 3 days of measurements in throwaway storage: history is lost if the pod
-# restarts. That is a deliberate saving on a 4 GB server.
+# Prometheus keeps 35 days of measurements on the server's main disk, so they survive a restart
+# of the pod. The reliability target looks back 30 days. They are not backed up: a rebuilt server
+# starts counting again.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: prometheus-data
+  namespace: monitoring
+  annotations:
+    # Never let ArgoCD delete the history, even if this file leaves git.
+    argocd.argoproj.io/sync-options: Prune=false
+spec:
+  accessModes:
+    - ReadWriteOnce
+  # No storageClassName: k3s then uses its own, a folder on the server's main disk. That kind does
+  # not enforce the size below; `retention.size` is the real limit.
+  resources:
+    requests:
+      storage: 4Gi
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -17,7 +35,7 @@ spec:
       labels:
         app: prometheus
       annotations:
-        config-version: "3" # raise after changing 10-prometheus-config.yaml
+        config-version: "4" # raise after changing 10-prometheus-config.yaml
     spec:
       automountServiceAccountToken: false
       securityContext:
@@ -33,8 +51,8 @@ spec:
           args:
             - --config.file=/etc/prometheus/prometheus.yml
             - --storage.tsdb.path=/prometheus
-            - --storage.tsdb.retention.time=3d
-            - --storage.tsdb.retention.size=1GB
+            - --storage.tsdb.retention.time=35d
+            - --storage.tsdb.retention.size=3GB
           ports:
             - name: http
               containerPort: 9090
@@ -64,8 +82,8 @@ spec:
           configMap:
             name: prometheus-config
         - name: data
-          emptyDir:
-            sizeLimit: 2Gi
+          persistentVolumeClaim:
+            claimName: prometheus-data
 ---
 apiVersion: v1
 kind: Service

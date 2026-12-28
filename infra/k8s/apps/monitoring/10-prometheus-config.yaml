@@ -37,6 +37,23 @@ data:
       - job_name: argocd-repo-server
         static_configs:
           - targets: ['argocd-repo-server.argocd.svc:8084']
+      # The website, opened from outside like a visitor. Used for the reliability target.
+      - job_name: website-home
+        scrape_interval: 60s
+        scrape_timeout: 15s
+        metrics_path: /probe
+        params: { module: [page], target: ['https://oluwabamiseomolaso.com.ng/'] }
+        static_configs:
+          - targets: ['blackbox-exporter:9115']
+            labels: { page: home }
+      - job_name: website-database
+        scrape_interval: 60s
+        scrape_timeout: 15s
+        metrics_path: /probe
+        params: { module: [database], target: ['https://oluwabamiseomolaso.com.ng/api/blog?status=published'] }
+        static_configs:
+          - targets: ['blackbox-exporter:9115']
+            labels: { page: database }
   rules.yml: |
     groups:
       - name: platform
@@ -73,3 +90,35 @@ data:
             labels: { severity: none }
             annotations:
               summary: 'Heartbeat: warnings are working'
+      # The reliability target (SLO): 99.5% of checks succeed over 30 days, for each page. So
+      # 0.5% may fail: the error budget. The "burn rate" is how many times faster than that the
+      # budget is being used. Explained in docs/infra/18-reliability-target.md.
+      - name: slo-errors
+        rules:
+          - record: page:probe_errors:ratio5m
+            expr: 1 - avg by (page) (avg_over_time(probe_success[5m]))
+          - record: page:probe_errors:ratio30m
+            expr: 1 - avg by (page) (avg_over_time(probe_success[30m]))
+          - record: page:probe_errors:ratio1h
+            expr: 1 - avg by (page) (avg_over_time(probe_success[1h]))
+          - record: page:probe_errors:ratio6h
+            expr: 1 - avg by (page) (avg_over_time(probe_success[6h]))
+          # The long window proves it is serious, the short one that it is still happening.
+          - alert: WebsiteBudgetBurningFast
+            expr: page:probe_errors:ratio1h > 14.4 * 0.005 and page:probe_errors:ratio5m > 14.4 * 0.005
+            labels: { severity: critical }
+            annotations:
+              summary: 'Website check "{{ $labels.page }}" is failing: at this speed the 30-day error budget is gone in about 2 days'
+          - alert: WebsiteBudgetBurningSlowly
+            expr: page:probe_errors:ratio6h > 6 * 0.005 and page:probe_errors:ratio30m > 6 * 0.005
+            labels: { severity: warning }
+            annotations:
+              summary: 'Website check "{{ $labels.page }}" keeps failing: at this speed the 30-day error budget is gone in about 5 days'
+      - name: slo-30-days
+        interval: 5m
+        rules:
+          - record: page:probe_success:ratio30d
+            expr: avg by (page) (avg_over_time(probe_success[30d]))
+          # 1 means untouched, 0 means used up, below 0 means the target was missed.
+          - record: page:error_budget_left:ratio30d
+            expr: 1 - (1 - page:probe_success:ratio30d) / 0.005
