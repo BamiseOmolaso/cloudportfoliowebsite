@@ -126,6 +126,11 @@
     "test-exclude": {
       "glob": "^14.0.6",
       "minimatch": "^11.0.8"
-    }
+    },
+    "@prisma/config": {
+      "effect": "^3.22.5",
+      "deepmerge-ts": "^8.0.3"
+    },
+    "parse5": "^8.1.1"
   }
 }
