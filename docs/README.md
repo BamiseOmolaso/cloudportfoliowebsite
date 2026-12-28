@@ -66,7 +66,6 @@ Pick by what you are doing right now. Every guide says its **kind** at the top.
 
 | Folder | What it is |
 |---|---|
-| `notes-not-for-study/` | Post drafts and old working plans |
-| `redesign/` | The plan and tools for the last visual redesign (the code refers to it) |
+| `redesign/` | The reference design, and a screenshot tool for checking pages |
 | `diagrams/`, `images/` | Pictures used by other pages |
 | `../archive/` | The old version of the site. Nothing in it runs |

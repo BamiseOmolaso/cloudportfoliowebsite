@@ -180,6 +180,8 @@ without touching the main folder. Ours live in `.claude/worktrees/`, which git i
 
 ## Rules that always apply
 
+- Add a document only if it helps a stranger understand, run or trust this project. Personal notes stay out.
+  Add to a guide that exists before making a new one.
 - The repository is public: no passwords, keys, server addresses or personal data in it.
 - Change the database only through a Prisma migration, and test it locally first.
 - New features come with tests. Never lower the coverage limits to make a check pass.
