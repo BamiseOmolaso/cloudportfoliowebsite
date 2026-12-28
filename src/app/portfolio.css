@@ -5,6 +5,7 @@
    amber for anything paused. */
 
 .pf {
+  --page: 80rem; /* the widest the content gets; change it here only */
   --bg: #07070f;
   --surface: #11111e;
   --surface-2: #181829;
@@ -66,6 +67,7 @@
   line-height: 1.6;
   padding-inline: 1rem;
   padding-block: 0 3rem;
+  overflow-x: clip; /* 100vw includes the scrollbar; without this the page could move sideways */
   -webkit-font-smoothing: antialiased;
 }
 .pf[data-theme="light"] {
@@ -112,7 +114,7 @@
   border-radius: 3px;
 }
 .pf .wrap {
-  max-width: 70rem;
+  max-width: var(--page);
   margin-inline: auto;
 }
 .pf .label {
@@ -198,7 +200,8 @@
   border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
 }
 .pf .bar-in {
-  max-width: 70rem;
+  /* its own side padding is added, so the name lines up with the text below */
+  max-width: calc(var(--page) + 2rem);
   margin-inline: auto;
   padding: 0.65rem 1rem;
   display: flex;
@@ -339,7 +342,7 @@
   .pf .cards {
     top: 0;
     align-content: center;
-    padding-left: max(1.5rem, calc((100vw - 70rem) / 2));
+    padding-left: max(1.5rem, calc((100vw - var(--page)) / 2));
     padding-bottom: 0;
     padding-top: 3rem;
   }
@@ -494,7 +497,7 @@
 }
 .pf .rail {
   position: absolute;
-  right: max(1rem, calc((100vw - 70rem) / 2));
+  right: max(1rem, calc((100vw - var(--page)) / 2));
   top: 50%;
   transform: translateY(-50%);
   display: none;
@@ -559,8 +562,8 @@
     top: 4.2rem;
     bottom: 2.6rem;
     height: auto;
-    left: calc(max(1.5rem, (100vw - 70rem) / 2) + 31rem);
-    right: calc(max(1rem, (100vw - 70rem) / 2) + 5.5rem);
+    left: calc(max(1.5rem, (100vw - var(--page)) / 2) + 31rem);
+    right: calc(max(1rem, (100vw - var(--page)) / 2) + 5.5rem);
   }
 }
 .pf .dg {
@@ -1010,6 +1013,7 @@
   background: var(--surface);
   padding: 1.3rem 1.2rem;
   display: grid;
+  align-content: start;
   gap: 0.3rem;
 }
 .pf .stat b {
@@ -1549,6 +1553,11 @@
 .pf .proj .chips {
   margin-top: 0;
 }
+.pf .cv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
 .pf .status {
   font-family: var(--font-mono);
   font-size: 0.66rem;
@@ -1673,6 +1682,200 @@
 }
 .pf .tf-link:hover {
   text-decoration: underline;
+}
+
+@media (min-width: 62rem) {
+  .pf .tf.three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* active projects: a real screenshot at the top of the card */
+.pf .proj-shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.pf .proj-main {
+  display: grid;
+  gap: 0.85rem;
+  align-content: start;
+  min-width: 0;
+}
+/* the platform leads: one wide card, its figures beside it, then the rest fill the rows */
+.pf .lead-card {
+  grid-column: 1 / -1;
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+}
+.pf .lead-card h3 {
+  font-size: clamp(1.4rem, 3vw, 1.9rem);
+  font-weight: 800;
+}
+.pf .lead-card .stat {
+  background: var(--surface-2);
+}
+@media (min-width: 48rem) {
+  .pf .projects.active {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .pf .projects.active > .proj {
+    grid-column: span 3;
+  }
+  .pf .projects.active > .lead-card {
+    grid-column: 1 / -1;
+    padding: 1.8rem;
+    gap: 2rem;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+  .pf .projects.active > .proj:last-child {
+    grid-column: 1 / -1;
+  }
+  .pf .lead-card .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 62rem) {
+  .pf .projects.active > .proj:nth-child(n + 2):nth-child(-n + 4) {
+    grid-column: span 2;
+  }
+  .pf .projects.active > .proj:last-child {
+    grid-column: span 3;
+  }
+}
+
+/* timeline: the year on the left, entries threaded on a line */
+.pf .time,
+.pf .time ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pf .time-year {
+  display: grid;
+  gap: 1rem;
+}
+.pf .time-year + .time-year {
+  margin-top: 2rem;
+}
+@media (min-width: 48rem) {
+  .pf .time-year {
+    grid-template-columns: 7rem minmax(0, 1fr);
+  }
+}
+.pf .time-year > h3 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.pf .time-year > ol {
+  display: grid;
+  gap: 1.8rem;
+  margin-left: 0.4rem;
+  padding-left: 1.6rem;
+  border-left: 2px solid var(--line);
+}
+/* each part of the path has its own colour */
+.pf .time-i {
+  --tag: var(--accent);
+}
+.pf .time-i[data-tag="medicine"] {
+  --tag: var(--bad);
+}
+.pf .time-i[data-tag="data"] {
+  --tag: var(--accent-2);
+}
+.pf .time-i[data-tag="study"] {
+  --tag: var(--warn);
+}
+.pf .time-i .chip {
+  color: var(--tag);
+  border-color: color-mix(in srgb, var(--tag) 55%, var(--line));
+}
+.pf .time-more {
+  margin-top: 2rem;
+}
+.pf .time-more > summary {
+  list-style: none;
+}
+.pf .time-more > summary::-webkit-details-marker {
+  display: none;
+}
+.pf .time-more > summary::after {
+  content: "+";
+  font-family: var(--font-mono);
+}
+.pf .time-more[open] > summary::after {
+  content: "\2212";
+}
+.pf .time-more[open] > .time {
+  margin-top: 2rem;
+}
+.pf .time-i {
+  position: relative;
+  display: grid;
+  gap: 0.4rem;
+  justify-items: start;
+}
+/* the dot on the line */
+.pf .time-i::before {
+  content: "";
+  position: absolute;
+  left: calc(-1.6rem - 1px);
+  top: 0.45rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--tag);
+  box-shadow: 0 0 0 4px var(--bg);
+  transform: translateX(-50%);
+}
+.pf .time-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+.pf .time-top .when {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--accent);
+}
+.pf .time-i h4 {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.pf .time-i > p:not(.time-top) {
+  color: var(--ink-2);
+  font-size: 0.93rem;
+  max-width: 40rem;
+}
+.pf .time-i .btn {
+  margin-top: 0.3rem;
+}
+
+/* figures under a section, and the depth under the platform's diagram */
+.pf .proof {
+  margin-top: 1.6rem;
+}
+.pf .fine {
+  color: var(--ink-2);
+  font-size: 0.86rem;
+  margin-top: 0.8rem;
+}
+.pf .depth {
+  display: grid;
+  gap: 3rem;
+  margin-top: 2.4rem;
+}
+.pf .depth .lead {
+  color: var(--ink-2);
+  margin: -0.8rem 0 1.4rem;
 }
 
 /* the same ideas on one server */
@@ -2303,9 +2506,27 @@
   margin-bottom: 1rem;
   font-size: 0.82rem;
 }
+/* The logos run across the whole screen, not only the content width. */
+.pf .tools .marquee {
+  margin-inline: calc(50% - 50vw);
+}
 .pf .tools .copy {
   gap: 2.6rem;
   padding-right: 2.6rem;
+  /* never shorter than the screen, or a wide one would show a gap in the loop */
+  flex: none;
+  min-width: 100vw;
+  justify-content: space-between;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf .tools .marquee {
+    margin-inline: 0;
+  }
+  .pf .tools .copy {
+    min-width: 0;
+    flex: initial;
+    justify-content: flex-start;
+  }
 }
 .pf .tools li {
   list-style: none;
@@ -2375,6 +2596,23 @@
   background: none;
   margin-top: 3rem;
 }
+/* One message and what to do next: page not found, something went wrong. */
+.pf.pf-message {
+  margin-top: 0;
+  padding: clamp(4rem, 14vh, 9rem) 1rem;
+}
+.pf.pf-message h1 {
+  font-size: clamp(2rem, 6vw, 3.4rem);
+  font-weight: 800;
+  margin: 0.6rem 0 0.8rem;
+}
+.pf.pf-message p {
+  color: var(--ink-2);
+  max-width: 34rem;
+}
+.pf.pf-message .ctas {
+  margin-top: 1.8rem;
+}
 /* The cookie banner: a card at the bottom of every public page. */
 .pf.pf-cookies {
   position: fixed;
@@ -2396,6 +2634,27 @@
 }
 .pf.pf-cookies .ctas {
   margin-top: 0.8rem;
+}
+/* On a phone it is a slim card, so the page stays readable behind it. */
+@media (max-width: 34rem) {
+  .pf.pf-cookies {
+    inset: auto 0.6rem 0.6rem;
+    padding: 0.7rem 0.8rem;
+    font-size: 0.8rem;
+    line-height: 1.4;
+  }
+  .pf.pf-cookies .ctas {
+    margin-top: 0.5rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+  .pf.pf-cookies .btn {
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0.3rem 0.6rem;
+    font-size: 0.82rem;
+  }
 }
 
 .pf .embed-title {

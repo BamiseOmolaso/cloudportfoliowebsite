@@ -49,11 +49,14 @@ WORKDIR /app
 # Only the two packages the migration needs, at the exact versions in package-lock.json. The
 # full dependency tree (test and lint tools included) used to be copied here, which put about
 # 200 unrelated findings into the vulnerability scan for a pod that lives a few seconds.
+# package.json is copied under another name, only to take its version rules for Prisma's own packages.
 COPY package-lock.json ./
+COPY package.json ./site-package.json
 RUN set -e; \
     PRISMA_VERSION=$(node -p "require('./package-lock.json').packages['node_modules/prisma'].version"); \
     CLIENT_VERSION=$(node -p "require('./package-lock.json').packages['node_modules/@prisma/client'].version"); \
     npm init -y >/dev/null; \
+    node -e "const fs=require('fs'),k='@prisma/config',p=require('./package.json');p.overrides={[k]:require('./site-package.json').overrides[k]};fs.writeFileSync('package.json',JSON.stringify(p))"; \
     npm install --omit=dev --no-audit --no-fund "prisma@$PRISMA_VERSION" "@prisma/client@$CLIENT_VERSION"
 
 FROM base AS migrator

@@ -76,6 +76,8 @@ export async function putObject(
   // Images get a new name every time, so they can be cached for ever. A file replaced
   // under the same name (a CV) passes 'no-cache'.
   cacheControl = "public, max-age=31536000, immutable",
+  // Save the file under its own name instead of opening it in the browser.
+  { download = false }: { download?: boolean } = {},
 ): Promise<string> {
   const mode = storageMode();
   if (mode === "r2") {
@@ -86,6 +88,9 @@ export async function putObject(
         Body: body,
         ContentType: contentType,
         CacheControl: cacheControl,
+        ...(download && {
+          ContentDisposition: `attachment; filename="${path.basename(key)}"`,
+        }),
       }),
     );
     return publicUrlFor(key);

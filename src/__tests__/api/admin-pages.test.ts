@@ -10,6 +10,7 @@ const transaction = jest.fn<(...a: unknown[]) => Promise<unknown>>(
 jest.mock("@/lib/db", () => ({
   db: {
     siteContent: { findMany, deleteMany, upsert },
+    siteContentHistory: { findMany: async () => [], create: () => "history" },
     $transaction: transaction,
   },
 }));
@@ -32,6 +33,7 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   jest.clearAllMocks();
+  findMany.mockResolvedValue([]);
 });
 
 const ctx = (page: string) => ({ params: Promise.resolve({ page }) });
@@ -53,7 +55,10 @@ describe("GET /api/admin/pages", () => {
       "home",
       "about",
       "learning",
+      "platform",
       "contact",
+      "focus",
+      "notFound",
       "footer",
     ]);
     expect(body[0].edited).toBe(1);
@@ -71,7 +76,7 @@ describe("GET /api/admin/pages/[page]", () => {
       .find((f: { path: string }) => f.path === "homeHero.intro");
     expect(field.value).toBe("Edited");
     expect(field.edited).toBe(true);
-    expect(field.default).toMatch(/doctor turned engineer/i);
+    expect(field.default).toMatch(/medical doctor/i);
   });
 
   it("answers 404 for a page that does not exist", async () => {
@@ -93,14 +98,19 @@ describe("PUT /api/admin/pages/[page]", () => {
   });
 
   it("removes the edit when the text is empty or the same as the original", async () => {
+    findMany.mockResolvedValue([
+      { key: "homeHero.intro", value: "Edited" },
+      { key: "homeHero.primaryCta", value: "Edited" },
+    ]);
     const res = await put("home", {
       "homeHero.intro": "",
       "homeHero.primaryCta": "See my work",
     });
     expect(await res.json()).toEqual({ saved: 0, reset: 2, layout: false });
-    expect(deleteMany).toHaveBeenCalledWith({
-      where: { key: { in: ["homeHero.intro", "homeHero.primaryCta"] } },
-    });
+    expect(deleteMany.mock.calls).toEqual([
+      [{ where: { key: "homeHero.intro" } }],
+      [{ where: { key: "homeHero.primaryCta" } }],
+    ]);
     expect(upsert).not.toHaveBeenCalled();
   });
 
@@ -150,6 +160,7 @@ describe("PUT /api/admin/pages/[page]", () => {
   });
 
   it("removes the stored layout when it is the default again", async () => {
+    findMany.mockResolvedValue([{ key: "layout.home", value: "[]" }]);
     await PUT(
       new Request("http://x/api", {
         method: "PUT",
@@ -182,7 +193,7 @@ describe("PUT /api/admin/pages/[page]", () => {
       ).status,
     ).toBe(400);
     expect(
-      (await send("contact", [{ id: "contact", visible: true }])).status,
+      (await send("footer", [{ id: "contact", visible: true }])).status,
     ).toBe(400);
     expect(transaction).not.toHaveBeenCalled();
   });
@@ -204,9 +215,79 @@ describe("PUT /api/admin/pages/[page]", () => {
     });
     expect(body.sections[1]).toMatchObject({ id: "contact", visible: false });
     findMany.mockResolvedValue([]);
-    const contact = await (
-      await GET(new Request("http://x") as never, ctx("contact"))
+    const footer = await (
+      await GET(new Request("http://x") as never, ctx("footer"))
     ).json();
-    expect(contact.sections).toBeNull();
+    expect(footer.sections).toBeNull();
+  });
+});
+
+describe("lists on a page", () => {
+  const send = (page: string, lists: unknown) =>
+    PUT(
+      new Request("http://x/api", {
+        method: "PUT",
+        body: JSON.stringify({ lists }),
+      }) as never,
+      ctx(page),
+    );
+  const entry = { title: "A", when: "2027", year: "2027", tag: "Study" };
+
+  it("returns each list with its items, newest first for the timeline", async () => {
+    findMany.mockResolvedValue([]);
+    const body = await (
+      await GET(new Request("http://x") as never, ctx("learning"))
+    ).json();
+    const t = body.lists.find((l: { id: string }) => l.id === "timeline");
+    expect(t).toMatchObject({ edited: false, newestFirst: true });
+    expect(t.items[0].title).toBe("AI-native engineering labs");
+  });
+
+  it("saves a whole list, oldest first", async () => {
+    const res = await send("learning", {
+      timeline: [entry, { ...entry, title: "B", year: "2026", hidden: true }],
+    });
+    expect(res.status).toBe(200);
+    const call = upsert.mock.calls[0][0] as {
+      where: { key: string };
+      update: { value: string };
+    };
+    expect(call.where.key).toBe("list.timeline");
+    expect(
+      JSON.parse(call.update.value).map((i: { title: string }) => i.title),
+    ).toEqual(["B", "A"]);
+  });
+
+  it("goes back to the original list", async () => {
+    findMany.mockResolvedValue([{ key: "list.timeline", value: "[]" }]);
+    await send("learning", { timeline: null });
+    expect(deleteMany).toHaveBeenCalledWith({
+      where: { key: "list.timeline" },
+    });
+  });
+
+  it("saves nothing when an item is wrong or the list is not on the page", async () => {
+    const bad = await send("learning", { timeline: [{ ...entry, title: "" }] });
+    expect(bad.status).toBe(400);
+    expect((await bad.json()).error).toContain('"Title" is empty');
+    expect((await send("about", { timeline: [entry] })).status).toBe(400);
+    expect(transaction).not.toHaveBeenCalled();
+  });
+});
+
+describe("lists that were edited one text at a time before", () => {
+  it("removes those edits too when the list is reset", async () => {
+    findMany.mockResolvedValue([{ key: "patterns.0.title", value: "Old" }]);
+    const res = await PUT(
+      new Request("http://x/api", {
+        method: "PUT",
+        body: JSON.stringify({ lists: { patterns: null } }),
+      }) as never,
+      ctx("learning"),
+    );
+    expect(res.status).toBe(200);
+    expect(deleteMany).toHaveBeenCalledWith({
+      where: { key: "patterns.0.title" },
+    });
   });
 });

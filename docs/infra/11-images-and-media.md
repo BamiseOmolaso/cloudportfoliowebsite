@@ -49,9 +49,10 @@ flowchart LR
 | `src/components/admin/EntryForm.tsx`, `NewsletterForm.tsx` | One form for posts and projects; one for newsletters |
 | `prisma/migrations/…_media_assets` | The `media_assets` table |
 
-### The CV PDFs (managed at Admin > CVs)
+### The CV files (managed at Admin > CVs)
 
-The CV page (`/cv`) lists the CVs switched on in the admin. The PDFs are in this bucket
+The CV page (`/cv`) lists the CVs switched on in the admin. Each has a PDF and, if you
+added one, a Word copy, and visitors choose which they want. The files are in this bucket
 under `cv/`, served from the bucket's public address. They are **not** in this repository,
 because a CV holds personal details and this repository is public. One row per CV is in the
 `cvs` table.
@@ -61,10 +62,16 @@ because a CV holds personal details and this repository is public. One row per C
 | Add a CV | Admin > CVs > **New CV**: name, summary, skill tags, PDF (up to 5 MB). It starts hidden |
 | Show or hide it | The switch on its row. Hidden CVs are not listed, but **the file stays reachable** to anyone who has its address |
 | Replace the PDF | **Replace PDF**. The file keeps its address; the links on the site change a `?v=` number so the new file shows at once |
-| Remove it for good | **Delete**: removes the file and the row |
+| Add or replace the Word copy | **Add Word** or **Replace Word**: a `.docx` without macros, up to 5 MB. It gets the PDF's name, and the page shows **Download Word** |
+| Remove only the Word copy | **Remove Word**. The PDF stays |
+| Remove it for good | **Delete**: removes both files and the row |
 | Change the order | The up and down arrows |
 
-Only the file's first bytes decide that it is a PDF. Uploads need the same bucket access as
+The file's contents, not its name, decide what it is: a PDF by its first bytes, a Word file by what is
+inside it (a `.docx` is a zip). If the PDF is newer than the Word copy, the admin says so.
+
+**Before you upload a Word file**, check that it has no phone number, comments, tracked changes or
+hidden author details (in Word: File, Info, **Check for Issues**, Inspect Document). Uploads need the same bucket access as
 images (section 3). The footer location is separate: Admin > Pages > Footer.
 
 ## 3. Turning it on for the live site (once)

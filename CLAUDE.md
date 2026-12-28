@@ -11,7 +11,7 @@ git process.
 **Something broken or a check red?** Follow **[docs/troubleshooting/](docs/troubleshooting/README.md)**:
 read the real error first, find which step failed, change one thing at a time.
 
-The five rules to never forget:
+The six rules to never forget:
 
 1. Do not redesign what exists. Extend it so it looks like it was always there.
 2. Every action is a rectangular button; the main one is the solid violet `btn primary`.
@@ -21,3 +21,7 @@ The five rules to never forget:
 4. The repository is public: no secrets, IP addresses, host names or personal data.
 5. Test it, look at it in a browser, update the docs, and ask the owner before opening or
    merging a pull request.
+6. Everything new on a public page can be managed in the admin: its section has a show / hide
+   switch and can be moved, its wording can be edited, and its list items can be added, edited,
+   hidden, moved and removed. Build this with the feature, not later. How: "Admin controls for
+   anything new" in the design guide.

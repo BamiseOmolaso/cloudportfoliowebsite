@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { useVisibleLinks } from "./HiddenPages";
 
 type Theme = "dark" | "light";
 
@@ -77,6 +78,7 @@ export default function PortfolioShell({
       : away && href.startsWith("#")
         ? `/${href}`
         : href;
+  const nav = useVisibleLinks(NAV);
   const [theme, setTheme] = useState<Theme>("dark");
   const [menuOpen, setMenuOpen] = useState(false);
   const menuBtn = useRef<HTMLButtonElement>(null);
@@ -129,7 +131,7 @@ export default function PortfolioShell({
       className={`pf ${bar ? "pf-bar " : ""}${className}`}
       data-theme={theme}
     >
-      <a className="skip" href={away ? "#main" : "#proof"}>
+      <a className="skip" href="#main">
         {away ? "Skip to content" : "Skip the intro"}
       </a>
       <div
@@ -144,7 +146,7 @@ export default function PortfolioShell({
             Bamise Omolaso
           </a>
           <nav aria-label="Primary">
-            {NAV.map((l) => (
+            {nav.map((l) => (
               <NavLink className="link" href={hrefFor(l.href)} key={l.label}>
                 {l.label}
               </NavLink>
@@ -207,7 +209,7 @@ export default function PortfolioShell({
           aria-label="Menu"
           hidden={!menuOpen}
         >
-          {NAV.map((l) => (
+          {nav.map((l) => (
             <NavLink
               href={hrefFor(l.href)}
               key={l.label}
