@@ -2,6 +2,83 @@
 
 > **Kind: Look up.** Where this fits: [map of all the docs](README.md).
 
+## The whole job, step by step
+
+**First, do you need this?** Page wording, sections, projects and CVs are changed in the admin, and are live
+straight away. Use these steps for code, guides and infrastructure. Run the commands in the main folder.
+
+**1. Get the latest version.**
+
+```bash
+git fetch origin
+```
+
+**2. Start a branch from `staging`.** Use `fix/`, `feat/` or `docs/` and a short name.
+
+```bash
+git switch -c fix/short-name origin/staging
+```
+
+**3. Make the change.** To see the site at `localhost:3000`, set it up once with
+[Run it locally](README-LOCAL-DEV.md), then:
+
+```bash
+npm run dev
+```
+
+**4. Check it.** For a guide, read it through. For code:
+
+```bash
+npm run lint && npm run type-check && npm test && npm run build
+```
+
+**5. See what changed, choose the files, and save them.** Replace the file name and the message.
+
+```bash
+git status
+```
+
+```bash
+git add docs/infra/12-wireguard.md
+```
+
+```bash
+git commit -m "docs: explain how to turn on WireGuard"
+```
+
+**6. Send it to GitHub and open a pull request into `staging`.**
+
+```bash
+git push -u origin HEAD
+```
+
+```bash
+gh pr create --base staging --fill
+```
+
+**7. Merge it into `staging`** on GitHub, when every check is green.
+
+**8. Wait for the bot.** If website files changed, it builds the image, then opens and merges
+"Release sha-...". Leave that one alone. A change to guides only skips this step.
+
+**9. Open "Promote staging to main".** Under **Files changed**, check that everything you expect is there.
+Then approve and merge it. This puts it live.
+
+**10. Bring the result back to the laptop.**
+
+```bash
+git switch main && git pull
+```
+
+| Rule | Why |
+|---|---|
+| Start from `staging`, never `main` | `staging` has the newest work |
+| One change on each branch | A problem is easy to find and undo |
+| Never merge on red | Read the failed check first: [help](troubleshooting/02-ci-failures.md) |
+| Look before you promote | A change merged a moment too late waits for the next release |
+
+The parts below explain the steps.
+
 ## 1. Set up
 
 Follow [README-LOCAL-DEV.md](README-LOCAL-DEV.md). Before changing anything you can see on the
@@ -103,6 +180,8 @@ without touching the main folder. Ours live in `.claude/worktrees/`, which git i
 
 ## Rules that always apply
 
+- Add a document only if it helps a stranger understand, run or trust this project. Personal notes stay out.
+  Add to a guide that exists before making a new one.
 - The repository is public: no passwords, keys, server addresses or personal data in it.
 - Change the database only through a Prisma migration, and test it locally first.
 - New features come with tests. Never lower the coverage limits to make a check pass.

@@ -208,7 +208,6 @@ Environment is **required** here too — no implicit default.
 - `REDIS_SETUP.md` - Redis Cloud setup
 - `OIDC_SETUP.md` - OIDC authentication
 - `terraform/README.md` - Terraform documentation
-- `DOCUMENTATION_INDEX.md` - All documentation index
 
 ---
 
