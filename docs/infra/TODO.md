@@ -36,10 +36,7 @@ privately. Do not add them to this repository.
 | Priority | Task |
 |---|---|
 | 1 | **Upload a test image** in Admin, Media (checks the updated storage library) |
-| 2 | **Dependabot pull requests** 134, 135, 138 and 139: review and merge the safe ones |
-| 2 | **Do not merge Dependabot #136** (cosign-installer 4) as it stands: `build-image.yml` uses the action twice and the pull request changes only one, so signing and checking would use different cosign versions |
 | 2 | **Rehearse a rollback** and record it in the table in runbook 03 |
-| 3 | **Soft 404:** an unknown blog or project address answers 200 instead of 404 |
 | 3 | Pin `ubuntu-latest` to a fixed version in the workflows |
 | Later | **Error reports with Sentry** (a service that collects errors and emails you). Plan: free plan, EU storage, server only so visitors' browsers load nothing new; include the errors the code already catches and logs; strip names, emails, messages, cookies and IP addresses before sending; keep the DSN (the address errors are sent to) in a Secret; add Sentry to the privacy policy |
 | Later | Adopt cert-manager under ArgoCD; restore into the live database and after a full rebuild; run `infra/k8s/ops/restore-test.yaml` monthly |
