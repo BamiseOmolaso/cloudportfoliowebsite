@@ -53,6 +53,7 @@ Pick by what you are doing right now. Every guide says its **kind** at the top.
 | [14](infra/14-helm.md) | Packaging the website (Helm) |
 | [15](infra/15-kyverno.md) | Checking images before they run (Kyverno) |
 | [17](infra/17-safe-releases.md) | Safe releases: deployment styles and database changes in steps |
+| [18](infra/18-reliability-target.md) | A reliability target: SLO, error budget and burn rate |
 
 ## How to study one guide
 

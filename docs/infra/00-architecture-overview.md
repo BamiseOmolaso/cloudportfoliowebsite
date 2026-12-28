@@ -236,6 +236,7 @@ Check current prices in the Hetzner console.
 | [11](11-images-and-media.md) | Pictures and CVs |
 | [12](12-wireguard.md) | The private tunnel |
 | [13](13-monitoring.md) | Watching the system |
+| [18](18-reliability-target.md) | How reliable the site promises to be |
 
 To bring the whole thing back after a loss, follow the [rebuild runbook](runbooks/04-rebuild-from-nothing.md).
 

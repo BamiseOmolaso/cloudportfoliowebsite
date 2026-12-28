@@ -120,6 +120,7 @@ cookies and no stored IP addresses.
 | [11](docs/infra/11-images-and-media.md) | Image uploads to Cloudflare R2 |
 | [12](docs/infra/12-wireguard.md) | The private tunnel |
 | [13](docs/infra/13-monitoring.md) | Monitoring with Prometheus and Grafana |
+| [18](docs/infra/18-reliability-target.md) | A reliability target: SLO, error budget and burn rate |
 | [Start here](docs/START-HERE.md) | The whole project on one page, in plain English |
 | [Runbooks](docs/infra/runbooks/) | [Troubleshooting guide](docs/troubleshooting/README.md), [My IP changed](docs/infra/runbooks/01-my-ip-changed.md), [release and rollback](docs/infra/runbooks/03-release-and-rollback.md) and the [troubleshooting log](docs/infra/runbooks/02-troubleshooting-log.md) |
 | [TODO](docs/infra/TODO.md) | What is done and what is next |

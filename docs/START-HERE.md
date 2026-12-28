@@ -126,6 +126,7 @@ Read them in number order.
 | 11 | [Pictures and CVs](infra/11-images-and-media.md) | How uploaded files are stored |
 | 12 | [Private tunnel](infra/12-wireguard.md) | How I reach the server |
 | 13 | [Monitoring](infra/13-monitoring.md) | How I watch the server |
+| 18 | [Reliability target](infra/18-reliability-target.md) | How reliable the site promises to be, and how I know |
 
 Then, for how a change goes live: the [pipelines](../.github/workflows/README.md) and the
 [release runbook](infra/runbooks/03-release-and-rollback.md). To bring everything back after a
