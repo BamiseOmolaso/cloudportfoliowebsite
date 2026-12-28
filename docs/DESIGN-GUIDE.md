@@ -141,7 +141,7 @@ weight 800. Never add another font.
 
 - Radius: `--radius: 8px` for buttons and inputs, `12px` for cards. Buttons are **rectangles**
   (small radius), not pills. Only chips and status badges are fully rounded.
-- Content width: `.wrap` is `max-width: 70rem`, centred. Admin content is `max-w-6xl`.
+- Content width: `.wrap` is `max-width: var(--page)` (80rem), centred. Change `--page` in `portfolio.css` only. Admin content is `max-w-6xl`.
 - Section spacing: `section.block` uses `padding-block: clamp(2.6rem, 6vw, 3.6rem)`. Do not
   add large margins between sections; the padding is the rhythm.
 - Light and dark: the page sets `data-theme` on `.pf`. Anything you add must read in both.
@@ -186,7 +186,7 @@ For the few older public pages that cannot import it, the equivalent classes are
 
 | Class / component | Use |
 |---|---|
-| `.wrap` | Centres content at 70rem |
+| `.wrap` | Centres content at `--page` (80rem) |
 | `section.block` + `.sec-head` | A section and its heading group (`h2`, optional `p` at most two lines) |
 | `.label` | The small uppercase mono "eyebrow". **Use sparingly**: not on every section |
 | `.rise` | Scroll reveal; adds a fade-up. Add to a section's head and main blocks |

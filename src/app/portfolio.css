@@ -5,6 +5,7 @@
    amber for anything paused. */
 
 .pf {
+  --page: 80rem; /* the widest the content gets; change it here only */
   --bg: #07070f;
   --surface: #11111e;
   --surface-2: #181829;
@@ -66,6 +67,7 @@
   line-height: 1.6;
   padding-inline: 1rem;
   padding-block: 0 3rem;
+  overflow-x: clip; /* 100vw includes the scrollbar; without this the page could move sideways */
   -webkit-font-smoothing: antialiased;
 }
 .pf[data-theme="light"] {
@@ -112,7 +114,7 @@
   border-radius: 3px;
 }
 .pf .wrap {
-  max-width: 70rem;
+  max-width: var(--page);
   margin-inline: auto;
 }
 .pf .label {
@@ -198,7 +200,8 @@
   border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
 }
 .pf .bar-in {
-  max-width: 70rem;
+  /* its own side padding is added, so the name lines up with the text below */
+  max-width: calc(var(--page) + 2rem);
   margin-inline: auto;
   padding: 0.65rem 1rem;
   display: flex;
@@ -339,7 +342,7 @@
   .pf .cards {
     top: 0;
     align-content: center;
-    padding-left: max(1.5rem, calc((100vw - 70rem) / 2));
+    padding-left: max(1.5rem, calc((100vw - var(--page)) / 2));
     padding-bottom: 0;
     padding-top: 3rem;
   }
@@ -494,7 +497,7 @@
 }
 .pf .rail {
   position: absolute;
-  right: max(1rem, calc((100vw - 70rem) / 2));
+  right: max(1rem, calc((100vw - var(--page)) / 2));
   top: 50%;
   transform: translateY(-50%);
   display: none;
@@ -559,8 +562,8 @@
     top: 4.2rem;
     bottom: 2.6rem;
     height: auto;
-    left: calc(max(1.5rem, (100vw - 70rem) / 2) + 31rem);
-    right: calc(max(1rem, (100vw - 70rem) / 2) + 5.5rem);
+    left: calc(max(1.5rem, (100vw - var(--page)) / 2) + 31rem);
+    right: calc(max(1rem, (100vw - var(--page)) / 2) + 5.5rem);
   }
 }
 .pf .dg {
@@ -2503,9 +2506,27 @@
   margin-bottom: 1rem;
   font-size: 0.82rem;
 }
+/* The logos run across the whole screen, not only the content width. */
+.pf .tools .marquee {
+  margin-inline: calc(50% - 50vw);
+}
 .pf .tools .copy {
   gap: 2.6rem;
   padding-right: 2.6rem;
+  /* never shorter than the screen, or a wide one would show a gap in the loop */
+  flex: none;
+  min-width: 100vw;
+  justify-content: space-between;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf .tools .marquee {
+    margin-inline: 0;
+  }
+  .pf .tools .copy {
+    min-width: 0;
+    flex: initial;
+    justify-content: flex-start;
+  }
 }
 .pf .tools li {
   list-style: none;
