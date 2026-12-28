@@ -51,16 +51,19 @@ describe("SiteChrome", () => {
     expect(screen.queryByTestId("new-footer")).toBeNull();
   });
 
-  it.each(["/blog", "/blog/some-post", "/projects", "/contact"])(
-    "uses the new header and footer on %s",
-    (path) => {
-      renderAt(path);
-      expect(screen.getByRole("banner")).toBeInTheDocument();
-      expect(screen.getByTestId("new-footer")).toBeInTheDocument();
-      expect(screen.queryByTestId("legacy-navbar")).toBeNull();
-      expect(screen.getByText("page body")).toBeInTheDocument();
-    },
-  );
+  it.each([
+    "/blog",
+    "/blog/some-post",
+    "/projects",
+    "/contact",
+    "/about/nothing",
+  ])("uses the new header and footer on %s", (path) => {
+    renderAt(path);
+    expect(screen.getByRole("banner")).toBeInTheDocument();
+    expect(screen.getByTestId("new-footer")).toBeInTheDocument();
+    expect(screen.queryByTestId("legacy-navbar")).toBeNull();
+    expect(screen.getByText("page body")).toBeInTheDocument();
+  });
 
   it("does not treat /administrator as an admin route", () => {
     renderAt("/administrator");

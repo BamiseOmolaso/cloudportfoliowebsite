@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import SiteSearch from "@/components/admin/SiteSearch";
 import {
   Card,
   ErrorBanner,
@@ -18,6 +19,7 @@ interface PageSummary {
   fields: number;
   edited: number;
   sections: number;
+  lists: number;
   hidden: number;
   arranged: boolean;
 }
@@ -41,9 +43,10 @@ export default function AdminPagesIndex() {
     <>
       <PageHeader
         title="Pages"
-        subtitle="Edit the wording of the Home, About, Learning and Contact pages, and your footer location. Blog posts and projects are edited under their own menus."
+        subtitle="Edit the wording and lists of the Home, About, Learning, Production platform and Contact pages, show or hide their sections, and set your footer location. Blog posts and projects are edited under their own menus."
       />
       {error && <ErrorBanner message={error} onRetry={load} />}
+      <SiteSearch />
       <div className="grid gap-4 sm:grid-cols-2">
         {(pages ?? []).map((p) => (
           <Card key={p.id} className="flex flex-col p-5">
@@ -64,7 +67,9 @@ export default function AdminPagesIndex() {
             <p className="mt-2 flex-1 text-sm text-gray-400">{p.description}</p>
             <p className="mt-3 text-xs text-gray-500">
               {p.fields} pieces of text
-              {p.sections > 0 && ` · ${p.sections} sections`}
+              {p.sections > 1 && ` · ${p.sections} sections`}
+              {p.lists > 0 &&
+                ` · ${p.lists} list${p.lists === 1 ? "" : "s"} to add to`}
             </p>
             <div className="mt-4 flex gap-2">
               <Link href={`/admin/pages/${p.id}`} className={button("primary")}>

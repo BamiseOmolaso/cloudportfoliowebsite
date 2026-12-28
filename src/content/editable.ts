@@ -4,27 +4,49 @@
  * The text itself lives in `portfolio.ts` (the default). An edit is stored in the
  * database as one row per field, keyed by its dotted path ("homeHero.intro",
  * "terraformJourney.steps.0.title"). `withOverrides` lays the edits over the defaults.
- * Links, addresses, logos and layout choices are not listed here, so they cannot be
- * changed from the admin panel.
+ * Links, addresses, logos and layout choices are not listed here. Lists whose items can be
+ * added and removed (the timeline, active projects, jobs and so on) are in `lists.ts`.
  */
 import {
+  activeProjects,
   certifications,
   clinical,
   contact,
   experience,
   hero,
   homeHero,
+  hostingStory,
+  labsStory,
   newsletter,
+  notFoundPage,
   patterns,
   patternsSection,
+  pipeline,
   platformFeature,
   profile,
   record,
   terraformJourney,
+  timeline,
   work,
 } from "./portfolio";
+import { focusCopy } from "./focus";
+import {
+  platformDecisions,
+  platformIncidents,
+  platformLayers,
+  platformProof,
+  platformRelease,
+} from "./platform";
 
-export type PageId = "home" | "about" | "learning" | "contact" | "footer";
+export type PageId =
+  | "home"
+  | "about"
+  | "learning"
+  | "platform"
+  | "contact"
+  | "focus"
+  | "notFound"
+  | "footer";
 
 export interface EditableField {
   path: string;
@@ -47,8 +69,21 @@ export interface EditablePage {
   groups: EditableGroup[];
 }
 
-/** Keys that hold links, layout choices or flags, never wording. */
-const SKIP = new Set(["href", "formHref", "visual", "ok", "links"]);
+/** Keys that hold links, layout choices, pictures or flags, never wording. */
+const SKIP = new Set([
+  "href",
+  "formHref",
+  "visual",
+  "ok",
+  "links",
+  "tag",
+  "lead",
+  "year",
+  "status",
+  "image",
+  "flow",
+  "audience",
+]);
 
 /** The rows of a pattern's access-policy drawing are part of the picture, not wording. */
 const SKIP_PATH = /^patterns\.\d+\.rows/;
@@ -67,6 +102,7 @@ function walk(
   noun = "Item",
 ): void {
   if (SKIP_PATH.test(path)) return;
+  if (value === "") return; // left out of the page on purpose
   if (typeof value === "string") {
     out.push({
       path,
@@ -145,14 +181,10 @@ export const EDITABLE_PAGES: EditablePage[] = [
       "Where I have worked, what I hold, and why a doctor. Headings, jobs and certifications.",
     groups: [
       group("Record heading", "record", record),
-      group("Experience", "experience", experience, "Job"),
-      group(
-        "Certifications",
-        "certifications",
-        certifications,
-        "Certification",
-      ),
-      group("Why a doctor", "clinical", clinical),
+      group("Why a doctor heading", "clinical", {
+        ...clinical,
+        rows: undefined,
+      }),
     ],
   },
   {
@@ -160,11 +192,59 @@ export const EDITABLE_PAGES: EditablePage[] = [
     title: "Learning",
     href: "/learning",
     description:
-      "The Terraform journey from one server to a production stack, and the infrastructure patterns.",
+      "What I am building now, the story of this site and the labs, the timeline, the Terraform journey and the patterns.",
     groups: [
-      group("Terraform journey", "terraformJourney", terraformJourney),
+      group("Active projects heading", "activeProjects", {
+        ...activeProjects,
+        items: undefined,
+      }),
+      group("Hosting heading", "hostingStory", {
+        ...hostingStory,
+        steps: undefined,
+      }),
+      group("Labs heading", "labsStory", {
+        ...labsStory,
+        steps: undefined,
+        stats: undefined,
+      }),
+      group("Timeline heading", "timeline", {
+        ...timeline,
+        entries: undefined,
+      }),
+      group("Terraform journey heading", "terraformJourney", {
+        ...terraformJourney,
+        steps: undefined,
+      }),
       group("Patterns heading", "patternsSection", patternsSection),
-      group("Patterns", "patterns", patterns, "Pattern"),
+    ],
+  },
+  {
+    id: "platform",
+    title: "Production platform",
+    href: "/projects/production-platform-on-hetzner",
+    description:
+      "The parts under the diagram on the platform's project page: figures, releases, layers, decisions and incidents. Its title and opening text are under Projects.",
+    groups: [
+      group("Figures note", "platformProof", { note: platformProof.note }),
+      group("How a change goes live", "platformRelease", {
+        ...platformRelease,
+        rows: undefined,
+      }),
+      group("Run the pipeline", "pipeline", {
+        ...pipeline,
+        stages: undefined,
+        failAt: undefined,
+      }),
+      group("What I built", "platformLayers", {
+        ...platformLayers,
+        items: undefined,
+      }),
+      group("Kubernetes decisions", "platformDecisions", {
+        title: platformDecisions.title,
+      }),
+      group("Incidents", "platformIncidents", {
+        title: platformIncidents.title,
+      }),
     ],
   },
   {
@@ -174,6 +254,25 @@ export const EDITABLE_PAGES: EditablePage[] = [
     description:
       "The closing section shown on the home page and the About page.",
     groups: [group("Contact section", "contact", contact)],
+  },
+  {
+    id: "focus",
+    title: "DevOps and data versions",
+    href: "/",
+    description:
+      "The wording that changes when the site shows only one side. Choose the side at Site focus.",
+    groups: [
+      group("DevOps version", "focusCopy.cloud", focusCopy.cloud),
+      group("Data version", "focusCopy.data", focusCopy.data),
+    ],
+  },
+  {
+    id: "notFound",
+    title: "Page not found",
+    href: "/page-not-found",
+    description:
+      "What people see at an address that doesn't exist. The page for a crash has fixed wording, so that it works even when the database is down.",
+    groups: [group("Page not found", "notFoundPage", notFoundPage)],
   },
   {
     id: "footer",
@@ -193,10 +292,24 @@ export const pagePaths = (page: EditablePage): Set<string> =>
 
 export const MAX_TEXT_LENGTH = 2000;
 
+/**
+ * These were edited one text at a time before they became lists. Those saved edits still count
+ * until the list itself is saved.
+ */
+export const EARLIER: EditableGroup[] = [
+  group("Jobs", "experience", experience, "Job"),
+  group("Certifications", "certifications", certifications, "Certification"),
+  group("Patterns", "patterns", patterns, "Pattern"),
+  group("Terraform journey", "terraformJourney", {
+    steps: terraformJourney.steps,
+  }),
+  group("Why a doctor", "clinical", { rows: clinical.rows }),
+];
+
 /** Every editable path on the site: the only paths an edit may ever change. */
 const ALL_PATHS = new Set(
-  EDITABLE_PAGES.flatMap((p) =>
-    p.groups.flatMap((g) => g.fields.map((f) => f.path)),
+  [...EDITABLE_PAGES.flatMap((p) => p.groups), ...EARLIER].flatMap((g) =>
+    g.fields.map((f) => f.path),
   ),
 );
 

@@ -139,7 +139,7 @@ export default function StackStory() {
               <em>{hero.headlineEmphasis}</em>
               {hero.headlineEnd}
             </h1>
-            <p>{hero.intro}</p>
+            {hero.intro && <p>{hero.intro}</p>}
             <div className="ctas">
               <a className="btn primary" href="#contact">
                 {hero.primaryCta}

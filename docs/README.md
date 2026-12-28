@@ -17,6 +17,7 @@ Pick by what you are doing right now. Every guide says its **kind** at the top.
 | Get the big picture | Learn | [Start here](START-HERE.md), then [the overview](infra/00-architecture-overview.md) |
 | Rebuild the platform | Do | [Runbook 04: rebuild](infra/runbooks/04-rebuild-from-nothing.md) |
 | Release a change, or undo one | Do | [Runbook 03: release and roll back](infra/runbooks/03-release-and-rollback.md) |
+| Connect to my server (turn the private tunnel on or off) | Do | [WireGuard](infra/12-wireguard.md#turn-it-on-and-off) |
 | Get in after my internet address changed | Do | [Runbook 01](infra/runbooks/01-my-ip-changed.md) |
 | Run the site on my laptop | Do | [Run it locally](README-LOCAL-DEV.md) |
 | Fix something broken | Fix | [Troubleshooting](troubleshooting/README.md) |
@@ -26,6 +27,8 @@ Pick by what you are doing right now. Every guide says its **kind** at the top.
 | Test the code | Look up | [Testing](TESTING.md) |
 | Understand the CodeRabbit comments | Look up | [CodeRabbit](CODERABBIT.md) |
 | Contribute a change | Look up | [Contributing](CONTRIBUTING.md) |
+| Understand branches, worktrees and pulling | Look up | [Contributing, parts 6 and 7](CONTRIBUTING.md#6-keep-the-laptop-and-github-in-step) |
+| Understand versions, and how phone apps are released | Learn | [Guide 17, part 3](infra/17-safe-releases.md#part-3-versions-and-how-other-teams-release) |
 | Report a security problem | Look up | [Security](SECURITY.md) |
 | Know what is left to do | Plan | [To-do list](infra/TODO.md) |
 

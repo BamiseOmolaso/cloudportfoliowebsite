@@ -1,4 +1,6 @@
 import { db } from "@/lib/db";
+import { isInFocus } from "@/content/focus";
+import { getOverrides } from "@/lib/site-content";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -33,7 +35,9 @@ export async function GET(request: Request) {
       },
     });
 
-    const transformedPosts = posts.map((post: (typeof posts)[0]) => ({
+    const edits = await getOverrides();
+    const inFocus = posts.filter((p) => isInFocus(edits, "post", p.slug));
+    const transformedPosts = inFocus.map((post: (typeof posts)[0]) => ({
       id: post.id,
       title: post.title,
       slug: post.slug,

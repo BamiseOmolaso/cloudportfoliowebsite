@@ -10,6 +10,8 @@ import {
 import { projectCreateSchema } from "@/lib/validation-schemas";
 import { getClientIp } from "@/lib/client-ip";
 import { audit } from "@/lib/audit";
+import { isInFocus } from "@/content/focus";
+import { getOverrides } from "@/lib/site-content";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +47,9 @@ export async function GET(request: Request) {
       },
     });
 
-    const transformedProjects = projects.map(
+    const edits = await getOverrides();
+    const inFocus = projects.filter((p) => isInFocus(edits, "project", p.slug));
+    const transformedProjects = inFocus.map(
       (project: (typeof projects)[0]) => ({
         id: project.id,
         title: project.title,

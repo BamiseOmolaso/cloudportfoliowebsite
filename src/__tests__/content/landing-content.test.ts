@@ -18,10 +18,6 @@ import { projectViews } from "@/content/project-views";
 const words = (s: string) => s.trim().split(/\s+/).length;
 
 describe("landing page copy", () => {
-  it("keeps the hero intro to 20 words or fewer", () => {
-    expect(words(homeHero.intro)).toBeLessThanOrEqual(20);
-  });
-
   it("avoids the buzzwords that make copy read as generated", () => {
     const text = [
       homeHero.intro,

@@ -20,16 +20,23 @@ describe("sections", () => {
 
   it("knows which pages have sections and the storage key", () => {
     expect(isPageKey("home")).toBe(true);
-    expect(isPageKey("contact")).toBe(false);
+    expect(isPageKey("footer")).toBe(false);
     expect(layoutKey("home")).toBe("layout.home");
   });
 });
 
 describe("resolveSections", () => {
-  it("is the default order with everything shown when nothing is stored", () => {
+  it("is the default order and visibility when nothing is stored", () => {
     const l = resolveSections("home");
     expect(ids(l)).toEqual(SECTIONS.home.map((d) => d.id));
-    expect(l.every((s) => s.visible)).toBe(true);
+    expect(ids(l.filter((s) => s.visible))).toEqual([
+      "hero",
+      "tracks",
+      "platform",
+      "work",
+      "timeline",
+      "contact",
+    ]);
     expect(isDefaultLayout("home", l)).toBe(true);
   });
 
@@ -48,7 +55,14 @@ describe("resolveSections", () => {
       "learning",
       JSON.stringify([{ id: "patterns", visible: true }]),
     );
-    expect(ids(l)).toEqual(["patterns", "journey"]);
+    expect(ids(l)).toEqual([
+      "patterns",
+      "active",
+      "hosting",
+      "labs",
+      "timeline",
+      "journey",
+    ]);
   });
 
   it("keeps the pinned opening first and shown, whatever is stored", () => {
@@ -66,15 +80,16 @@ describe("resolveSections", () => {
       { id: "nope", visible: true },
       { id: "clinical", visible: false },
     ]);
-    expect(ids(l)).toEqual(["clinical", "record", "contact"]);
+    expect(ids(l)).toEqual(["clinical", "record", "contact", "registration"]);
     expect(l[0].visible).toBe(true);
   });
 
-  it("adds a section the stored value does not know about, at the end and shown", () => {
+  it("adds a section the stored value does not know about, at the end and at its default", () => {
     const l = resolveSections("home", [{ id: "contact", visible: true }]);
     expect(ids(l)[1]).toBe("contact");
     expect(ids(l)).toHaveLength(SECTIONS.home.length);
-    expect(l.at(-1)?.visible).toBe(true);
+    expect(isShown(l, "work")).toBe(true);
+    expect(isShown(l, "youtube")).toBe(false);
   });
 
   it("falls back to the default for broken stored values", () => {
@@ -92,6 +107,17 @@ describe("resolveSections", () => {
 
   it("treats a missing 'visible' as shown", () => {
     expect(resolveSections("about", [{ id: "record" }])[0].visible).toBe(true);
+  });
+});
+
+describe("a section that is off by default", () => {
+  it("stays off until it is switched on", () => {
+    expect(isShown(resolveSections("contact"), "clientWork")).toBe(false);
+    const on = resolveSections("contact", [
+      { id: "clientWork", visible: true },
+    ]);
+    expect(isShown(on, "clientWork")).toBe(true);
+    expect(isDefaultLayout("contact", on)).toBe(false);
   });
 });
 

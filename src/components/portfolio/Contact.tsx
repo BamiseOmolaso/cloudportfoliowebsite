@@ -37,7 +37,10 @@ export default function Contact({
     <section className="block" id="contact" style={{ paddingBottom: "1rem" }}>
       <div className="contact rise">
         <h2>{content.title}</h2>
-        <p>{content.body}</p>
+        <p>
+          {content.body}
+          {content.clientWork && ` ${content.clientWork}`}
+        </p>
         <div className="mail">
           <code ref={emailRef}>{profile.email}</code>
           <button className="btn primary" type="button" onClick={copy}>

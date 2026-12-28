@@ -7,20 +7,14 @@ import PortfolioShell from "@/components/portfolio/PortfolioShell";
 import SiteFooter from "@/components/portfolio/SiteFooter";
 
 // These pages bring their own header, footer and full-bleed layout, so nothing
-// may wrap them. "/" matches the home page only: the startsWith check below
-// adds a trailing slash, so "//" matches nothing.
-const BARE_ROUTES = [
-  "/",
-  "/about",
-  "/learning",
-  "/data",
-  "/cloud",
-  "/cv",
-  "/admin",
-];
+// may wrap them. Only the exact address counts, so that a wrong one under it
+// (/about/nothing) gets the header and footer around "page not found".
+const BARE_ROUTES = ["/", "/about", "/learning", "/data", "/cloud", "/cv"];
 
-// The sign-in screen keeps the plain header and footer. The admin panel (above) has
-// its own sidebar layout.
+// The admin panel, with everything under it, has its own sidebar layout.
+const ADMIN_ROUTES = ["/admin"];
+
+// The sign-in screen keeps the plain header and footer.
 const LEGACY_ROUTES = ["/login"];
 
 const matches = (routes: string[], pathname: string) =>
@@ -39,7 +33,8 @@ export default function SiteChrome({
 }) {
   const pathname = usePathname() ?? "";
 
-  if (matches(BARE_ROUTES, pathname)) return <main>{children}</main>;
+  if (BARE_ROUTES.includes(pathname) || matches(ADMIN_ROUTES, pathname))
+    return <main>{children}</main>;
 
   if (matches(LEGACY_ROUTES, pathname)) {
     return (
