@@ -9,7 +9,7 @@
 - The automatic check: [check-migrations.js](../../scripts/check-migrations.js), run by [ci.yml](../../.github/workflows/ci.yml)
 
 **After this page you can explain:** how a new version replaces the old one, why a database change can
-break the old version, and how to rename a column without breaking anything.
+break the old version, how to rename a column without breaking anything, and how phone apps differ.
 
 ## The words
 
@@ -165,6 +165,45 @@ node scripts/check-migrations.js
 **What it cannot see:** whether your reason is true, whether the website really writes both columns, a
 removal hidden inside a text value (`EXECUTE 'DROP ...'`), and a slow change that locks a large table.
 
+## Part 3. Versions, and how other teams release
+
+A **release** on GitHub is a named snapshot of the code with a description. It is made from a **tag**, a
+fixed name for one commit. Publishing one does **not** put anything live here: merging to `main` does.
+
+Many teams number versions like this (**semantic versioning**):
+
+| Part | Goes up when | Example |
+|---|---|---|
+| **Major** | Something big changes, or old uses stop working | 1.0.0 to **2**.0.0 |
+| **Minor** | A feature is added | 2.0.0 to 2.**1**.0 |
+| **Patch** | Something is fixed | 2.1.0 to 2.1.**1** |
+
+Ours: `v1.0.0` is the AWS version and `v2.0.0` is the Kubernetes version. The website changes often, so not every
+deployment gets a number. The image tag (`sha-...`) says exactly which code is live. Make a new release for a change
+worth describing, once it is live:
+
+```bash
+gh release create v2.1.0 --target main --title "v2.1.0: short title" --notes-file notes.md
+```
+
+### Websites and phone apps
+
+| | This website | App Store or Play Store |
+|---|---|---|
+| Who approves | The owner | The team, then Apple or Google reviews it |
+| How people get it | They open the page | They download an update |
+| Who has the new version | Everyone, soon after the release | Many people stay on old versions for a while |
+| Testing first | Checks on `staging`, and a local copy | TestFlight (Apple) or test tracks (Google) |
+| Undoing a mistake | Put the old version back | Stop the rollout, then send a new, fixed version |
+
+Three habits follow from that:
+
+- **Phased or staged rollout:** a few people get the update first, then more. It is the store's kind of canary.
+- **Old versions must keep working:** the server cannot assume that everyone has updated. This is the same problem as
+  Part 2, but it lasts for months.
+- **Feature flags:** a switch that turns a feature on or off without a release. The show and hide buttons in our
+  admin are a simple version.
+
 ## If something goes wrong
 
 | What you see | Why | What to do |
@@ -197,6 +236,9 @@ Not tested: the live server. The example is not planned for the real site.
 - [Prisma: expand and contract](https://www.prisma.io/docs/guides/database/data-migration)
 - [Martin Fowler: Parallel Change](https://martinfowler.com/bliki/ParallelChange.html)
 - [Argo Rollouts](https://argo-rollouts.readthedocs.io/en/stable/)
+- [Semantic versioning](https://semver.org/)
+- [Apple: phased release](https://developer.apple.com/help/app-store-connect/update-your-app/release-a-version-update-in-phases)
+- [Google Play: staged rollouts](https://support.google.com/googleplay/android-developer/answer/6346149)
 
 **In an interview:** "Old and new code always overlap during a release, so I treat the database as shared
 between two versions. I add first, move the code over, and remove in a later release. A check in CI stops
@@ -212,3 +254,4 @@ a migration that skips a step."
 4. What goes wrong if releases 1 and 2 are on `staging` together?
 5. When is `@map` enough, and when is it not?
 6. When would you choose canary, and what would you need first?
+7. Why can a phone app not simply go back to the old version, as a website can?
