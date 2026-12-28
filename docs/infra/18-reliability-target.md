@@ -2,8 +2,7 @@
 
 > **Kind: Learn.** Where this fits: [map of all the docs](../README.md).
 
-**Status:** built and tested on a local cluster on 26 December 2026. The 30 days of measuring start
-when it reaches the live server.
+**Status:** live since 28 December 2026. The first full 30 days end on 27 January 2027.
 
 **Code to review** (click to open the real files):
 
@@ -99,36 +98,57 @@ That is the point of a budget: it settles the argument between "ship it" and "ma
 
 ## See the numbers
 
-With the tunnel up ([doc 12](12-wireguard.md)):
+**1.** Turn the tunnel on ([doc 12](12-wireguard.md)).
+
+**2.** Run this and leave it open. "Handling connection" means that it works:
 
 ```bash
-kubectl -n monitoring port-forward svc/prometheus 9090:9090
+kubectl --kubeconfig ~/.kube/hetzner-portfolio.yaml -n monitoring port-forward svc/prometheus 9090:9090
 ```
 
-Open http://localhost:9090 and type one of these:
+**3.** Open http://localhost:9090, paste one of these and press **Execute**:
 
-| Question | Type |
-|---|---|
-| Availability so far | `page:probe_success:ratio30d` |
-| Budget left (1 = all, 0 = none, below 0 = target missed) | `page:error_budget_left:ratio30d` |
-| Response time that 95% of checks beat, last day | `quantile_over_time(0.95, probe_duration_seconds[1d])` |
+| Question | Paste | A healthy answer |
+|---|---|---|
+| Availability so far | `page:probe_success:ratio30d` | 0.995 or more (1 = 100%) |
+| Budget left | `page:error_budget_left:ratio30d` | Above 0 (1 = all, 0 = none, below 0 = target missed) |
+| Checks in the last day | `count_over_time(probe_success[1d])` | About 1,440 for each page |
+| Response time that 95% of checks beat, last day, in seconds | `quantile_over_time(0.95, probe_duration_seconds[1d])` | Under 1. On the first day: 0.67 for `home`, 0.22 for `database` |
 
 Until 30 days have passed, the first two cover only the days measured so far. **Say so when you quote them.**
 
-## Before this goes live
+**4.** Look at two more pages:
 
-1. Memory: `kubectl top nodes` should be below 80%. In the local test `blackbox-exporter` used 17 MB.
-2. Disk: Prometheus may now use up to 3 GB of the server's main disk.
-   `ServerDiskFilling` warns at 85%.
-3. The short history kept today is lost once, when the storage changes.
+- http://localhost:9090/targets: both `website` jobs should be **Up**.
+- http://localhost:9090/alerts: `Watchdog` should be firing, because it proves that warnings work. The two
+  `WebsiteBudgetBurning` warnings should be quiet.
 
-After the release:
+**5.** Press **Ctrl + C** to close the view. The measuring carries on.
 
-```bash
-kubectl -n monitoring get pvc
-```
+## Build it yourself, step by step
 
-`prometheus-data` should say **Bound**. Then http://localhost:9090/targets should show both `website` jobs as **Up**.
+For a rebuild, or for another project. Prometheus and Alertmanager must already be running
+([doc 13](13-monitoring.md)). The files are in `infra/k8s/apps/monitoring/`.
+
+1. **Choose what to measure.** The pages visitors need most: here, the home page and one that needs the
+   database.
+2. **Choose the target.** Pick one that you can meet, and work out the failure it allows:
+   30 days × 24 hours × 0.5% = 3.6 hours.
+3. **Check there is room.** `kubectl top nodes` should show memory below 80%. Prometheus may use up to 3 GB
+   of the server's main disk.
+4. **Add the program that opens the pages:** `35-blackbox-exporter.yaml`.
+5. **Tell Prometheus to ask it every minute:** the two `website` jobs in `10-prometheus-config.yaml`.
+6. **Allow the connection:** port 9115 in `60-networkpolicy.yaml`.
+7. **Keep more than 30 days of measurements on a disk:** the storage and the two `retention` settings in
+   `20-prometheus.yaml`. Moving to the disk loses the old measurements once.
+8. **Add the sums and the two warnings:** the `slo-errors` and `slo-30-days` groups in
+   `10-prometheus-config.yaml`.
+9. **Test the rules:** `bash infra/scripts/test-alert-rules.sh` should end with `SUCCESS`.
+10. **Release it** with the [step by step checklist](../CONTRIBUTING.md#the-whole-job-step-by-step).
+11. **Check it.** `kubectl -n monitoring get pvc` should show `prometheus-data` as **Bound**. Then follow
+    "See the numbers" above.
+12. **Add a monitor outside the server,** such as UptimeRobot
+    ([doc 13](13-monitoring.md#watching-the-website-from-outside)).
 
 ## Change it safely
 
@@ -151,8 +171,11 @@ On 26 December 2026:
 - A pod that is not Prometheus was refused by `blackbox-exporter`.
 - Measurements from before a restart of Prometheus were still there afterwards.
 
-Not tested yet: memory and disk on the real server, and a real warning email
-from Alertmanager. UptimeRobot is running, and the owner has received its test alarm email.
+On the live server, on 28 December 2026: both checks succeeded, the storage was **Bound**, and
+`blackbox-exporter` used 7 MB of memory. The server as a whole used 78%.
+
+Not tested yet: a budget warning email from the live server. UptimeRobot is running, and the owner has
+received its test alarm email.
 
 ## Check yourself
 
