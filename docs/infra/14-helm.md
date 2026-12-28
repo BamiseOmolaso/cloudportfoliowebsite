@@ -84,8 +84,9 @@ goes back to the older version.
 ## How the move was checked
 
 The website used to be plain files in `infra/k8s/apps/portfolio/`. Before the switch, the rendered chart
-was compared with those files: all 11 objects were identical. So the website should not restart when
-Argo CD changes over. The migration job does run again, which is safe: it has nothing new to apply.
+was compared with those files: all 11 objects were identical. On 24 December 2026 Argo CD
+changed over within three minutes of the merge. The website pod kept its name, so it never restarted,
+and the migration job did not run: with nothing different, Argo CD had nothing to apply.
 
 ## If something goes wrong
 
