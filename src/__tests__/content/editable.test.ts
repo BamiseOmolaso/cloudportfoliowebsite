@@ -4,6 +4,7 @@
  * else, and links and layout settings are never offered for editing.
  */
 import {
+  EARLIER,
   EDITABLE_PAGES,
   pageById,
   pagePaths,
@@ -49,7 +50,7 @@ describe("editable pages", () => {
   });
 
   it("labels list items by what they are", () => {
-    const labels = allFields.map((f) => f.label);
+    const labels = EARLIER.flatMap((g) => g.fields.map((f) => f.label));
     expect(labels).toContain("Step 1 · Title");
     expect(labels.some((l) => l.startsWith("Pattern 1"))).toBe(true);
   });
@@ -57,7 +58,7 @@ describe("editable pages", () => {
   it("uses a larger box for long text", () => {
     const title = allFields.find((f) => f.path === "terraformJourney.title");
     expect(title?.kind).toBe("text");
-    const body = allFields.find(
+    const body = EARLIER.flatMap((g) => g.fields).find(
       (f) => f.path === "terraformJourney.steps.0.body",
     );
     expect(body?.kind).toBe("textarea");

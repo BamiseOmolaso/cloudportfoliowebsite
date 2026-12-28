@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { secureAdminRoute, handleError } from "@/lib/api-security";
 import { EDITABLE_PAGES, pagePaths } from "@/content/editable";
-import { listKey, listsOf } from "@/content/lists";
+import { earlierPrefix, listKey, listsOf } from "@/content/lists";
 import { isPageKey, layoutKey, resolveSections } from "@/content/sections";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +29,11 @@ export const GET = secureAdminRoute(async () => {
           fields: paths.size,
           edited:
             Array.from(paths).filter((p) => edited.has(p)).length +
-            listsOf(page.id).filter((l) => edited.has(listKey(l.id))).length,
+            listsOf(page.id).filter(
+              (l) =>
+                edited.has(listKey(l.id)) ||
+                rows.some((r) => r.key.startsWith(earlierPrefix(l))),
+            ).length,
           lists: listsOf(page.id).length,
           sections: sections.length,
           hidden: sections.filter((s) => !s.visible).length,

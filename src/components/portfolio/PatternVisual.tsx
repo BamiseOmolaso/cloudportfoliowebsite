@@ -1,4 +1,7 @@
-import type { Pattern } from "@/content/portfolio";
+import { patterns, type Pattern } from "@/content/portfolio";
+
+/** The policy lines of the access drawing. A pattern saved in the admin does not carry them. */
+const POLICY = patterns.find((p) => p.visual === "iam")?.rows ?? [];
 
 /**
  * The small animated diagram on each pattern card. Plain SVG (SMIL
@@ -6,6 +9,9 @@ import type { Pattern } from "@/content/portfolio";
  */
 export default function PatternVisual({ pattern }: { pattern: Pattern }) {
   switch (pattern.visual) {
+    case "none":
+      return null;
+
     case "three-tier":
       return (
         <svg
@@ -66,7 +72,7 @@ export default function PatternVisual({ pattern }: { pattern: Pattern }) {
           role="img"
           aria-label="Two secrets the container may read are allowed; every other secret is denied"
         >
-          {(pattern.rows ?? []).map((row, i) => (
+          {(pattern.rows ?? POLICY).map((row, i) => (
             <div
               key={row.text}
               className={`pol ${row.ok ? "ok" : "no"}${i === 0 ? " blink" : ""}`}

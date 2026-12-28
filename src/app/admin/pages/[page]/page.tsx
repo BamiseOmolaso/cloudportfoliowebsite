@@ -1,7 +1,7 @@
 "use client";
 
-import { useParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import {
@@ -52,6 +52,9 @@ interface Section {
 
 export default function AdminPageEditor() {
   const { page } = useParams<{ page: string }>();
+  // The box a search result points to.
+  const find = useSearchParams().get("find") ?? "";
+  const found = useRef(false);
   const [data, setData] = useState<PageData | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
   // The sections as arranged on this screen (saved with the same Save button as the text).
@@ -88,6 +91,15 @@ export default function AdminPageEditor() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Go to that box once, when the page first shows.
+  useEffect(() => {
+    if (!data || !find || found.current) return;
+    found.current = true;
+    const box = document.getElementById(find);
+    box?.focus({ preventScroll: true });
+    box?.scrollIntoView({ block: "center", behavior: "instant" });
+  }, [data, find]);
 
   const fields = useMemo(
     () => data?.groups.flatMap((g) => g.fields) ?? [],
@@ -272,6 +284,8 @@ export default function AdminPageEditor() {
               {layout.map((s, i) => (
                 <li
                   key={s.id}
+                  id={`section-${s.id}`}
+                  tabIndex={-1}
                   className="flex flex-wrap items-center gap-3 px-3 py-3"
                 >
                   <div className="flex shrink-0 flex-col">
@@ -347,6 +361,7 @@ export default function AdminPageEditor() {
             onChange={(items) => setLists({ ...lists, [l.id]: items })}
             onReset={() => resetList(l)}
             saving={saving}
+            find={find}
           />
         ))}
         {data.groups.map((g) => (

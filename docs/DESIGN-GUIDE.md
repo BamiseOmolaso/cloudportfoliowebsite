@@ -289,7 +289,7 @@ How the layers combine: the page asks `getOverrides()` for the saved edits and p
 | Add a "lessons learnt" write-up | Add an item to `incidents`, then `npx tsx scripts/generate-posts-seed.ts` |
 | Add a timeline entry | In the admin: Pages → Learning → **Timeline entries** → Add entry, then Save. In the code: add it at the **end** of `timeline.entries` (oldest first; the page reverses it). Once the list has been saved in the admin, the code's list is no longer used, until "Reset to original". Home shows the newest three |
 | Add or change an active project | In the admin: Pages → Learning → **Active projects** (picture address from Media). In the code: edit `activeProjects`. A picture must be a real screenshot, 1280 by 720, WebP, in `public/images/learning/`. Look at it at full size first: no addresses, names, emails or keys |
-| Add a pattern | Add to `patterns` (and a `visual` if it has a drawing); the home page shows the first two |
+| Add a pattern or a Terraform step | In the admin: Pages → Learning → **Patterns** or **Terraform journey: steps**. In the code: add to `patterns` (with a `visual`, or `"none"`) or `terraformJourney.steps`. Home shows the first two patterns. A new drawing needs a case in `PatternVisual.tsx` and an entry in the list's `options` and `optionLabels` |
 | Add a public page | New route, `PortfolioShell`, add to `BARE_ROUTES`, add to the menu in `PortfolioShell.tsx`, add a canonical URL in `metadata`, add its address to `PAGES` in `src/app/sitemap.ts` |
 
 ---
@@ -306,6 +306,9 @@ until it can be managed there. No database change is needed: all of it is stored
 | A list (cards, steps, figures, entries) | Add a `ListDef` in `src/content/lists.ts`: its fields and which page it is on. The editor, the checks and the saving come with it. Leave the list out of the `group(...)` |
 | One optional line | A section entry with `hiddenByDefault: true`, as for the client work line. When it is off, leave the text out of the page completely |
 | A new page | Add it to `SECTIONS` and `EDITABLE_PAGES` |
+| Text that was single boxes and becomes a list | Move it from the page's groups to `EARLIER` in `editable.ts`, so edits already saved still count |
+
+The search at the top of **Admin → Pages** reads the same definitions, so anything added this way can be found without more work.
 
 | Something about only one side of the work | Give the section `audience: "cloud"` or `"data"` in `sections.ts`, or the list an `auto` rule in `lists.ts`. Wording that names one side goes in `focusCopy` (`src/content/focus.ts`) |
 

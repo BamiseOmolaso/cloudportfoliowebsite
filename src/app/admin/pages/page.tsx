@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import SiteSearch from "@/components/admin/SiteSearch";
 import {
   Card,
   ErrorBanner,
@@ -45,6 +46,7 @@ export default function AdminPagesIndex() {
         subtitle="Edit the wording and lists of the Home, About, Learning, Production platform and Contact pages, show or hide their sections, and set your footer location. Blog posts and projects are edited under their own menus."
       />
       {error && <ErrorBanner message={error} onRetry={load} />}
+      <SiteSearch />
       <div className="grid gap-4 sm:grid-cols-2">
         {(pages ?? []).map((p) => (
           <Card key={p.id} className="flex flex-col p-5">

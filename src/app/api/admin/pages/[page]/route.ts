@@ -4,7 +4,13 @@ import { db } from "@/lib/db";
 import { saveEdits, type Edit } from "@/lib/content-history";
 import { secureAdminRoute, handleError } from "@/lib/api-security";
 import { MAX_TEXT_LENGTH, pageById, pagePaths } from "@/content/editable";
-import { checkList, listForAdmin, listKey, listsOf } from "@/content/lists";
+import {
+  checkList,
+  earlierPrefix,
+  listForAdmin,
+  listKey,
+  listsOf,
+} from "@/content/lists";
 import {
   SECTIONS,
   audienceOf,
@@ -57,10 +63,8 @@ async function getHandler(pageId: string) {
               ],
             },
           },
-          // Earlier edits to one text of a list that is the whole object (jobs, certifications).
-          ...defs
-            .filter((d) => !d.prop)
-            .map((d) => ({ key: { startsWith: `${d.root}.` } })),
+          // Edits to one text of a list, from before it became a list.
+          ...defs.map((d) => ({ key: { startsWith: earlierPrefix(d) } })),
         ],
       },
     });
@@ -183,7 +187,14 @@ async function putHandler(request: NextRequest, pageId: string) {
       }
       const key = listKey(id);
       if (items === null) {
-        listWrites.push({ key, value: null });
+        // Back to the code's list, so edits from before it was a list go too.
+        const earlier = await db.siteContent.findMany({
+          where: { key: { startsWith: earlierPrefix(def) } },
+        });
+        listWrites.push(
+          { key, value: null },
+          ...earlier.map((r) => ({ key: r.key, value: null })),
+        );
         continue;
       }
       const checked = checkList(def, items);
