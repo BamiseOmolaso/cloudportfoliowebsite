@@ -274,3 +274,20 @@ describe("lists on a page", () => {
     expect(transaction).not.toHaveBeenCalled();
   });
 });
+
+describe("lists that were edited one text at a time before", () => {
+  it("removes those edits too when the list is reset", async () => {
+    findMany.mockResolvedValue([{ key: "patterns.0.title", value: "Old" }]);
+    const res = await PUT(
+      new Request("http://x/api", {
+        method: "PUT",
+        body: JSON.stringify({ lists: { patterns: null } }),
+      }) as never,
+      ctx("learning"),
+    );
+    expect(res.status).toBe(200);
+    expect(deleteMany).toHaveBeenCalledWith({
+      where: { key: "patterns.0.title" },
+    });
+  });
+});

@@ -21,8 +21,8 @@ export default function Patterns({
         {section.intro && <p>{section.intro}</p>}
       </div>
       <div className={`patterns${limit === 2 ? " two" : ""}`}>
-        {shown.map((p) => (
-          <article className="pat rise" key={p.title}>
+        {shown.map((p, i) => (
+          <article className="pat rise" key={i}>
             <PatternVisual pattern={p} />
             <div className="body">
               <h3>{p.title}</h3>

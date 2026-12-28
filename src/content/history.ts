@@ -2,11 +2,12 @@
  * What a save in the admin changed, in words a person can read. A change holds the stored value
  * before and after; null means "no edit", so the text in the code was showing.
  */
-import { EDITABLE_PAGES } from "./editable";
+import { EARLIER, EDITABLE_PAGES } from "./editable";
 import { FOCUS_KEY, MARKS_KEY, focusOf, marksOf } from "./focus";
 import {
   LISTS,
   checkList,
+  earlierPrefix,
   listForAdmin,
   listKey,
   type FlatItem,
@@ -46,19 +47,19 @@ const VERSION = {
 const FOCUS = { both: "Both", cloud: "DevOps only", data: "Data only" };
 
 const fields = new Map(
-  EDITABLE_PAGES.flatMap((p) =>
-    p.groups.flatMap((g) =>
-      g.fields.map(
-        (f) =>
-          [
-            f.path,
-            { label: `${g.title}: ${f.label}`, text: f.default },
-          ] as const,
-      ),
+  [...EDITABLE_PAGES.flatMap((p) => p.groups), ...EARLIER].flatMap((g) =>
+    g.fields.map(
+      (f) =>
+        [f.path, { label: `${g.title}: ${f.label}`, text: f.default }] as const,
     ),
   ),
 );
 const listOf = (key: string) => LISTS.find((l) => listKey(l.id) === key);
+/** The saved list that is now used instead of this earlier edit to one text, if there is one. */
+export const replacedBy = (key: string) => {
+  const def = LISTS.find((l) => key.startsWith(earlierPrefix(l)));
+  return def && listKey(def.id);
+};
 const pageOf = (key: string) => PAGE_KEYS.find((p) => layoutKey(p) === key);
 
 const onlyIn = (a: string[], b: string[]) => a.filter((x) => !b.includes(x));
@@ -92,7 +93,11 @@ function listLines(def: ListDef, items: FlatItem[], others: FlatItem[]) {
   });
 }
 
-export function describeChange({ key, before, after }: Change): ReadableChange {
+/** `stored` is what is saved now: a list's first save replaced the edits made one text at a time. */
+export function describeChange(
+  { key, before, after }: Change,
+  stored: Record<string, string> = {},
+): ReadableChange {
   const field = fields.get(key);
   if (field)
     return {
@@ -103,7 +108,8 @@ export function describeChange({ key, before, after }: Change): ReadableChange {
   const def = listOf(key);
   if (def) {
     const items = (v: string | null) =>
-      listForAdmin(def, v === null ? {} : { [key]: v }).items;
+      listForAdmin(def, v === null ? { ...stored, [key]: "" } : { [key]: v })
+        .items;
     const [a, b] = [items(before), items(after)];
     return {
       label: def.title,

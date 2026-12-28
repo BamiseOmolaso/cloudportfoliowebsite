@@ -26,11 +26,14 @@ import {
 import {
   activeProjects,
   certifications,
+  clinical,
   dataProjectCards,
   experience,
   hostingStory,
   labsStory,
+  patterns,
   projectCards,
+  terraformJourney,
   timeline,
 } from "./portfolio";
 
@@ -40,6 +43,8 @@ export interface ListField {
   label: string;
   kind: "text" | "textarea" | "select" | "switch" | "words" | "link" | "image";
   options?: string[];
+  /** What a choice is called in the admin, when the stored word is not readable. */
+  optionLabels?: Record<string, string>;
   optional?: boolean;
   help?: string;
 }
@@ -336,6 +341,79 @@ export const LISTS: ListDef[] = [
     ],
   },
   {
+    id: "terraformSteps",
+    page: "learning",
+    title: "Terraform journey: steps",
+    noun: "step",
+    root: "terraformJourney",
+    prop: "steps",
+    defaults: terraformJourney.steps,
+    name: "title",
+    fields: [
+      text("title", "Title"),
+      text("when", "When", { help: "For example: Challenge · Week 1." }),
+      long("body", "Description"),
+      text("concept", "What it taught", { help: "Shown as a small tag." }),
+      {
+        key: "href",
+        label: "Code link",
+        kind: "link",
+        optional: true,
+        help: "A page of this site (/projects/...) or a full https:// address.",
+      },
+    ],
+  },
+  {
+    id: "patterns",
+    page: "learning",
+    title: "Patterns",
+    noun: "pattern",
+    root: "patterns",
+    prop: "",
+    defaults: patterns,
+    name: "title",
+    fields: [
+      text("title", "Title"),
+      long("body", "Description"),
+      text("usedIn", "Used in"),
+      {
+        key: "visual",
+        label: "Drawing",
+        kind: "select",
+        options: [
+          "none",
+          "three-tier",
+          "iam",
+          "oidc",
+          "environments",
+          "secrets",
+          "defence",
+        ],
+        optionLabels: {
+          none: "No drawing",
+          "three-tier": "Three layers",
+          iam: "Allowed and denied access",
+          oidc: "GitHub to AWS sign-in",
+          environments: "Three environments",
+          secrets: "Secrets at start-up",
+          defence: "Checks in front of the site",
+        },
+        help: "The words inside a drawing can't be changed here.",
+      },
+    ],
+  },
+  {
+    id: "clinicalRows",
+    page: "about",
+    title: "Why a doctor: habits",
+    noun: "habit",
+    root: "clinical",
+    prop: "rows",
+    defaults: clinical.rows,
+    name: "from",
+    fields: [text("from", "In medicine"), long("to", "In operations")],
+  },
+  {
     id: "platformDecisions",
     page: "platform",
     title: "Kubernetes decisions",
@@ -366,6 +444,9 @@ export const LISTS: ListDef[] = [
 ];
 
 export const listKey = (id: string) => `list.${id}`;
+/** Where the edits to one text of a list were kept before it became a list. */
+export const earlierPrefix = (l: ListDef) =>
+  l.prop ? `${l.root}.${l.prop}.` : `${l.root}.`;
 export const listsOf = (page: string) => LISTS.filter((l) => l.page === page);
 
 export const MAX_ITEMS = 60;
@@ -520,14 +601,17 @@ export function listForAdmin(
   overrides: Record<string, string>,
 ): { items: FlatItem[]; edited: boolean } {
   const saved = savedList(def, overrides);
-  // Jobs and certifications could be edited one text at a time before; those edits still count.
+  // Some lists could be edited one text at a time before; those edits still count.
   const base = def.prop
-    ? def.defaults
+    ? withOverrides(def.root, { [def.prop]: def.defaults }, overrides)[def.prop]
     : withOverrides(def.root, def.defaults, overrides);
+  const earlier = Object.keys(overrides).some((k) =>
+    k.startsWith(earlierPrefix(def)),
+  );
   const items = saved ?? base.map((i) => toFlat(def, i));
   return {
     items: def.newestFirst ? [...items].reverse() : items,
-    edited: saved !== null,
+    edited: saved !== null || earlier,
   };
 }
 
