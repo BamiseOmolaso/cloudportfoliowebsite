@@ -39,6 +39,7 @@ privately. Do not add them to this repository.
 | 2 | **Rehearse a rollback** and record it in the table in runbook 03 |
 | 3 | Pin `ubuntu-latest` to a fixed version in the workflows |
 | Later | **Error reports with Sentry** (a service that collects errors and emails you). Plan: free plan, EU storage, server only so visitors' browsers load nothing new; include the errors the code already catches and logs; strip names, emails, messages, cookies and IP addresses before sending; keep the DSN (the address errors are sent to) in a Secret; add Sentry to the privacy policy |
+| Later | **Send newsletters through a job queue** (a saved waiting list of jobs). Today the website sends them itself, so a restart part-way stops the sending and leaves the issue marked "sending", which blocks a retry. Plan: pg-boss (keeps the queue in our PostgreSQL) and a small worker, one job per subscriber, checking `newsletter_sends` and using a Resend idempotency key so nobody gets an issue twice. Do this before running more than one copy of the website |
 | Later | Adopt cert-manager under ArgoCD; restore into the live database and after a full rebuild; run `infra/k8s/ops/restore-test.yaml` monthly |
 | Later | Real testimonials and checking the skill levels shown on the site |
 | Later | Decide about incoming mail and the old hosting (doc 09, section 10) |
@@ -46,6 +47,25 @@ privately. Do not add them to this repository.
 
 Keep **Cloudflare Access off `/api/webhooks`**, so Resend's delivery reports get through.
 Older notes and finished items are in this file's git history.
+
+### Learn system design with this site
+
+Exercises for the owner, in order. An AI helper should guide, not do them. "Practice" means on a
+laptop or in a separate project with made-up data, never on the live site.
+
+| Done | Exercise | Where | You can explain it when |
+|---|---|---|---|
+| [ ] | **Measure first:** load test a local copy with k6 | Practice | You can state its latency (time per request) and throughput (requests per second) |
+| [ ] | **Indexes:** run `EXPLAIN ANALYZE` on a query with and without its index | Practice | You can show which one reads fewer rows, and why |
+| [ ] | **Caching:** cache one public page, then clear the copy when its text is edited | Practice, then live | You can show a cache miss, a hit and an invalidation |
+| [ ] | **Job queue and worker:** the newsletter task in the list above | Practice, then live | You can stop the worker part-way and nobody gets an email twice |
+| [ ] | **Stateless app and load balancing:** run two copies and watch requests take turns | Practice | You can stop one copy and the site still answers |
+| [ ] | **Several nodes:** build a three-node local cluster with k3d and stop one node | Practice | You can say what kept running, what moved and what did not |
+| [ ] | **Read replica:** add one to a practice PostgreSQL | Practice | You can demonstrate replication lag |
+| [ ] | **Kustomize and a real staging site:** one base, two overlays, a separate database | Practice, then decide | You can change staging without touching live |
+| [ ] | **Microservice:** split out analytics, and compare the extra work with the benefit | Practice | You can argue for and against the split |
+| [ ] | **Sharding and consistent hashing:** write a small script that adds a fifth shard to four | Practice | You can show how many keys move with each method |
+| [ ] | **AWS version:** draw this site on ECS with Fargate and on EKS, with RDS | Paper | You can choose one and defend the cost |
 
 ### Things that went wrong before (so they are not repeated)
 
